@@ -159,7 +159,13 @@ const nextConfig: NextConfig = {
     qualities: [75, 90],
   },
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      {
+        source: '/:privada(home|calendar|lists|tasks|meals|finances|finanzas|notes|birthdays|docs|settings|onboarding)/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+    ];
   },
   /**
    * Finanzas se llamó `/finanzas` hasta el 14-09-2026 y era la única ruta en

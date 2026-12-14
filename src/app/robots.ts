@@ -3,13 +3,12 @@ import type { MetadataRoute } from 'next'
 const SITIO = (process.env.SITE_URL ?? 'https://www.farpi.app').replace(/\/$/, '')
 
 /**
- * Solo la portada y las páginas legales se ven sin sesión: lo demás redirige al
- * login y no tiene nada que indexar. Se cierra igualmente para que un rastreador
- * no gaste visitas en `/api` ni en `/auth`.
+ * Las páginas privadas se pueden rastrear para que Google vea el noindex que
+ * envía next.config. Se evita el rastreo de `/api` y `/auth`.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/auth/', '/onboarding'] },
+    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/auth/'] },
     sitemap: `${SITIO}/sitemap.xml`,
   }
 }

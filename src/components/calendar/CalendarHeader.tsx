@@ -132,6 +132,8 @@ interface CalendarHeaderProps {
   unidad: 'mes' | 'semana' | 'dia'
   onPrev: () => void
   onNext: () => void
+  /** La búsqueda global de Agenda no cambia de resultados al pasar de mes. */
+  navegacionPausada: boolean
   /**
    * Volver al presente. Solo se pinta cuando hace falta, y de eso decide
    * `fueraDeHoy`.
@@ -145,18 +147,18 @@ interface CalendarHeaderProps {
   onAdd: () => void
 }
 
-export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev, onNext, onHoy, fueraDeHoy, onAdd }: CalendarHeaderProps) {
+export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev, onNext, navegacionPausada, onHoy, fueraDeHoy, onAdd }: CalendarHeaderProps) {
 
   const t = useT().calendario
-  const FLECHA ='flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-line active:bg-grip'
+  const FLECHA = 'flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-muted transition-colors enabled:hover:bg-line enabled:active:bg-grip disabled:opacity-40'
 
   const anterior = (
-    <button type="button" onClick={onPrev} aria-label={t.cabecera.anterior[unidad]} className={FLECHA}>
+    <button type="button" onClick={onPrev} disabled={navegacionPausada} aria-label={t.cabecera.anterior[unidad]} className={FLECHA}>
       <ChevronLeft size={20} strokeWidth={2} />
     </button>
   )
   const siguiente = (
-    <button type="button" onClick={onNext} aria-label={t.cabecera.siguiente[unidad]} className={FLECHA}>
+    <button type="button" onClick={onNext} disabled={navegacionPausada} aria-label={t.cabecera.siguiente[unidad]} className={FLECHA}>
       <ChevronRight size={20} strokeWidth={2} />
     </button>
   )

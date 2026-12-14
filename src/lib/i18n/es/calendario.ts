@@ -186,6 +186,7 @@ export const calendario = {
     fecha: 'Fecha',
     inicio: 'Inicio',
     fin: 'Fin',
+    sinHoraEsTodoElDia: 'Si dejas la hora vacía, se guardará como «Todo el día».',
 
     guardarCambios: 'Guardar cambios',
     apuntarCumpleanos: 'Apuntar cumpleaños',

@@ -5,7 +5,7 @@ import { format } from 'date-fns'
 import { ANOS_DE_CUMPLE } from '@/lib/constants'
 import { extractDate, extractTime, parseLocalDate } from '@/lib/date-utils'
 import { buildWeeklyDates, joinWeekdayNames, maxWeeklyEndDate, weekdayOf } from '@/lib/recurrence'
-import { daysBetween, eventTitleOr, isRangeKind } from '@/lib/events'
+import { antelacionDelAviso, daysBetween, eventTitleOr, isRangeKind } from '@/lib/events'
 import { validateEventDraft } from '@/lib/validators'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -193,9 +193,18 @@ export function useEventSheet({
     ? t.errores.ultimoDia
     : null
 
+  // Si se indicó una hora de fin o un aviso, la validación sigue pidiendo
+  // la hora de inicio. Una medianoche escrita también cuenta como hora.
+  const guardarSinHora = draft.kind === 'evento' && !draft.all_day &&
+    !draft.start_time && !draft.end_time && antelacionDelAviso(draft) === null
+
   const handleSubmit = submitHandler(async valid => {
     // Lo que se guarda lleva título siempre, lo haya escrito alguien o no.
-    const conTitulo = { ...valid, title: eventTitleOr(valid.kind, valid.title) }
+    const conTitulo = {
+      ...valid,
+      title: eventTitleOr(valid.kind, valid.title),
+      all_day: valid.all_day || guardarSinHora,
+    }
     if (mode === 'edit') {
       return initial ? onUpdate(initial.id, conTitulo) : false
     }
@@ -249,7 +258,7 @@ export function useEventSheet({
   const previewReady = recurrence === 'weekly' && recurrenceWeekdays.length > 0 && seriesCount > 0
 
   return {
-    draft, patch, formError, firstFieldRef, handleSubmit,
+    draft, patch, formError, firstFieldRef, handleSubmit, guardarSinHora,
     confirmDelete, handleDelete,
     seriesDeleteOpen, setSeriesDeleteOpen,
     esVacaciones, esDescanso, esFestivo, esCumple, esDeRango, tituloOpcional,

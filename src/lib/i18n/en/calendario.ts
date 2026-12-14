@@ -163,6 +163,7 @@ export const calendario: typeof es = {
     fecha: 'Date',
     inicio: 'Start',
     fin: 'End',
+    sinHoraEsTodoElDia: 'Leave the time blank to save this as an all-day event.',
 
     guardarCambios: 'Save changes',
     apuntarCumpleanos: 'Add birthday',

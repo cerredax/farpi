@@ -307,6 +307,8 @@ export function CalendarView() {
   const buscador = eventos.length >= MINIMO_PARA_BUSCAR
     ? { valor: busqueda, onChange: setBusqueda, coincidencias: selectEventMatches(eventos, busqueda) }
     : undefined
+  const buscandoEnAgenda = vista === 'agenda' && !!buscador?.valor.trim()
+  const fechaParaApuntar = conEje || isSameMonth(selectedDay, currentMonth) ? selectedDay : desdeAgenda
 
   /**
    * Qué dice la cabecera y qué recorren las flechas: el mes, la semana o el día.
@@ -398,9 +400,10 @@ export function CalendarView() {
           vistas={vistas}
           onPrev={irAnterior}
           onNext={irSiguiente}
+          navegacionPausada={buscandoEnAgenda}
           onHoy={irAHoy}
           fueraDeHoy={fueraDeHoy}
-          onAdd={() => openCreate(selectedDay)}
+          onAdd={() => openCreate(fechaParaApuntar)}
         />
 
         {/* Con el eje de horas delante, la pantalla es solo el eje: Google no

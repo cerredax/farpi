@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
 import { BottomSheet } from '@/components/ui/BottomSheet'
@@ -56,6 +57,7 @@ export function EventSheet({
   const tt = useT()
   const tc = tt.calendario
   const t = tc.evento
+  const idAyudaHora = useId()
   const { firstFieldRef, ...s } = useEventSheet({
     open, mode, initial, defaultDate, defaultTime, defaultKind,
     onClose, onCreate, onCreateSeries, onCreateYearlySeries, onUpdate, onDelete,
@@ -268,17 +270,16 @@ export function EventSheet({
         )}
 
         {!s.draft.all_day && !s.esVacaciones && (
-          <div className="flex gap-3">
-            <div className="flex-1">
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3">
               <Field label={t.inicio} htmlFor="event-start">
-                <input id="event-start" type="time" value={s.draft.start_time} onChange={e => s.patch({ start_time: e.target.value })} className="field-input" />
+                <input id="event-start" type="time" value={s.draft.start_time} onChange={e => s.patch({ start_time: e.target.value })} className="field-input" aria-describedby={s.guardarSinHora ? idAyudaHora : undefined} />
               </Field>
-            </div>
-            <div className="flex-1">
               <Field label={t.fin} htmlFor="event-end">
                 <input id="event-end" type="time" value={s.draft.end_time} onChange={e => s.patch({ end_time: e.target.value })} className="field-input" />
               </Field>
             </div>
+            {s.guardarSinHora && <p id={idAyudaHora} className="text-xs text-muted">{t.sinHoraEsTodoElDia}</p>}
           </div>
         )}
 

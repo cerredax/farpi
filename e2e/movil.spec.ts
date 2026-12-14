@@ -446,3 +446,78 @@ test('la agenda deja leer y tocar un título largo e indica el cambio de mes por
   await expect(familia.locator('time[datetime="2026-06-19"] [aria-hidden]')).toHaveText(['19', 'vie'])
   await expect(familia.locator('time[datetime="2026-07-03"]').getByText('jul', { exact: true })).toBeVisible()
 })
+
+test('el botón de Agenda propone una fecha del mes visible', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+  await page.goto('/calendar')
+  await elegirVista(page, 'Agenda')
+
+  const apuntar = page.getByRole('button', { name: 'Apuntar algo', exact: true }).first()
+  const formulario = page.getByRole('dialog', { name: 'Apuntar en el calendario' })
+  const fecha = formulario.getByLabel('Fecha', { exact: true })
+  await page.getByRole('button', { name: 'Mes siguiente', exact: true }).click()
+  await apuntar.click()
+  await expect(fecha).toHaveValue('2026-07-01')
+  await formulario.getByRole('button', { name: 'Cerrar', exact: true }).click()
+
+  await elegirVista(page, 'Mes')
+  await page.getByRole('button', { name: /, 6 de julio,/ }).click()
+  await elegirVista(page, 'Agenda')
+  await apuntar.click()
+  await expect(fecha).toHaveValue('2026-07-06')
+  await formulario.getByRole('button', { name: 'Cerrar', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Mes anterior', exact: true }).click()
+  await apuntar.click()
+  await expect(fecha).toHaveValue('2026-06-17')
+})
+
+test('un plan sin hora se guarda como todo el día y una medianoche escrita conserva su hora', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+  await page.goto('/calendar')
+  await elegirVista(page, 'Agenda')
+
+  const apuntar = page.getByRole('button', { name: 'Apuntar algo', exact: true }).first()
+  const formulario = page.getByRole('dialog', { name: 'Apuntar en el calendario' })
+  const inicio = formulario.locator('#event-start')
+  const guardar = formulario.getByRole('button', { name: 'Apuntar', exact: true })
+
+  await apuntar.click()
+  await expect(inicio).toHaveAccessibleDescription('Si dejas la hora vacía, se guardará como «Todo el día».')
+  await formulario.getByLabel('Título', { exact: true }).fill('Recogida solidaria')
+  await guardar.click()
+  await expect(page.getByRole('button', { name: /Todo el día Recogida solidaria/ })).toBeVisible()
+
+  await apuntar.click()
+  await formulario.getByLabel('Título', { exact: true }).fill('Llamada de medianoche')
+  await inicio.fill('00:00')
+  await guardar.click()
+  await expect(page.getByRole('button', { name: /00:00 Llamada de medianoche/ })).toBeVisible()
+
+  await page.reload()
+  await elegirVista(page, 'Agenda')
+  await expect(page.getByRole('button', { name: /Todo el día Recogida solidaria/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /00:00 Llamada de medianoche/ })).toBeVisible()
+})
+
+test('la búsqueda global de Agenda pausa las flechas de mes hasta que se limpia', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+  await page.goto('/calendar')
+  await elegirVista(page, 'Agenda')
+
+  const anterior = page.getByRole('button', { name: 'Mes anterior', exact: true })
+  const siguiente = page.getByRole('button', { name: 'Mes siguiente', exact: true })
+  await siguiente.click()
+  await expect(page.getByRole('heading', { name: 'Jul 2026' })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Buscar en el calendario' }).fill('Pediatra')
+
+  await expect(page.getByRole('heading', { name: '1 resultado en todo el calendario' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Pediatra de Cris/ })).toBeVisible()
+  await expect(anterior).toBeDisabled()
+  await expect(siguiente).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Limpiar búsqueda' }).click()
+  await expect(anterior).toBeEnabled()
+  await siguiente.click()
+  await expect(page.getByRole('heading', { name: 'Ago 2026' })).toBeVisible()
+})

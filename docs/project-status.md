@@ -29,10 +29,13 @@ recomendado».
 - **Inicio**: la tarjeta del día (saludo, cumpleaños, planes, tareas y menú de hoy), el aviso de
   papeles que caducan y lo que viene en tres cajas: «Mañana», «Próximos días» (lo que queda de
   la semana, hasta el domingo) y «Próxima semana». Cada día es un bloque con su rótulo. Los planes
-  que ya han pasado se atenúan y el siguiente lleva su hora en verde. Las tareas de hoy tienen
-  tope de cuatro y cada una dice desde cuándo está atrasada; lo atrasado se arrastra a hoy. Tocar
+  que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
+  la hora en verde. «Tareas de hoy» reúne hasta cuatro tareas y cada una dice desde cuándo está
+  atrasada; lo atrasado se arrastra a hoy. En móvil, si hay más de dos franjas apuntadas, el menú
+  adelanta comida y cena cuando las hay y deja desplegar el resto. Tocar
   un plan lo abre en edición. «Listas de casa» va por cestas y su `+` apunta en la que más pendiente
   tiene. En escritorio las tres cajas van juntas en una columna. La cabecera dice «Inicio».
+  La barra móvil distingue la sección activa con un fondo tras el icono y `aria-current`.
 - **Calendario**: eventos, series (semanales, anuales y cada dos semanas, con o sin fecha de fin),
   vacaciones y descansos como franja, festivos y cumpleaños. Vistas Mes, Semana, Día y Agenda
   (por días o por persona). Elegir un día del mes enseña qué hay ese día y ofrece apuntar ahí.
@@ -53,7 +56,8 @@ recomendado».
   persona. El vencimiento es solo el campo de fecha. Buscar enseña también las completadas. Una
   tarea que no se guarda no se pierde: el formulario espera y se queda abierto.
 - **Listas**: lo que falta arriba y lo ya comprado debajo como catálogo (se vuelve a pedir con un
-  `+`, no con un tic). Se apunta escribiendo al pie, con sugerencias del historial; el sheet sirve
+  `+`, no con un tic). Las tarjetas adelantan hasta tres productos pendientes en dos líneas.
+  Se apunta escribiendo al pie, con sugerencias del historial; el sheet sirve
   para editar y para apuntar desde Inicio. La fila solo tiene marcar y unidades; mover y borrar
   están en el sheet. Se puede compartir lo pendiente con el diálogo del sistema.
   **Dictado por voz** (`useDictado`, `src/lib/dictado.ts`): un micrófono en la barra de apuntar de

@@ -13,6 +13,7 @@ export const inicio: typeof es = {
 
   verCalendario: 'See calendar',
   todoElDia: 'All day',
+  siguientePlan: 'Next on the calendar:',
 
   cumpleHoy: {
     deNombre: (nombre: string) => `It's ${nombre}'s birthday today`,
@@ -20,6 +21,7 @@ export const inicio: typeof es = {
     varios: 'Birthdays today',  },
 
   tareasDeHoy: {
+    titulo: 'Today’s tasks',
     marcarCompletada: (titulo: string) => `Mark "${titulo}" as done`,
     formatoAtrasada: 'd MMM',
     atrasada: (fecha: string) => `Overdue · ${fecha}`,
@@ -27,6 +29,9 @@ export const inicio: typeof es = {
   },
 
   menu: {
+    titulo: 'Meals',
+    verResto: 'See the rest of today’s menu',
+    resumir: 'Collapse today’s menu',
     verMenuSemanal: 'See weekly menu',
   },
 

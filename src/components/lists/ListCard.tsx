@@ -46,7 +46,7 @@ export function ListCard({ list, pendientes, onClick }: ListCardProps) {
       </span>
       <div className="min-w-0 flex-1">
         <p className={`text-sm font-bold leading-tight ${alDia ? 'text-muted' : 'text-ink'}`}>{list.name}</p>
-        <p className={`mt-1 truncate text-xs leading-snug ${alDia ? 'text-muted' : 'text-muted'}`}>
+        <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted [overflow-wrap:anywhere]">
           {resumen}
         </p>
       </div>

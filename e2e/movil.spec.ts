@@ -21,6 +21,49 @@ const MINIMO_TOQUE = 24
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
+test('Inicio destaca el siguiente plan y permite desplegar el menú del día', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+  await page.goto('/home')
+
+  const siguiente = page.getByRole('button', { name: /Próximo plan: Reunión de vecinos/ })
+  await expect(siguiente).toBeInViewport()
+  await expect(page.getByRole('button', { name: /Próximo plan: Pediatra de Cris/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Tareas de hoy' })).toBeVisible()
+
+  await expect(page.getByRole('heading', { name: 'Comidas' })).toBeVisible()
+  await expect(page.getByText('Pollo al horno con patatas', { exact: true })).toBeVisible()
+  await expect(page.getByText('Tortilla francesa y sopa', { exact: true })).toBeVisible()
+  const desayuno = page.getByText('Tostadas y café', { exact: true })
+  await expect(desayuno).toBeHidden()
+
+  const desplegar = page.getByRole('button', { name: 'Ver el resto de hoy' })
+  await expect(desplegar).toHaveAttribute('aria-expanded', 'false')
+  expect((await desplegar.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  await desplegar.click()
+  await expect(desayuno).toBeVisible()
+  const plegar = page.getByRole('button', { name: 'Plegar el menú de hoy' })
+  await expect(plegar).toHaveAttribute('aria-expanded', 'true')
+  await plegar.click()
+  await expect(desayuno).toBeHidden()
+})
+
+test('la barra indica la sección activa y el resumen de Farmacia se lee entero', async ({ page }) => {
+  await page.goto('/home')
+  const barra = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Más', exact: true }) })
+  const inicio = barra.getByRole('link', { name: 'Inicio' })
+  const listas = barra.getByRole('link', { name: 'Listas' })
+  await expect(inicio).toHaveAttribute('aria-current', 'page')
+  await listas.click()
+  await expect(listas).toHaveAttribute('aria-current', 'page')
+  await expect(inicio).not.toHaveAttribute('aria-current', 'page')
+  await expect(barra.locator('[aria-current="page"]')).toHaveCount(1)
+
+  const resumen = page.getByRole('button', { name: /Farmacia/ })
+    .getByText('Hace falta: Suero fisiológico monodosis, Vitamina de Cris', { exact: true })
+  await expect(resumen).toBeVisible()
+  expect(await resumen.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
+})
+
 for (const ruta of RUTAS) {
   test(`sin desbordamiento horizontal en ${ruta} a 390 px`, async ({ page }) => {
     await page.goto(ruta)

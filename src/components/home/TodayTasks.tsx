@@ -50,6 +50,7 @@ export const TodayTasks = memo(function TodayTasks({ tasks, onToggle }: TodayTas
 
   return (
     <div className="rounded-3xl bg-white/80 border border-white shadow-sm overflow-hidden">
+      <h2 className="border-b border-hairline px-4 py-2 text-xs font-bold text-muted">{textos.titulo}</h2>
       <ul className="divide-y divide-hairline">
         {visibles.map(task => {
           const vencida = !!task.due_date && task.due_date < hoy

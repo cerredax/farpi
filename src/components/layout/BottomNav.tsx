@@ -14,18 +14,16 @@ import { MoreMenu } from './MoreMenu'
  * tiene que ser igual.
  */
 function claseItem(activa: boolean) {
-  return `flex flex-1 flex-col items-center gap-0.5 px-1.5 py-2 rounded-xl transition-colors min-w-0 ${
+  return `flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
     activa ? 'text-primary-strong' : 'text-muted hover:text-ink'
   }`
 }
 
 /*
- * Sin `truncate` en la etiqueta: recortaba el texto por abajo y no se leía. La
- * caja de línea era más corta que las letras que dibuja la fuente, y lo que
- * sobresalía se cortaba. Son seis palabras cortas, así que basta con que no
- * partan en dos.
+ * La etiqueta usa todo el ancho de su botón para que las seis quepan en móvil.
  */
-const CLASE_ETIQUETA = 'text-[10px] font-semibold leading-tight whitespace-nowrap'
+const CLASE_ETIQUETA = 'text-[11px] font-semibold leading-tight'
+const CLASE_ICONO = 'flex h-7 w-10 items-center justify-center rounded-full'
 
 export function BottomNav() {
   const pathname = usePathname()
@@ -39,13 +37,11 @@ export function BottomNav() {
         {SECCIONES_MOVIL.map(({ href, clave, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/')
           return (
-            <Link key={href} href={href} className={claseItem(active)}>
-              <Icon
-                size={22}
-                strokeWidth={active ? 2.5 : 1.8}
-                className={active ? 'drop-shadow-sm' : ''}
-              />
-              <span className={`${CLASE_ETIQUETA} ${active ? 'text-primary-strong' : ''}`}>{t.secciones[clave]}</span>
+            <Link key={href} href={href} className={claseItem(active)} aria-current={active ? 'page' : undefined}>
+              <span className={`${CLASE_ICONO} ${active ? 'bg-primary-line' : ''}`} aria-hidden>
+                <Icon size={22} strokeWidth={active ? 2.5 : 1.8} />
+              </span>
+              <span className={CLASE_ETIQUETA}>{t.secciones[clave]}</span>
             </Link>
           )
         })}
@@ -55,7 +51,9 @@ export function BottomNav() {
             pantalla, es por dónde se llega— y marcarla haría creer que la barra
             tiene una sección llamada "Más". */}
         <MoreMenu className={claseItem(false)}>
-          <MoreHorizontal size={22} strokeWidth={1.8} />
+          <span className={CLASE_ICONO} aria-hidden>
+            <MoreHorizontal size={22} strokeWidth={1.8} />
+          </span>
           <span className={CLASE_ETIQUETA}>{t.navegacion.mas}</span>
         </MoreMenu>
       </div>

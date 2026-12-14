@@ -191,7 +191,7 @@ export function HomeView() {
             <div className="min-h-[3.25rem]">
               {ahora && (
                 <>
-                  <p className="text-2xl font-bold text-ink leading-tight">{getGreeting(ahora, t.inicio.saludo)}</p>
+                  <p className="text-lg font-bold text-ink leading-tight lg:text-2xl">{getGreeting(ahora, t.inicio.saludo)}</p>
                   <p className="text-sm font-semibold text-muted">
                     {capitalize(format(ahora, t.inicio.formatoFecha, { locale }))}
                   </p>

@@ -17,6 +17,7 @@ export const inicio = {
 
   verCalendario: 'Ver calendario',
   todoElDia: 'Todo el día',
+  siguientePlan: 'Próximo plan:',
 
   cumpleHoy: {
     deNombre: (nombre: string) => `Hoy es el cumple de ${nombre}`,
@@ -26,6 +27,7 @@ export const inicio = {
     varios: 'Hoy cumplen años',  },
 
   tareasDeHoy: {
+    titulo: 'Tareas de hoy',
     marcarCompletada: (titulo: string) => `Marcar "${titulo}" como completada`,
     formatoAtrasada: 'd MMM',
     atrasada: (fecha: string) => `Atrasada · ${fecha}`,
@@ -33,6 +35,9 @@ export const inicio = {
   },
 
   menu: {
+    titulo: 'Comidas',
+    verResto: 'Ver el resto de hoy',
+    resumir: 'Plegar el menú de hoy',
     verMenuSemanal: 'Ver menú semanal',
   },
 

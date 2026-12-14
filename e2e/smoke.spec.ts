@@ -776,27 +776,19 @@ test('elegir un día del mes enseña qué hay ese día', async ({ page }) => {
 
 /**
  * Los días de los meses vecinos se ven en gris **y se pueden tocar**
- * (28-09-2026): llevan a su mes con el día elegido, desde donde se apunta. Se
- * busca un mes que acabe antes del domingo, que es cuando la última fila presta
- * días del siguiente; en el peor caso hay que avanzar uno o dos.
+ * (28-09-2026): llevan a su mes con el día elegido, desde donde se apunta.
+ * Junio de 2026 acaba en martes y la última fila incluye el 1 de julio.
  */
 test('un día del mes siguiente se toca y lleva a su mes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
   await page.goto('/calendar')
-  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-  let mes = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-  for (let i = 0; i < 3; i++) {
-    const siguiente = new Date(mes.getFullYear(), mes.getMonth() + 1, 1)
-    const celda = page.locator(`button[aria-label*=", 1 de ${meses[siguiente.getMonth()]}"]`)
-    if (await celda.count() > 0) {
-      await celda.first().click()
-      await expect(celda.first()).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.getByRole('region', { name: `Qué hay el 1 de ${meses[siguiente.getMonth()]}` })).toBeVisible()
-      return
-    }
-    await page.getByRole('button', { name: 'Mes siguiente' }).click()
-    mes = siguiente
-  }
-  throw new Error('En tres meses no salió ningún día del mes siguiente')
+  const cabecera = page.locator('main').getByRole('heading', { level: 2 }).first()
+  await expect(cabecera).toHaveText('Jun 2026')
+  const celda = page.getByRole('button', { name: /, 1 de julio,/ })
+  await celda.click()
+  await expect(cabecera).toHaveText('Jul 2026')
+  await expect(celda).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('region', { name: 'Qué hay el 1 de julio' })).toBeVisible()
 })
 
 /**

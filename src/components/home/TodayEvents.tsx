@@ -54,8 +54,8 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
   // A media tarde, "¿qué tenemos hoy?" es sobre todo "¿qué queda?". Hasta el
   // 05-09-2026 el desayuno de las 8:00 y la cena de las 21:00 se leían igual a
   // cualquier hora, así que la tarjeta obligaba a mirar el reloj y comparar. Lo
-  // que ya pasó se atenúa y lo siguiente se marca con su hora en verde: es un
-  // cambio de color, no una fila ni una etiqueta más.
+  // que ya pasó se atenúa. El siguiente plan se distingue por el fondo, la
+  // hora en verde y el título destacado.
   //
   // Sin `ahora` —el HTML de antes de hidratar— no se atenúa nada: /home se
   // prerenderiza y marcar ahí lo pasado sería marcarlo con la hora del build.
@@ -78,7 +78,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
                 type="button"
                 onClick={() => onOpen(event)}
                 title={event.title}
-                className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface ${pasado ? 'opacity-55' : ''}`}
+                className={`flex min-h-11 w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface ${pasado ? 'opacity-55' : ''} ${esProximo ? 'bg-primary-tint' : ''}`}
               >
                 <div className="flex items-center gap-1.5 min-w-[52px] pt-0.5">
                   {/* Donde estaba el reloj, que no decía nada que no dijera ya la
@@ -95,7 +95,10 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-ink text-sm leading-snug">{event.title}</p>
+                  <p className={`text-ink leading-snug ${esProximo ? 'text-base font-bold' : 'text-sm font-semibold'}`}>
+                    {esProximo && <span className="sr-only">{t.inicio.siguientePlan} </span>}
+                    {event.title}
+                  </p>
                   {/* La etiqueta de toda la app: el color de la persona de
                       fondo y el nombre en tinta. Era la última que quedaba en
                       color macizo con el texto calculado encima (10-09-2026),

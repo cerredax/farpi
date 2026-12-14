@@ -7,6 +7,7 @@ import {
   compareAsc,
   eachDayOfInterval,
   format,
+  isSameMonth,
   isToday,
   parseISO,
   startOfDay,
@@ -128,13 +129,16 @@ export function EventRow({ event, kids, members, onEdit, mostrarPersona = true }
 
   return (
     <button
+      type="button"
       onClick={() => onEdit(event)}
       title={`${event.title} · ${quien}`}
       data-pasado={pasado ? 'true' : undefined}
-      className="flex w-full items-baseline gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-canvas"
+      className="flex min-h-11 w-full items-baseline gap-2 rounded-lg px-1.5 py-3 text-left transition-colors hover:bg-canvas"
     >
       <span className="text-[11px] font-bold text-muted flex-shrink-0 tabular-nums">{hora}</span>
-      <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${pasado ? 'text-muted' : 'text-ink'}`}>{event.title}</span>
+      <span className={`min-w-0 flex-1 ${pasado ? 'text-muted' : 'text-ink'}`}>
+        <span className="block text-sm font-semibold max-lg:line-clamp-2 max-lg:wrap-anywhere lg:truncate">{event.title}</span>
+      </span>
       {/**
         * **El color va al fondo del nombre, y el punto se va** (26-08-2026).
         * Eran dos cosas que mirar para decir una: de quién es. Es el mismo
@@ -170,7 +174,7 @@ const ROTULO = 'px-1 text-xs font-bold uppercase tracking-widest text-muted'
  * por persona la pinta cada persona con lo suyo. La fila no cambia entre uno y
  * otro; lo único que cambia es el rótulo que tiene encima.
  */
-function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onToggleTask, mostrarPersona = true, ancla = true }: {
+function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onToggleTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
   day: Date
   events: Event[]
   tasks: Task[]
@@ -182,6 +186,7 @@ function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onT
   onAdd?: (day: Date) => void
   onToggleTask?: (id: string) => void
   mostrarPersona?: boolean
+  mostrarMes?: boolean
   /**
    * Si esta fila es el destino al que se desliza el mes. Agrupando por persona
    * un mismo día sale en varias filas, y dos elementos con el mismo `id` dejan
@@ -209,7 +214,8 @@ function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onT
           teclado o lector de pantalla apunta con el `+` de la cabecera, como
           hasta ahora—. `touch-manipulation` apaga el zoom por doble toque del
           navegador, que si no se come el gesto en el móvil. */}
-      <span
+      <time
+        dateTime={getLocalDateString(day)}
         onDoubleClick={() => onAdd?.(day)}
         className={`flex w-11 flex-shrink-0 touch-manipulation flex-col items-center py-1 ${hoy ? 'text-hoy-strong' : 'text-ink'}`}
       >
@@ -225,7 +231,12 @@ function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onT
         >
           {format(day, 'EEE', { locale })}
         </span>
-      </span>
+        {mostrarMes && (
+          <span aria-hidden className="mt-0.5 text-[9px] font-bold uppercase leading-none text-muted">
+            {format(day, 'MMM', { locale })}
+          </span>
+        )}
+      </time>
 
       <div className="min-w-0 flex-1 self-center">
         {events.map(event => (
@@ -503,7 +514,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
               </h2>
               <div className={TARJETA}>
                 <ul className="divide-y divide-hairline">
-                  {grupo.dias.map(dia => (
+                  {grupo.dias.map((dia, i) => (
                     <FilaDia
                       key={dia.day.toISOString()}
                       day={dia.day}
@@ -516,6 +527,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       onAdd={onAdd}
                       onToggleTask={onToggleTask}
                       mostrarPersona={false}
+                      mostrarMes={i === 0 || !isSameMonth(dia.day, grupo.dias[i - 1].day)}
                       ancla={anclaDe.get(getLocalDateString(dia.day)) === grupo.persona.key}
                     />
                   ))}

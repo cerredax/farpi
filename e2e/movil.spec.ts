@@ -417,3 +417,32 @@ test('las cuatro pestañas de Finanzas caben enteras a 390 px', async ({ page })
     expect(recortada, `${nombre} sale recortada`).toBe(false)
   }
 })
+
+test('la agenda deja leer y tocar un título largo e indica el cambio de mes por persona', async ({ page }) => {
+  const titulo = 'Reunión de vecinos para preparar las obras del portal'
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+  await page.goto('/calendar')
+  await elegirVista(page, 'Agenda')
+  await page.getByRole('button', { name: /Reunión de vecinos/ }).click()
+  const editor = page.getByRole('dialog', { name: 'Editar lo apuntado' })
+  await editor.locator('#event-title').fill(titulo)
+  await editor.getByRole('button', { name: 'Guardar cambios', exact: true }).click()
+  await expect(editor).toHaveAttribute('inert', '')
+
+  const cita = page.getByRole('button', { name: /Reunión de vecinos para preparar las obras del portal/ })
+  const texto = cita.getByText(titulo, { exact: true })
+  const caja = await cita.boundingBox()
+  expect(caja?.height).toBeGreaterThanOrEqual(44)
+  expect(caja?.width).toBeGreaterThanOrEqual(44)
+  const lineas = await texto.evaluate(el => ({
+    visibles: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)),
+    entero: el.scrollHeight <= el.clientHeight + 1,
+  }))
+  expect(lineas).toEqual({ visibles: 2, entero: true })
+
+  await page.getByRole('button', { name: 'Por persona', exact: true }).click()
+  const familia = page.getByRole('region', { name: 'Familia', exact: true })
+  await expect(familia.locator('time[datetime="2026-06-17"]')).toContainText(/jun/i)
+  await expect(familia.locator('time[datetime="2026-06-19"] [aria-hidden]')).toHaveText(['19', 'vie'])
+  await expect(familia.locator('time[datetime="2026-07-03"]').getByText('jul', { exact: true })).toBeVisible()
+})

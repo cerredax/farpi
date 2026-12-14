@@ -52,6 +52,9 @@ recomendado».
   - Pulsar un hueco del eje en Día y Semana abre el alta con esa hora; doble clic en el mes o en la
     fecha de la agenda abre el alta de ese día.
   - Un plan con hora puede pedir **aviso antes** («30 minutos antes», ver Notificaciones).
+  - En Agenda y en el detalle del día, cada cita tiene un área de toque de al menos 44 px
+    y el título admite hasta dos líneas en móvil. «Por persona» muestra el mes en la
+    primera fecha de cada grupo y cada vez que cambia.
 - **Tareas**: recurrencia, prioridad, dueño (un adulto o un hijo), quién la marcó y filtro por
   persona. El vencimiento es solo el campo de fecha. Buscar enseña también las completadas. Una
   tarea que no se guarda no se pierde: el formulario espera y se queda abierto.

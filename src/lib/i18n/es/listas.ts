@@ -65,6 +65,19 @@ export const listas = {
 
   /** Lo dictado, antes de guardarlo: qué se va a añadir y a qué lista. */
   dictado: {
+    dictarCompra: 'Dictar compra',
+    revisar: (lista: string) => `Revisa lo dictado para «${lista}»`,
+    listaNoDisponible: 'La lista ya no está disponible.',
+    todoPendiente: (lista: string) => `Ya está todo pendiente en «${lista}».`,
+    elegirPara: (texto: string) => `Producto para «${texto}»`,
+    elegirProducto: 'Elige un producto',
+    productosDeLaLista: 'Otros productos de la lista',
+    anadirComoNuevo: (texto: string) => `Añadir «${texto}» como nuevo`,
+    vuelveAHacerFalta: 'Vuelve a «Hace falta»',
+    yaPendiente: 'Ya estaba pendiente',
+    nuevo: 'Nuevo',
+    confirmar: 'Confirmar',
+    listo: 'Listo',
     seAnadiran: (n: number, lista: string | null) =>
       lista ? `Se añadirán ${n} a «${lista}»:` : `Se añadirán ${n}:`,
     anadirN: (n: number) => `Añadir ${n}`,

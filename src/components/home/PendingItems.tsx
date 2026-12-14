@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Plus, ShoppingBasket } from 'lucide-react'
+import { ChevronDown, Mic, Plus, ShoppingBasket } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { HomeSection } from '@/components/ui/HomeSection'
 import { SectionLink } from '@/components/ui/SectionLink'
@@ -23,6 +23,7 @@ interface PendingItemsProps {
    * desde la pantalla que más se abre.
    */
   onAdd?: () => void
+  onDictar?: () => void
   /** En qué cesta cae, para decirlo en el botón. */
   cestaLabel?: string
 }
@@ -39,7 +40,7 @@ interface PendingItemsProps {
  * Los nombres de las cestas se dicen **una vez y en un solo sitio**: arriba
  * mientras está plegado, y encima de su grupo cuando se abre (04-09-2026).
  */
-export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd, cestaLabel }: PendingItemsProps) {
+export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd, onDictar, cestaLabel }: PendingItemsProps) {
   const t = useT()
   const [abierto, setAbierto] = useState(false)
 
@@ -52,15 +53,25 @@ export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd,
       accentColor="#D8A48F"
       isEmpty={items.length === 0}
       emptyState={<EmptyState compact emoji="🧺" title={t.inicio.cesta.vacia} />}
-      accion={onAdd && (
-        <button
-          type="button"
-          onClick={onAdd}
-          aria-label={cestaLabel ? t.inicio.cesta.apuntarEn(cestaLabel) : t.inicio.cesta.apuntarEnLaLista}
-          className="-my-2 -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
-        >
-          <Plus size={17} strokeWidth={2.6} />
-        </button>
+      accion={(onAdd || onDictar) && (
+        <span className="-my-2 -mr-2 flex items-center gap-1">
+          {onDictar && (
+            <button type="button" onClick={onDictar} className="flex min-h-11 items-center gap-1 rounded-xl px-2 text-left text-xs font-semibold tracking-normal text-primary-strong normal-case hover:bg-surface">
+              <Mic size={16} aria-hidden />
+              {t.listas.dictado.dictarCompra}
+            </button>
+          )}
+          {onAdd && (
+            <button
+              type="button"
+              onClick={onAdd}
+              aria-label={cestaLabel ? t.inicio.cesta.apuntarEn(cestaLabel) : t.inicio.cesta.apuntarEnLaLista}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
+            >
+              <Plus size={17} strokeWidth={2.6} />
+            </button>
+          )}
+        </span>
       )}
       footer={
         <SectionLink href="/lists">{t.inicio.cesta.verTodas}</SectionLink>

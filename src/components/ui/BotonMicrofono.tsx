@@ -8,6 +8,7 @@ type Dictado = ReturnType<typeof useDictado>
 
 interface BotonMicrofonoProps {
   dictado: Dictado
+  disabled?: boolean
   /**
    * `icono` es el cuadrado de 44 px que cabe junto a un campo; `ancho` es el botón
    * con su nombre escrito, para un sheet donde sobra sitio. Los dos miden 44 px de
@@ -20,7 +21,7 @@ interface BotonMicrofonoProps {
  * El botón de dictar. **Sin soporte no se pinta**: un botón que no puede hacer nada
  * es peor que no tenerlo, y Safari de iPhone no siempre trae reconocimiento de voz.
  */
-export function BotonMicrofono({ dictado, variante = 'ancho' }: BotonMicrofonoProps) {
+export function BotonMicrofono({ dictado, variante = 'ancho', disabled }: BotonMicrofonoProps) {
   const t = useT().comun.dictado
   if (!dictado.soportado) return null
 
@@ -32,6 +33,7 @@ export function BotonMicrofono({ dictado, variante = 'ancho' }: BotonMicrofonoPr
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={dictado.escuchando ? dictado.parar : dictado.iniciar}
       aria-pressed={dictado.escuchando}
       aria-label={variante === 'icono' ? nombre : undefined}

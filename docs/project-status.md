@@ -69,7 +69,10 @@ recomendado».
   **Dictado por voz** (`useDictado`, `src/lib/dictado.ts`): un micrófono en la barra de apuntar de
   cada lista, en el sheet de Inicio y en el formulario de un plan. En una lista, «leche, pan y huevos
   a la compra» sale como tres ítems **que se enseñan antes de guardar** y van a la lista que se dijo
-  al final de la frase (si no se dijo ninguna, a la actual). En el calendario rellena título, día y
+  al final de la frase (si no se dijo ninguna, a la actual). «Dictar compra» en Inicio abre
+  directamente el micrófono cuando hay una lista Compra y el navegador admite dictado.
+  La propuesta reutiliza los productos de esa lista, conserva las cantidades y pide elegir
+  entre las variantes si la coincidencia es parcial. En el calendario rellena título, día y
   hora —«dentista mañana a las cinco de la tarde»— y **no guarda**: se revisa y se pulsa «Apuntar».
   Usa el reconocimiento del navegador (en Chrome lo transcribe Google, y `/privacidad` lo dice), y
   por eso `Permissions-Policy` abre el micrófono a `self`. Solo en lo que se apunta nuevo; las tareas

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { destinoDeLista, entenderEvento, separarItems } from '@/lib/dictado'
+import { destinoDeLista, entenderEvento, productosParaDictado, separarItems } from '@/lib/dictado'
+import { listItem } from './fixtures'
 
 // Lo dictado llega como una frase y la lista necesita ítems. Estas reglas son las
 // que se equivocan, así que se prueban sin micrófono.
@@ -27,13 +28,36 @@ test.describe('separarItems', () => {
     expect(separarItems('yogur y mayonesa')).toEqual(['Yogur', 'Mayonesa'])
   })
 
+  test('conserva un nombre compuesto de la lista y respeta las comas', () => {
+    expect(separarItems('pan y café y leche y huevos', ['Café y leche'])).toEqual(['Pan', 'Café y leche', 'Huevos'])
+    expect(separarItems('café, leche', ['Café y leche'])).toEqual(['Café', 'Leche'])
+  })
+
   test('sin repetidos ni vacíos, y sin puntuación del dictado', () => {
-    expect(separarItems('pan, Pan,  , leche.')).toEqual(['Pan', 'Leche'])
+    expect(separarItems('pan, Pan,  , leche, café y cafe.')).toEqual(['Pan', 'Leche', 'Café'])
     expect(separarItems('   ')).toEqual([])
   })
 
   test('también en inglés', () => {
     expect(separarItems('add milk, bread and eggs to the shopping list')).toEqual(['Milk', 'Bread', 'Eggs'])
+  })
+})
+
+test.describe('productosParaDictado', () => {
+  test('ignora tildes, espacios y mayúsculas y prioriza un producto que ya está pendiente', () => {
+    const habitual = listItem({ text: 'Café molido', completed: true })
+    const pendiente = listItem({ text: 'café molido', quantity: 3 })
+    expect(productosParaDictado('  CAFE   MOLIDO ', [habitual, pendiente])).toEqual({
+      exacto: pendiente, parecidos: [],
+    })
+  })
+
+  test('una coincidencia parcial ofrece las variantes sin elegir por la familia', () => {
+    const entera = listItem({ text: 'Leche entera' })
+    const sinLactosa = listItem({ text: 'Leche sin lactosa' })
+    const pan = listItem({ text: 'Pan de molde' })
+    expect(productosParaDictado('leche', [entera, sinLactosa, pan])).toEqual({ parecidos: [entera, sinLactosa] })
+    expect(productosParaDictado('huevos', [pan])).toEqual({ parecidos: [] })
   })
 })
 

@@ -152,6 +152,7 @@ interface StoreValue {
   updateListItem: (id: string, draft: ListItemDraft) => Promise<boolean>
   deleteListItem: (id: string) => Promise<boolean>
   toggleListItem: (id: string) => Promise<boolean>
+  reabrirItemDeLista: (id: string, listaId: string) => Promise<boolean>
   setListItemQuantity: (id: string, quantity: number) => Promise<boolean>
   createMeal: (draft: MealDraft) => Promise<boolean>
   copyMealDay: (sourceDate: string, targetDate: string, repeatUntil?: string) => Promise<boolean>
@@ -839,6 +840,8 @@ export function StoreProvider({ children, familyId, switchFamily }: StoreProvide
         if (hecho && previo) setUndoAction({ label: mensajes().hecho, run: () => restaurarMarcaDeItem(previo) })
         return hecho
       },
+      reabrirItemDeLista: (id: string, listaId: string) =>
+        runMutation(() => repos.listItems.reabrirItemDeLista(id, listaId), ['listItems']),
       setListItemQuantity: (id: string, quantity: number) =>
         runMutation(() => repos.listItems.setListItemQuantity(id, quantity), ['listItems']),
       createMeal: (draft: MealDraft) => runMutation(() => repos.meals.createMeal(familyId, draft), ['meals']),

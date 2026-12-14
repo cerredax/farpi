@@ -10,7 +10,7 @@ import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
 import { selectSuggestions } from '@/lib/selectors'
 import { validateListItemDraft } from '@/lib/validators'
 import { useT } from '@/lib/i18n/contexto'
-import type { List, ListItem, ListItemDraft } from '@/types'
+import type { ListItem, ListItemDraft } from '@/types'
 import { PropuestaDeItems, useDictarItems } from './useDictarItems'
 
 interface ItemSheetProps {
@@ -26,11 +26,7 @@ interface ItemSheetProps {
    * dónde va.
    */
   titulo?: string
-  /**
-   * Las listas de la casa, para que lo dictado pueda decir a cuál va («…a la
-   * ferretería»). Sin ellas se dicta igual y todo cae en la lista de siempre.
-   */
-  listas?: List[]
+  listaPorDefecto?: string
   /**
    * Mandar el ítem a otra lista. **Sin él no hay botón**: con una sola lista no
    * hay a dónde mover, y desde Inicio esto se abre solo para apuntar.
@@ -42,8 +38,7 @@ interface ItemSheetProps {
    */
   onMove?: () => void
   onClose: () => void
-  /** `listaId` solo llega si al dictar se dijo una lista; si no, la de siempre. */
-  onCreate: (draft: ListItemDraft, listaId?: string) => Promise<boolean>
+  onCreate: (draft: ListItemDraft) => Promise<boolean>
   onUpdate: (id: string, draft: ListItemDraft) => Promise<boolean>
   onDelete: (id: string) => void
 }
@@ -55,7 +50,7 @@ function initDraft(mode: 'create' | 'edit', initial: ListItem | null | undefined
   return { text: mode === 'edit' && initial ? initial.text : '' }
 }
 
-export function ItemSheet({ open, mode, initial, historial = [], titulo, listas = [], onMove, onClose, onCreate, onUpdate, onDelete }: ItemSheetProps) {
+export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPorDefecto, onMove, onClose, onCreate, onUpdate, onDelete }: ItemSheetProps) {
   const { draft, patch, formError, firstFieldRef, submitHandler, guardando } = useSheetForm<ListItemDraft>({
     open,
     initialDraft: () => initDraft(mode, initial),
@@ -68,19 +63,24 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listas 
 
   // Lo dictado no pasa por el campo de texto: se enseña aparte, partido en ítems y
   // con su lista, y se guarda al confirmar. Un ítem escrito a mano sigue siendo uno.
-  const { dictado, propuesta, confirmar, descartar, guardando: dictadoGuardando } = useDictarItems(
-    listas, (text, listaId) => onCreate({ text }, listaId ?? undefined), onClose,
-  )
+  const dictadoDeLista = useDictarItems(listaPorDefecto, onClose)
+  const { dictado, guardando: dictadoGuardando } = dictadoDeLista
 
-  const handleSubmit = submitHandler(valid => mode === 'create'
+  function cerrar() {
+    if (dictadoGuardando) return
+    dictadoDeLista.descartar()
+    onClose()
+  }
+
+  const handleSubmit = submitHandler(valid => dictadoGuardando ? false : mode === 'create'
     ? onCreate(valid)
-    : initial ? onUpdate(initial.id, valid) : false, onClose)
+    : initial ? onUpdate(initial.id, valid) : false, cerrar)
 
   return (
     <BottomSheet
       open={open}
       title={titulo ?? (mode === 'create' ? t.anadirItem : t.editarItem)}
-      onClose={onClose}
+      onClose={cerrar}
       footer={
         <SheetFooter
           form="item-form"
@@ -115,9 +115,9 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listas 
         {/* Dictar solo al apuntar algo nuevo; sin soporte, el botón no se pinta. */}
         {mode === 'create' && dictado.soportado && (
           <div className="space-y-2">
-            <BotonMicrofono dictado={dictado} />
+            <BotonMicrofono dictado={dictado} disabled={dictadoGuardando} />
             <ErrorDeDictado dictado={dictado} />
-            <PropuestaDeItems propuesta={propuesta} listas={listas} onConfirmar={confirmar} onDescartar={descartar} guardando={dictadoGuardando} />
+            <PropuestaDeItems dictado={dictadoDeLista} />
           </div>
         )}
 

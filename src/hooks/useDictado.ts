@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useIsClient } from './useIsClient'
 import { useIdioma } from '@/lib/i18n/contexto'
 
@@ -29,6 +29,14 @@ function constructorDelNavegador(): ConstructorDeReconocimiento | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
 
+function detenerSinTexto(reconocimiento: Reconocimiento | null) {
+  if (!reconocimiento) return
+  reconocimiento.onresult = null
+  reconocimiento.onerror = null
+  reconocimiento.onend = null
+  try { reconocimiento.stop() } catch { /* El navegador ya lo había detenido. */ }
+}
+
 /** Por qué no se pudo dictar, en una palabra que el componente traduce a texto. */
 export type ErrorDeDictado = 'permiso' | 'nada' | 'otro'
 
@@ -52,8 +60,10 @@ export function useDictado(onTexto: (texto: string) => void) {
   const actual = useRef<Reconocimiento | null>(null)
 
   const soportado = cliente && constructorDelNavegador() !== null
+  useEffect(() => () => detenerSinTexto(actual.current), [])
 
   function iniciar() {
+    if (actual.current) return
     const Reconocedor = constructorDelNavegador()
     if (!Reconocedor) return
     setError(null)
@@ -80,6 +90,7 @@ export function useDictado(onTexto: (texto: string) => void) {
     try {
       r.start()
     } catch {
+      actual.current = null
       setEscuchando(false)
       setError('otro')
     }
@@ -89,5 +100,12 @@ export function useDictado(onTexto: (texto: string) => void) {
     actual.current?.stop()
   }
 
-  return { soportado, escuchando, error, iniciar, parar }
+  function cancelar() {
+    detenerSinTexto(actual.current)
+    actual.current = null
+    setEscuchando(false)
+    setError(null)
+  }
+
+  return { soportado, escuchando, error, iniciar, parar, cancelar }
 }

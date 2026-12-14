@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import { db } from '@/lib/store/db'
+import type { ListItem } from '@/types'
 
 // El micrófono de verdad no se puede probar desde aquí, pero **todo lo que va detrás
 // sí**: el navegador de pruebas no trae reconocimiento de voz, así que se le pone uno
@@ -28,12 +30,62 @@ async function conVoz(page: Page, frase: string) {
   }, frase)
 }
 
+test('Dictar compra reutiliza los productos, permite elegir y conserva las cantidades', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const pan = { ...db.listItems[0], id: 'pan-demo', text: 'Pan de molde', list_id: 'l1', completed: true, quantity: 2 }
+  const cafe = { ...pan, id: 'cafe-demo', text: 'Café', completed: false, quantity: 3 }
+  const entera = { ...pan, id: 'entera-demo', text: 'Leche entera' }
+  const sinLactosa = { ...pan, id: 'sin-lactosa-demo', text: 'Leche sin lactosa' }
+  const otraLista = { ...pan, id: 'otra-lista-demo', text: 'Leche', list_id: 'l2' }
+  await page.addInitScript(productos => {
+    const clave = 'farpi_store_v1'
+    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 19, listItems: productos }))
+  }, [pan, cafe, entera, sinLactosa, otraLista])
+  await conVoz(page, 'pan de molde, cafe, leche y huevos')
+  await page.goto('/home')
+
+  const acceso = page.getByRole('button', { name: 'Dictar compra', exact: true })
+  await acceso.click()
+  const dialogo = page.getByRole('dialog', { name: 'Dictar compra' })
+  await expect(dialogo.getByText('Ya estaba pendiente')).toBeVisible()
+  const variantes = dialogo.getByRole('combobox', { name: 'Producto para «Leche»' })
+  await expect(variantes).toHaveValue('')
+  await expect(dialogo.getByRole('button', { name: 'Confirmar', exact: true })).toBeDisabled()
+  await variantes.selectOption(entera.id)
+  await expect(dialogo.getByText('Se añadirán 3 a «Compra»:')).toBeVisible()
+  const guardar = dialogo.getByRole('button', { name: 'Añadir 3', exact: true })
+  expect((await guardar.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  const itemsGuardados = () => page.evaluate((): ListItem[] =>
+    JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').listItems ?? [])
+
+  expect((await itemsGuardados()).find(item => item.id === pan.id)?.completed).toBe(true)
+  await guardar.click()
+  await expect(dialogo).toHaveAttribute('inert', '')
+
+  const guardados = await itemsGuardados()
+  expect(guardados).toHaveLength(6)
+  expect(guardados.find(item => item.id === pan.id)).toMatchObject({ completed: false, quantity: 2 })
+  expect(guardados.find(item => item.id === cafe.id)).toMatchObject({ completed: false, quantity: 3 })
+  expect(guardados.find(item => item.id === entera.id)).toMatchObject({ completed: false })
+  expect(guardados.find(item => item.id === sinLactosa.id)).toMatchObject({ completed: true })
+  expect(guardados.find(item => item.id === otraLista.id)).toMatchObject({ completed: true })
+  expect(guardados.find(item => item.text === 'Huevos')).toMatchObject({ list_id: 'l1', completed: false })
+
+  await page.reload()
+  await acceso.click()
+  await variantes.selectOption(entera.id)
+  await expect(dialogo.getByText('Ya está todo pendiente en «Compra».')).toBeVisible()
+  await dialogo.getByRole('button', { name: 'Listo', exact: true }).click()
+  await expect(dialogo).toHaveAttribute('inert', '')
+  expect(await itemsGuardados()).toHaveLength(6)
+})
+
 test('un dictado parcialmente guardado conserva solo los ítems pendientes al reintentar', async ({ page }) => {
   await conVoz(page, 'linterna, termómetro y esparadrapo')
   await page.goto('/lists')
   await page.getByText('Farmacia', { exact: true }).first().click()
   await page.getByRole('button', { name: 'Dictar con la voz' }).click()
-  await expect(page.getByText('Se añadirán 3:')).toBeVisible()
+  await expect(page.getByText('Se añadirán 3 a «Farmacia»:')).toBeVisible()
   await page.evaluate(() => {
     const original = crypto.randomUUID.bind(crypto)
     let creados = 0
@@ -43,7 +95,7 @@ test('un dictado parcialmente guardado conserva solo los ítems pendientes al re
     }) as typeof crypto.randomUUID
   })
   await page.getByRole('button', { name: 'Añadir 3', exact: true }).click()
-  await expect(page.getByText('Se añadirán 2:')).toBeVisible()
+  await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Linterna', exact: true })).toBeVisible()
   await page.evaluate(() => { delete (crypto as { randomUUID?: unknown }).randomUUID })
   await page.getByRole('button', { name: 'Añadir 2', exact: true }).click()
@@ -52,22 +104,22 @@ test('un dictado parcialmente guardado conserva solo los ítems pendientes al re
     expect(await page.evaluate(texto => JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').listItems
       .filter((i: { text: string }) => i.text === texto).length, texto)).toBe(1)
   }
-  await expect(page.getByText('Se añadirán 2:')).toHaveCount(0)
+  await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toHaveCount(0)
 })
 
 test('dictar en una lista enseña los ítems y los guarda al confirmar', async ({ page }) => {
-  await conVoz(page, 'Añade ibuprofeno, tiritas y gasas')
+  await conVoz(page, 'Añade ibuprofeno, tiritas y vendas')
   await page.goto('/lists')
   await page.waitForTimeout(700)
   await page.getByText('Farmacia').first().click()
 
   await page.getByRole('button', { name: 'Dictar con la voz' }).click()
-  await expect(page.getByText('Se añadirán 3:')).toBeVisible()
+  await expect(page.getByText('Se añadirán 3 a «Farmacia»:')).toBeVisible()
   // Nada se ha guardado todavía.
   await expect(page.getByRole('button', { name: 'Tiritas', exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Añadir 3' }).click()
-  for (const item of ['Ibuprofeno', 'Tiritas', 'Gasas']) {
+  for (const item of ['Ibuprofeno', 'Tiritas', 'Vendas']) {
     await expect(page.getByRole('button', { name: item, exact: true })).toBeVisible()
   }
 })
@@ -80,7 +132,7 @@ test('descartar lo dictado no guarda nada', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Dictar con la voz' }).click()
   await page.getByRole('button', { name: 'Descartar' }).click()
-  await expect(page.getByText('Se añadirán 2:')).toHaveCount(0)
+  await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Tiritas', exact: true })).toHaveCount(0)
 })
 

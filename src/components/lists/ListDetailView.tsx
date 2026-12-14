@@ -24,10 +24,8 @@ interface ListDetailViewProps {
   onToggle: (id: string) => void
   onQuantity: (id: string, quantity: number) => void
   onOpenEdit: () => void
-  /** Todas las listas de la casa: lo dictado puede decir a cuál va («…a la ferretería»). */
-  listas: List[]
-  /** Apuntar algo desde la barra de abajo. `listaId` solo llega si al dictar se dijo otra lista. */
-  onQuickAdd: (text: string, listaId?: string) => Promise<boolean>
+  /** Apuntar algo escrito en la barra de abajo. */
+  onQuickAdd: (text: string) => Promise<boolean>
   onOpenEditItem: (item: ListItem) => void
 }
 
@@ -56,7 +54,7 @@ function GrupoTitulo({ titulo, cuenta, accion }: { titulo: string; cuenta?: numb
 }
 
 export function ListDetailView({
-  list, items, historial, listas, onBack, onToggle, onQuantity, onOpenEdit, onQuickAdd, onOpenEditItem,
+  list, items, historial, onBack, onToggle, onQuantity, onOpenEdit, onQuickAdd, onOpenEditItem,
 }: ListDetailViewProps) {
   const t = useT().listas.detalle
   const [busqueda, setBusqueda] = useState('')
@@ -67,9 +65,8 @@ export function ListDetailView({
   const [guardando, setGuardando] = useState(false)
   // Apuntar hablando: se enseña lo entendido y se guarda al confirmar. Sin lista
   // dicha cae en esta, que es la que se está mirando.
-  const { dictado, propuesta, confirmar, descartar, guardando: dictadoGuardando } = useDictarItems(
-    listas, (text, listaId) => onQuickAdd(text, listaId && listaId !== list.id ? listaId : undefined),
-  )
+  const dictadoDeLista = useDictarItems(list.id)
+  const { dictado, guardando: dictadoGuardando } = dictadoDeLista
 
   /**
    * Si el navegador sabe compartir. **Se pregunta en el cliente y por eso hay
@@ -271,7 +268,7 @@ export function ListDetailView({
         onSubmit={async e => {
           e.preventDefault()
           const texto = nuevo.trim()
-          if (!texto || enviando.current) return
+          if (!texto || enviando.current || dictadoGuardando) return
           enviando.current = true
           setGuardando(true)
           try {
@@ -287,7 +284,7 @@ export function ListDetailView({
         className="space-y-2 border-t border-hairline px-4 pb-6 pt-2"
       >
         <Suggestions values={sugerencias} onPick={setNuevo} label={t.coincidencias} />
-        <PropuestaDeItems propuesta={propuesta} listas={listas} onConfirmar={confirmar} onDescartar={descartar} guardando={dictadoGuardando} />
+        <PropuestaDeItems dictado={dictadoDeLista} />
         <ErrorDeDictado dictado={dictado} />
         <div className="flex items-center gap-2">
           <input
@@ -302,7 +299,7 @@ export function ListDetailView({
             required
             className="field-input flex-1"
           />
-          <BotonMicrofono dictado={dictado} variante="icono" />
+          <BotonMicrofono dictado={dictado} variante="icono" disabled={dictadoGuardando} />
           <button
             type="submit"
             disabled={guardando || dictadoGuardando}

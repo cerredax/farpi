@@ -7,7 +7,7 @@ import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import { useIsClient } from '@/hooks/useIsClient'
 import { getDayPeriod, getGreeting } from '@/lib/date-utils'
-import { capitalize } from '@/lib/text'
+import { capitalize, normalizaParaBuscar } from '@/lib/text'
 import { selectExpiringDocs, selectTodayEvents, selectTodayTasks, selectUpcomingEvents } from '@/lib/selectors'
 import { cumplesDeLaCasa, type CumpleEnCasa } from '@/lib/birthdays'
 import { TodayEvents } from './TodayEvents'
@@ -24,7 +24,10 @@ import { DayIllustration } from './DayIllustration'
 import { EventSheet } from '@/components/calendar/EventSheet'
 import { OffDayConfirmDialog } from '@/components/tasks/OffDayConfirmDialog'
 import { ItemSheet } from '@/components/lists/ItemSheet'
+import { AccionesDeDictado, PropuestaDeItems, useDictarItems } from '@/components/lists/useDictarItems'
 import { ChildSheet } from '@/components/settings/ChildSheet'
+import { BottomSheet } from '@/components/ui/BottomSheet'
+import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
 import type { Child, Event, Task } from '@/types'
 
 export function HomeView() {
@@ -34,6 +37,22 @@ export function HomeView() {
   const [confirmTask, setConfirmTask] = useState<Task | null>(null)
   /** Si está abierto el sheet de apuntar algo en la cesta. */
   const [apuntandoEnCesta, setApuntandoEnCesta] = useState(false)
+  const [dictandoCompra, setDictandoCompra] = useState(false)
+  const compra = lists.find(lista =>
+    ['compra', 'lista de la compra', 'shopping', 'shopping list'].includes(normalizaParaBuscar(lista.name.trim())),
+  )
+  const vozCompra = useDictarItems(compra?.id, () => setDictandoCompra(false))
+
+  function abrirDictadoCompra() {
+    setDictandoCompra(true)
+    vozCompra.dictado.iniciar()
+  }
+
+  function cerrarDictadoCompra() {
+    if (vozCompra.guardando) return
+    vozCompra.descartar()
+    setDictandoCompra(false)
+  }
   /**
    * El plan que se está mirando de cerca. Inicio **abre lo apuntado** desde el
    * 04-09-2026: tocar un plan enseñaba y no hacía nada, así que cambiar la hora
@@ -222,6 +241,7 @@ export function HomeView() {
           items={pendingItems}
           onToggle={toggleListItem}
           onAdd={cestaDestino ? () => setApuntandoEnCesta(true) : undefined}
+          onDictar={compra && vozCompra.dictado.soportado ? abrirDictadoCompra : undefined}
           cestaLabel={cestaDestino?.name}
         />
         <HomeTasks pendingTasks={tareasResto} onToggle={handleTaskToggle} />
@@ -272,16 +292,32 @@ export function HomeView() {
         open={apuntandoEnCesta}
         mode="create"
         titulo={cestaDestino ? t.inicio.anadirA(cestaDestino.name) : undefined}
-        listas={lists}
+        listaPorDefecto={cestaDestino?.id}
         historial={historialItems}
         onClose={() => setApuntandoEnCesta(false)}
-        onCreate={(draft, listaId) => {
-          const destino = listaId ?? cestaDestino?.id
-          return destino ? createListItem(destino, draft) : Promise.resolve(false)
-        }}
+        onCreate={draft => cestaDestino ? createListItem(cestaDestino.id, draft) : Promise.resolve(false)}
         onUpdate={async () => false}
         onDelete={() => {}}
       />
+
+      {(compra || dictandoCompra) && vozCompra.dictado.soportado && (
+        <BottomSheet
+          open={dictandoCompra}
+          title={t.listas.dictado.dictarCompra}
+          onClose={cerrarDictadoCompra}
+          footer={vozCompra.propuesta && (
+            <div className="px-5 pb-8 pt-3">
+              <AccionesDeDictado dictado={vozCompra} />
+            </div>
+          )}
+        >
+          <div className="space-y-3 px-5 pb-4">
+            <BotonMicrofono dictado={vozCompra.dictado} disabled={vozCompra.guardando} />
+            <ErrorDeDictado dictado={vozCompra.dictado} />
+            <PropuestaDeItems dictado={vozCompra} conAcciones={false} />
+          </div>
+        </BottomSheet>
+      )}
 
       {/* El mismo diálogo que la pantalla de Tareas. Inicio tenía una copia con
           los botones escritos a mano —y con el verde flojo, blanco sobre

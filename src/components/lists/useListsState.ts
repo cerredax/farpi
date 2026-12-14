@@ -34,10 +34,8 @@ export function useListsState() {
   function openEditItem(i: ListItem){ setEditingItem(i);     setItemSheetOpen(true) }
 
   function handleDeleteList(id: string)           { deleteList(id); setSelectedListId(null) }
-  /** `listaId` llega cuando al dictar se dijo otra lista; si no, va a la que se está mirando. */
-  function handleCreateItem(draft: ListItemDraft, listaId?: string) {
-    const destino = listaId ?? selectedListId
-    return destino ? createListItem(destino, draft) : Promise.resolve(false)
+  function handleCreateItem(draft: ListItemDraft) {
+    return selectedListId ? createListItem(selectedListId, draft) : Promise.resolve(false)
   }
 
   // Al cerrar solo se baja la persiana: el ítem sigue puesto hasta que se abra

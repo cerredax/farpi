@@ -3,44 +3,64 @@
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useDictado } from '@/hooks/useDictado'
-import { destinoDeLista, separarItems } from '@/lib/dictado'
+import { destinoDeLista, productosParaDictado, separarItems } from '@/lib/dictado'
 import { useT } from '@/lib/i18n/contexto'
+import { useStore } from '@/lib/store-context'
 
-interface Propuesta {
-  items: string[]
-  /** La lista dicha en la frase, o `null` si no se dijo ninguna. */
-  listaId: string | null
+interface ProductoDictado {
+  texto: string
+  /** Sin elegir, ID de un producto o `null` para añadirlo como nuevo. */
+  elegido?: string | null
 }
 
-/**
- * Apuntar en una lista **hablando**: lo dictado se parte en ítems y se enseña,
- * y no se guarda hasta que se confirma.
- *
- * `onAnadir` recibe cada ítem y la lista que se dijo en la frase, si se dijo
- * alguna («…a la ferretería»); si no, `null` y quien llama usa la suya.
- */
-export function useDictarItems(
-  listas: { id: string; name: string }[],
-  onAnadir: (item: string, listaId: string | null) => Promise<boolean>,
-  onGuardado?: () => void,
-) {
+interface Propuesta {
+  items: ProductoDictado[]
+  listaId: string
+}
+
+export function useDictarItems(listaPorDefecto?: string, onGuardado?: () => void) {
+  const { lists, allListItems, createListItem, reabrirItemDeLista } = useStore()
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null)
   const enviando = useRef(false)
   const [guardando, setGuardando] = useState(false)
 
   const dictado = useDictado(texto => {
-    const { frase, listaId } = destinoDeLista(texto, listas)
-    const items = separarItems(frase)
-    setPropuesta(items.length > 0 ? { items, listaId } : null)
+    const { frase, listaId } = destinoDeLista(texto, lists)
+    const destino = listaId ?? listaPorDefecto
+    const nombres = allListItems.filter(item => item.list_id === destino).map(item => item.text)
+    const items = separarItems(frase, nombres).map(texto => ({ texto }))
+    setPropuesta(destino && items.length > 0 ? { items, listaId: destino } : null)
   })
 
+  const lista = propuesta && lists.find(l => l.id === propuesta.listaId)
+  const catalogo = lista ? allListItems.filter(item => item.list_id === lista.id) : []
+  const items = propuesta?.items.map(fila => {
+    const { exacto, parecidos } = productosParaDictado(fila.texto, catalogo)
+    const item = fila.elegido ? catalogo.find(i => i.id === fila.elegido) : exacto
+    const nuevo = !item && (fila.elegido === null || (fila.elegido === undefined && parecidos.length === 0))
+    return { texto: fila.texto, item, nuevo, exacto, parecidos }
+  }) ?? []
+  const resuelta = !!lista && items.every(fila => fila.item || fila.nuevo)
+  const porAñadir = items.filter(fila => fila.nuevo || fila.item?.completed).length
+
+  function elegir(texto: string, elegido: string | null | undefined) {
+    if (enviando.current) return
+    setPropuesta(actual => actual && {
+      ...actual,
+      items: actual.items.map(fila => fila.texto === texto ? { ...fila, elegido } : fila),
+    })
+  }
+
   async function confirmar() {
-    if (!propuesta || enviando.current) return
+    if (!propuesta || !resuelta || enviando.current) return
     enviando.current = true
     setGuardando(true)
     try {
-      for (let i = 0; i < propuesta.items.length; i++) {
-        if (!await onAnadir(propuesta.items[i], propuesta.listaId)) {
+      for (const [i, fila] of items.entries()) {
+        const guardado = fila.item
+          ? (!fila.item.completed || await reabrirItemDeLista(fila.item.id, propuesta.listaId))
+          : await createListItem(propuesta.listaId, { text: fila.texto })
+        if (!guardado) {
           // Reintentar solo lo pendiente: lo ya guardado no se duplica.
           setPropuesta({ ...propuesta, items: propuesta.items.slice(i) })
           return
@@ -54,33 +74,82 @@ export function useDictarItems(
     }
   }
 
-  return { dictado, propuesta, confirmar, guardando, descartar: () => { if (!enviando.current) setPropuesta(null) } }
+  function descartar() {
+    if (enviando.current) return
+    dictado.cancelar()
+    setPropuesta(null)
+  }
+
+  return { dictado, propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, confirmar, guardando, descartar }
 }
 
-/** Lo que se va a añadir, con su lista, y los dos botones para decidir. */
-export function PropuestaDeItems({
-  propuesta, listas, onConfirmar, onDescartar, guardando = false,
-}: {
-  propuesta: Propuesta | null
-  listas: { id: string; name: string }[]
-  onConfirmar: () => void
-  onDescartar: () => void
-  guardando?: boolean
+export function PropuestaDeItems({ dictado, conAcciones = true }: {
+  dictado: ReturnType<typeof useDictarItems>
+  conAcciones?: boolean
 }) {
   const t = useT().listas.dictado
+  const { propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, guardando } = dictado
   if (!propuesta) return null
-  const lista = listas.find(l => l.id === propuesta.listaId)?.name ?? null
 
   return (
     <div className="space-y-2 rounded-xl border border-line bg-canvas p-3" role="group" aria-live="polite">
-      <p className="text-xs font-semibold text-ink">{t.seAnadiran(propuesta.items.length, lista)}</p>
-      <ul className="list-disc pl-5 text-sm text-ink">
-        {propuesta.items.map(item => <li key={item}>{item}</li>)}
+      <p className="text-xs font-semibold text-ink">
+        {!lista ? t.listaNoDisponible : !resuelta ? t.revisar(lista.name)
+          : porAñadir > 0 ? t.seAnadiran(porAñadir, lista.name) : t.todoPendiente(lista.name)}
+      </p>
+      <ul className="space-y-2 text-sm text-ink">
+        {items.map(({ texto, item, nuevo, exacto, parecidos }) => (
+          <li key={texto} className="min-w-0">
+            {!exacto && (catalogo.length > 0 || !nuevo) ? (
+              <label className="block space-y-1">
+                <span className="block wrap-anywhere">{t.elegirPara(texto)}</span>
+                <select
+                  className="field-input w-full min-w-0"
+                  value={item?.id ?? (nuevo ? 'nuevo' : '')}
+                  disabled={guardando}
+                  onChange={evento => {
+                    const valor = evento.target.value
+                    elegir(texto, valor === 'nuevo' ? null : valor || undefined)
+                  }}
+                >
+                  <option value="" disabled>{t.elegirProducto}</option>
+                  {parecidos.map(producto => <option value={producto.id} key={producto.id}>{producto.text}</option>)}
+                  <option value="nuevo">{t.anadirComoNuevo(texto)}</option>
+                  <optgroup label={t.productosDeLaLista}>
+                    {catalogo.filter(producto => !parecidos.includes(producto)).map(producto => (
+                      <option value={producto.id} key={producto.id}>{producto.text}</option>
+                    ))}
+                  </optgroup>
+                </select>
+                {item && <span className="block text-xs text-muted">{item.completed ? t.vuelveAHacerFalta : t.yaPendiente}</span>}
+              </label>
+            ) : (
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="min-w-0 font-semibold wrap-anywhere">{item?.text ?? texto}</span>
+                <span className="text-xs text-muted">
+                  {item ? (item.completed ? t.vuelveAHacerFalta : t.yaPendiente) : t.nuevo}
+                </span>
+              </div>
+            )}
+          </li>
+        ))}
       </ul>
-      <div className="flex gap-2">
-        <Button onClick={onConfirmar} disabled={guardando} className="min-h-11 flex-1">{t.anadirN(propuesta.items.length)}</Button>
-        <Button variant="ghost" onClick={onDescartar} disabled={guardando} className="min-h-11">{t.descartar}</Button>
-      </div>
+      {conAcciones && <AccionesDeDictado dictado={dictado} />}
+    </div>
+  )
+}
+
+export function AccionesDeDictado({ dictado }: { dictado: ReturnType<typeof useDictarItems> }) {
+  const t = useT().listas.dictado
+  const { resuelta, porAñadir, confirmar, guardando, descartar } = dictado
+  const etiqueta = !resuelta ? t.confirmar : porAñadir > 0 ? t.anadirN(porAñadir) : t.listo
+
+  return (
+    <div className="flex gap-2">
+      <Button type="button" onClick={confirmar} disabled={guardando || !resuelta} className="min-h-11 flex-1">
+        {etiqueta}
+      </Button>
+      <Button type="button" variant="ghost" onClick={descartar} disabled={guardando} className="min-h-11">{t.descartar}</Button>
     </div>
   )
 }

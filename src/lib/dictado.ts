@@ -10,6 +10,9 @@
  * enseña el resultado **antes** de guardar.
  */
 
+import { normalizaParaBuscar } from './text'
+import type { ListItem } from '@/types'
+
 /** Minúsculas y sin acentos, para comparar lo que dice la voz con lo que está escrito. */
 function sinAcentos(texto: string): string {
   return texto.normalize('NFC').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -34,17 +37,36 @@ const PETICION_AL_PRINCIPIO =
 const DESTINO_AL_FINAL =
   /\s+(?:a|en|to|on)\s+(?:la|el|the|my|our)?\s*(?:lista|compra|cesta|list|shopping(?:\s+list)?|basket)(?:\s+de\s+la\s+compra)?\s*$/i
 
-/** Lo que separa un ítem de otro: comas, puntos y comas, «y», «e» y «and». */
-const SEPARADOR = /\s*(?:[,;]|\s(?:y|e|and)\s)\s*/i
+const CONJUNCION = /(\s+(?:y|e|and)\s+)/i
+
+function claveDeProducto(texto: string): string {
+  return normalizaParaBuscar(texto.trim().replace(/\s+/g, ' '))
+}
+
+/** Las comas marcan una separación explícita. Una «y» puede ser parte de un nombre. */
+function separarGrupo(grupo: string, conocidos: Set<string>): string[] {
+  const fragmentos = grupo.split(CONJUNCION)
+  const items: string[] = []
+  for (let inicio = 0; inicio < fragmentos.length;) {
+    let fin = inicio
+    let candidato = fragmentos[inicio]
+    for (let i = inicio + 2; i < fragmentos.length; i += 2) {
+      candidato += fragmentos[i - 1] + fragmentos[i]
+      if (conocidos.has(claveDeProducto(candidato))) fin = i
+    }
+    items.push(fragmentos.slice(inicio, fin + 1).join(''))
+    inicio = fin + 2
+  }
+  return items
+}
 
 /**
  * Parte lo dictado en ítems, sin repetidos y sin vacíos.
  *
- * «Añade leche, pan y huevos a la compra» → `['Leche', 'Pan', 'Huevos']`. Un ítem
- * como «sal y pimienta» se parte en dos al dictarlo, y por eso quien llama enseña
- * lo que va a añadir antes de guardar.
+ * «Añade leche, pan y huevos a la compra» → `['Leche', 'Pan', 'Huevos']`.
+ * «Sal y pimienta» se conserva entero si ese producto ya está en la lista.
  */
-export function separarItems(frase: string): string[] {
+export function separarItems(frase: string, productosConocidos: string[] = []): string[] {
   let resto = frase.trim()
   resto = resto.replace(DESTINO_AL_FINAL, '')
   // Solo se quita la petición si queda algo detrás: «compra» a secas es un ítem.
@@ -52,16 +74,37 @@ export function separarItems(frase: string): string[] {
   resto = resto.replace(/[.!?¡¿]+/g, ' ')
 
   const vistos = new Set<string>()
+  const conocidos = new Set(productosConocidos.map(claveDeProducto))
   const items: string[] = []
-  for (const trozo of resto.split(SEPARADOR)) {
+  for (const trozo of resto.split(/[,;]/).flatMap(grupo => separarGrupo(grupo, conocidos))) {
     const texto = trozo.replace(/\s+/g, ' ').trim()
     if (!texto) continue
-    const clave = texto.toLocaleLowerCase()
+    const clave = claveDeProducto(texto)
     if (vistos.has(clave)) continue
     vistos.add(clave)
     items.push(conMayuscula(texto))
   }
   return items
+}
+
+/** Busca solo en la lista de destino. Una coincidencia parcial se ofrece pero se elige a mano. */
+export function productosParaDictado(texto: string, items: ListItem[]): { exacto?: ListItem; parecidos: ListItem[] } {
+  const clave = claveDeProducto(texto)
+  const coincidencias = items.map(item => ({
+    item,
+    nombre: claveDeProducto(item.text),
+  }))
+  const exactos = coincidencias.filter(({ nombre }) => nombre === clave).map(({ item }) => item)
+  const exacto = exactos.find(item => !item.completed) ?? exactos[0]
+  if (exacto || !clave) return { exacto, parecidos: [] }
+
+  const palabras = clave.split(' ')
+  const parecidos = coincidencias.filter(({ nombre }) => {
+    const palabrasDelProducto = nombre.split(' ')
+    return palabras.every(palabra => palabrasDelProducto.includes(palabra))
+  }).map(({ item }) => item)
+
+  return { parecidos }
 }
 
 /**

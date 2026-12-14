@@ -43,9 +43,8 @@ export function ListsView() {
           onToggle={s.toggleListItem}
           onQuantity={s.setListItemQuantity}
           historial={s.historialItems}
-          listas={s.lists}
           onOpenEdit={() => s.openEditList(s.selectedList!)}
-          onQuickAdd={(text, listaId) => s.handleCreateItem({ text }, listaId)}
+          onQuickAdd={text => s.handleCreateItem({ text })}
           onOpenEditItem={s.openEditItem}
         />
         {listSheet}

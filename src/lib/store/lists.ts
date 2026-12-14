@@ -102,3 +102,9 @@ export function toggleListItem(id: string): void {
     }
   )
 }
+
+export function reabrirItemDeLista(id: string, listaId: string): void {
+  db.listItems = db.listItems.map(item => item.id === id && item.list_id === listaId && item.completed
+    ? { ...item, completed: false, completed_at: null, completed_by: null }
+    : item)
+}

@@ -90,6 +90,8 @@ export interface ListItemsRepo {
   updateListItem(id: string, draft: ListItemDraft): Promise<void>
   deleteListItem(id: string): Promise<void>
   toggleListItem(id: string): Promise<void>
+  /** Volver a pedir un producto del catálogo. Si ya estaba pendiente, no cambia. */
+  reabrirItemDeLista(id: string, listaId: string): Promise<void>
   /**
    * Cambiar solo las unidades, sin pasar por el draft entero.
    *

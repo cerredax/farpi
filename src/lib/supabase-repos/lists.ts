@@ -104,6 +104,16 @@ export const listItemsRepo: ListItemsRepo = {
     assertNoError(error)
   },
 
+  async reabrirItemDeLista(id: string, listaId: string): Promise<void> {
+    const { error } = await createClient()
+      .from('list_items')
+      .update({ completed: false, completed_at: null, completed_by: null })
+      .eq('id', id)
+      .eq('list_id', listaId)
+      .eq('completed', true)
+    assertNoError(error)
+  },
+
   /**
    * Las unidades se acotan también aquí, antes de salir. El `check` de la 021 las
    * acota igualmente, pero rebotar contra la base para decirle a alguien que 100

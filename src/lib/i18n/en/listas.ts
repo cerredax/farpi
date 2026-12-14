@@ -61,6 +61,19 @@ export const listas: typeof es = {
   },
 
   dictado: {
+    dictarCompra: 'Dictate shopping list',
+    revisar: (lista: string) => `Review what you dictated for "${lista}"`,
+    listaNoDisponible: 'The list is no longer available.',
+    todoPendiente: (lista: string) => `Everything is already on your "${lista}" list.`,
+    elegirPara: (texto: string) => `Product for "${texto}"`,
+    elegirProducto: 'Choose a product',
+    productosDeLaLista: 'Other items on the list',
+    anadirComoNuevo: (texto: string) => `Add "${texto}" as a new item`,
+    vuelveAHacerFalta: 'Back to “Needed”',
+    yaPendiente: 'Already needed',
+    nuevo: 'New',
+    confirmar: 'Confirm',
+    listo: 'Done',
     seAnadiran: (n: number, lista: string | null) =>
       lista ? `${n} will be added to "${lista}":` : `${n} will be added:`,
     anadirN: (n: number) => `Add ${n}`,

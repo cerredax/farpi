@@ -66,8 +66,11 @@ export const listas = {
   /** Lo dictado, antes de guardarlo: qué se va a añadir y a qué lista. */
   dictado: {
     dictarCompra: 'Dictar compra',
-    listaDeDestino: 'Lista de destino',
-    eligeLista: 'Elige una lista',
+    dictarProductos: 'Dictar productos',
+    buscarEnTodas: 'Di varios productos. Farpi los busca en todas tus listas.',
+    productoEnLista: (producto: string, lista: string) => `${producto} en ${lista}`,
+    omitirProducto: 'Omitir este producto',
+    sinProductoEnListas: 'No encontrado en tus listas. Se omitirá.',
     productos: 'Productos',
     ejemploProductos: 'Ej. leche, pan y huevos',
     revisarProductos: 'Revisar productos',

@@ -107,41 +107,52 @@ test('un dictado parcialmente guardado conserva solo los ítems pendientes al re
   await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toHaveCount(0)
 })
 
-test('Dictar compra empieza en la pantalla general de Listas', async ({ page }) => {
-  await conVoz(page, 'mandarinas y garbanzos')
+test('un dictado general recupera productos en varias listas y pide elegir si se repiten', async ({ page }) => {
+  const pan = { ...db.listItems[0], id: 'pan', list_id: 'l1', text: 'Pan de molde', completed: true, quantity: 2 }
+  const gasas = { ...pan, id: 'gasas', list_id: 'l2', text: 'Gasas estériles' }
+  const alcoholCompra = { ...pan, id: 'alcohol-compra', text: 'Alcohol' }
+  const alcoholFarmacia = { ...alcoholCompra, id: 'alcohol-farmacia', list_id: 'l2' }
+  await page.addInitScript(productos => {
+    const clave = 'farpi_store_v1'
+    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 19, listItems: productos }))
+  }, [pan, gasas, alcoholCompra, alcoholFarmacia])
+  await conVoz(page, 'pan de molde, gasas esteriles, alcohol y mandarinas')
   await page.goto('/lists')
-  await page.getByRole('button', { name: 'Dictar compra', exact: true }).click()
-  const dialogo = page.getByRole('dialog', { name: 'Dictar compra' })
-  await expect(dialogo.getByText('Se añadirán 2 a «Compra»:')).toBeVisible()
-  await dialogo.getByRole('button', { name: 'Añadir 2', exact: true }).click()
+  await page.getByRole('button', { name: 'Dictar productos', exact: true }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Dictar productos' })
+  await expect(dialogo.getByText('Compra · Vuelve a «Hace falta»')).toBeVisible()
+  await expect(dialogo.getByText('Farmacia · Vuelve a «Hace falta»')).toBeVisible()
+  await expect(dialogo.getByText('No encontrado en tus listas. Se omitirá.')).toBeVisible()
+  await expect(dialogo.getByRole('button', { name: 'Añadir 2', exact: true })).toBeDisabled()
+  await dialogo.getByRole('combobox', { name: 'Producto para «Alcohol»' }).selectOption({ label: 'Alcohol en Farmacia' })
+  await dialogo.getByRole('button', { name: 'Añadir 3', exact: true }).click()
   await expect(dialogo).toHaveAttribute('inert', '')
-  await expect(page.getByRole('button', { name: /Compra.*Hace falta:/ })).toBeVisible()
-})
-
-test('la pantalla general permite elegir cualquier lista y preparar la compra sin reconocimiento de voz', async ({ page }) => {
-  await page.addInitScript(listas => {
-    Reflect.deleteProperty(window, 'SpeechRecognition')
-    Reflect.deleteProperty(window, 'webkitSpeechRecognition')
-    localStorage.setItem('farpi_store_v1', JSON.stringify({ _v: 19, lists: listas }))
-  }, db.lists.map(lista => lista.name === 'Compra' ? { ...lista, name: 'Supermercado' } : lista))
-  await page.goto('/lists')
-  await page.getByRole('button', { name: 'Dictar compra', exact: true }).click()
-  const dialogo = page.getByRole('dialog', { name: 'Dictar compra' })
-  const revisar = dialogo.getByRole('button', { name: 'Revisar productos' })
-  await expect(revisar).toBeDisabled()
-  await dialogo.getByRole('combobox', { name: 'Lista de destino' }).selectOption({ label: 'Supermercado' })
-  await dialogo.getByRole('textbox', { name: 'Productos' }).fill('mandarinas y garbanzos')
-  await revisar.click()
-  await expect(dialogo.getByText('Se añadirán 2 a «Supermercado»:')).toBeVisible()
-  await dialogo.getByRole('button', { name: 'Añadir 2', exact: true }).click()
-  await expect(dialogo).toHaveAttribute('inert', '')
-  await expect(page.getByRole('button', { name: /Supermercado.*Hace falta:/ })).toBeVisible()
+  await page.reload()
   const productos = await page.evaluate((): ListItem[] =>
     JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').listItems ?? [])
+  expect(productos).toHaveLength(4)
   expect(productos).toEqual(expect.arrayContaining([
-    expect.objectContaining({ text: 'Mandarinas', list_id: 'l1' }),
-    expect.objectContaining({ text: 'Garbanzos', list_id: 'l1' }),
+    expect.objectContaining({ id: pan.id, list_id: 'l1', completed: false, quantity: 2 }),
+    expect.objectContaining({ id: gasas.id, list_id: 'l2', completed: false }),
+    expect.objectContaining({ id: alcoholFarmacia.id, list_id: 'l2', completed: false }),
+    expect.objectContaining({ id: alcoholCompra.id, list_id: 'l1', completed: true }),
   ]))
+})
+
+test('la pantalla general también cruza listas sin reconocimiento de voz', async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'SpeechRecognition')
+    Reflect.deleteProperty(window, 'webkitSpeechRecognition')
+  })
+  await page.goto('/lists')
+  await page.getByRole('button', { name: 'Dictar productos', exact: true }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Dictar productos' })
+  await expect(dialogo.getByRole('combobox')).toHaveCount(0)
+  await dialogo.getByRole('textbox', { name: 'Productos' }).fill('pan de molde y gasas estériles')
+  await dialogo.getByRole('button', { name: 'Revisar productos' }).click()
+  await dialogo.getByRole('button', { name: 'Añadir 2', exact: true }).click()
+  await expect(dialogo).toHaveAttribute('inert', '')
+  await expect(page.getByRole('button', { name: /Farmacia.*Gasas estériles/ })).toBeVisible()
 })
 
 test('dictar en una lista enseña los ítems y los guarda al confirmar', async ({ page }) => {

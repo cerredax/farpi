@@ -1,15 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { Mic } from 'lucide-react'
-import { BottomSheet } from '@/components/ui/BottomSheet'
-import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
-import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ViewHeader } from '@/components/ui/ViewHeader'
 import { MINIMO_PARA_BUSCAR } from '@/lib/constants'
 import { useT } from '@/lib/i18n/contexto'
-import { normalizaParaBuscar } from '@/lib/text'
 import { ItemMatchCard } from './ItemMatchCard'
 import { ListCard } from './ListCard'
 import { ListDetailView } from './ListDetailView'
@@ -17,35 +11,11 @@ import { ListSheet } from './ListSheet'
 import { ItemSheet } from './ItemSheet'
 import { MoveItemSheet } from './MoveItemSheet'
 import { useListsState } from './useListsState'
-import { AccionesDeDictado, PropuestaDeItems, useDictarItems } from './useDictarItems'
+import { DictadoDeListas } from './DictadoDeListas'
 
 export function ListsView() {
   const s = useListsState()
-  const { vista: t, dictado: tDictado } = useT().listas
-  const [dictando, setDictando] = useState(false)
-  const [listaElegida, setListaElegida] = useState('')
-  const [texto, setTexto] = useState('')
-  const compra = s.lists.find(lista =>
-    ['compra', 'lista de la compra', 'shopping', 'shopping list'].includes(normalizaParaBuscar(lista.name.trim())),
-  )
-  const listaDeDestino = s.lists.find(lista => lista.id === listaElegida) ?? compra ??
-    (s.lists.length === 1 ? s.lists[0] : undefined)
-  const voz = useDictarItems(listaDeDestino?.id, () => {
-    setDictando(false)
-    setTexto('')
-  })
-
-  function abrirDictado() {
-    setDictando(true)
-    if (listaDeDestino && voz.dictado.soportado) voz.dictado.iniciar()
-  }
-
-  function cerrarDictado() {
-    if (voz.guardando) return
-    voz.descartar()
-    setDictando(false)
-    setTexto('')
-  }
+  const t = useT().listas.vista
 
   const listSheet = (
     <ListSheet
@@ -135,12 +105,7 @@ export function ListsView() {
           addLabel={t.nuevaLista}
         />
 
-        {s.lists.length > 0 && (
-          <Button type="button" variant="secondary" size="sm" onClick={abrirDictado} className="gap-2">
-            <Mic size={16} aria-hidden />
-            {tDictado.dictarCompra}
-          </Button>
-        )}
+        {s.lists.length > 0 && <DictadoDeListas />}
 
         {buscando ? (
           s.coincidencias.length === 0 ? (
@@ -187,61 +152,6 @@ export function ListsView() {
       </div>
 
       {listSheet}
-      <BottomSheet
-        open={dictando}
-        title={tDictado.dictarCompra}
-        onClose={cerrarDictado}
-        footer={voz.propuesta && (
-          <div className="px-5 pb-8 pt-3">
-            <AccionesDeDictado dictado={voz} />
-          </div>
-        )}
-      >
-        <div className="space-y-3 px-5 pb-4">
-          {!voz.propuesta && (
-            <>
-              <label className="block space-y-1">
-                <span className="field-label">{tDictado.listaDeDestino}</span>
-                <select
-                  className="field-input w-full"
-                  value={listaDeDestino?.id ?? ''}
-                  disabled={voz.dictado.escuchando}
-                  onChange={evento => setListaElegida(evento.target.value)}
-                >
-                  <option value="" disabled>{tDictado.eligeLista}</option>
-                  {s.lists.map(lista => <option key={lista.id} value={lista.id}>{lista.name}</option>)}
-                </select>
-              </label>
-              {voz.dictado.soportado && (
-                <BotonMicrofono dictado={voz.dictado} disabled={!listaDeDestino} />
-              )}
-              {(!voz.dictado.soportado || voz.dictado.error) && !voz.dictado.escuchando && (
-                <form className="space-y-3" onSubmit={evento => {
-                  evento.preventDefault()
-                  voz.preparar(texto)
-                }}>
-                  <p className="text-sm text-muted">{tDictado.escribirProductos}</p>
-                  <label className="block space-y-1">
-                    <span className="field-label">{tDictado.productos}</span>
-                    <textarea
-                      className="field-input w-full"
-                      value={texto}
-                      placeholder={tDictado.ejemploProductos}
-                      onChange={evento => setTexto(evento.target.value)}
-                      required
-                    />
-                  </label>
-                  <Button type="submit" disabled={!listaDeDestino} className="min-h-11" fullWidth>
-                    {tDictado.revisarProductos}
-                  </Button>
-                </form>
-              )}
-            </>
-          )}
-          <ErrorDeDictado dictado={voz.dictado} />
-          <PropuestaDeItems dictado={voz} conAcciones={false} />
-        </div>
-      </BottomSheet>
     </>
   )
 }

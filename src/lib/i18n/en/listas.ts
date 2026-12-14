@@ -62,8 +62,11 @@ export const listas: typeof es = {
 
   dictado: {
     dictarCompra: 'Dictate shopping list',
-    listaDeDestino: 'Destination list',
-    eligeLista: 'Choose a list',
+    dictarProductos: 'Dictate products',
+    buscarEnTodas: 'Say several products. Farpi searches all your lists.',
+    productoEnLista: (producto: string, lista: string) => `${producto} in ${lista}`,
+    omitirProducto: 'Skip this product',
+    sinProductoEnListas: 'This product was not found in your lists and will be skipped.',
     productos: 'Products',
     ejemploProductos: 'E.g. milk, bread and eggs',
     revisarProductos: 'Review products',

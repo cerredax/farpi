@@ -87,16 +87,14 @@ export function separarItems(frase: string, productosConocidos: string[] = []): 
   return items
 }
 
-/** Busca solo en la lista de destino. Una coincidencia parcial se ofrece pero se elige a mano. */
-export function productosParaDictado(texto: string, items: ListItem[]): { exacto?: ListItem; parecidos: ListItem[] } {
+function coincidenciasDeProducto(texto: string, items: ListItem[]) {
   const clave = claveDeProducto(texto)
   const coincidencias = items.map(item => ({
     item,
     nombre: claveDeProducto(item.text),
   }))
   const exactos = coincidencias.filter(({ nombre }) => nombre === clave).map(({ item }) => item)
-  const exacto = exactos.find(item => !item.completed) ?? exactos[0]
-  if (exacto || !clave) return { exacto, parecidos: [] }
+  if (exactos.length || !clave) return { exactos, parecidos: [] }
 
   const palabras = clave.split(' ')
   const parecidos = coincidencias.filter(({ nombre }) => {
@@ -104,7 +102,28 @@ export function productosParaDictado(texto: string, items: ListItem[]): { exacto
     return palabras.every(palabra => palabrasDelProducto.includes(palabra))
   }).map(({ item }) => item)
 
-  return { parecidos }
+  return { exactos, parecidos }
+}
+
+/** Dentro de una lista se reutiliza el pendiente si el producto está repetido. */
+export function productosParaDictado(texto: string, items: ListItem[]): { exacto?: ListItem; parecidos: ListItem[] } {
+  const { exactos, parecidos } = coincidenciasDeProducto(texto, items)
+  return { exacto: exactos.find(item => !item.completed) ?? exactos[0], parecidos }
+}
+
+/** En el dictado general, un nombre exacto solo decide el destino si está en una única lista. */
+export function productosEnTodasLasListas(texto: string, items: ListItem[]) {
+  const { exactos, parecidos } = coincidenciasDeProducto(texto, items)
+  const porLista = new Map<string, ListItem>()
+  for (const item of exactos) {
+    const anterior = porLista.get(item.list_id)
+    if (!anterior || (anterior.completed && !item.completed)) porLista.set(item.list_id, item)
+  }
+  const opcionesExactas = [...porLista.values()]
+  return {
+    automatico: opcionesExactas.length === 1 ? opcionesExactas[0] : undefined,
+    opciones: opcionesExactas.length ? opcionesExactas : parecidos,
+  }
 }
 
 /**

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { destinoDeLista, entenderEvento, productosParaDictado, separarItems } from '@/lib/dictado'
+import { destinoDeLista, entenderEvento, productosEnTodasLasListas, productosParaDictado, separarItems } from '@/lib/dictado'
 import { listItem } from './fixtures'
 
 // Lo dictado llega como una frase y la lista necesita ítems. Estas reglas son las
@@ -59,6 +59,20 @@ test.describe('productosParaDictado', () => {
     expect(productosParaDictado('leche', [entera, sinLactosa, pan])).toEqual({ parecidos: [entera, sinLactosa] })
     expect(productosParaDictado('huevos', [pan])).toEqual({ parecidos: [] })
   })
+})
+
+test('el catálogo general prioriza el exacto único y conserva la elección entre listas', () => {
+  const normal = listItem({ id: 'a', list_id: 'compra', text: 'Gasas', completed: true })
+  const pendiente = listItem({ id: 'b', list_id: 'compra', text: 'Gasas' })
+  const otraLista = listItem({ id: 'c', list_id: 'farmacia', text: 'Gasas' })
+  const variante = listItem({ id: 'd', list_id: 'farmacia', text: 'Gasas estériles' })
+
+  expect(productosEnTodasLasListas('gasas', [normal, pendiente, variante]))
+    .toEqual({ automatico: pendiente, opciones: [pendiente] })
+  expect(productosEnTodasLasListas('gasas', [normal, pendiente, otraLista, variante]))
+    .toEqual({ automatico: undefined, opciones: [pendiente, otraLista] })
+  expect(productosEnTodasLasListas('estériles', [normal, variante]))
+    .toEqual({ automatico: undefined, opciones: [variante] })
 })
 
 test.describe('destinoDeLista', () => {

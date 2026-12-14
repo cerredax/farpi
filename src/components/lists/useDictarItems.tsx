@@ -82,7 +82,7 @@ export function useDictarItems(listaPorDefecto?: string, onGuardado?: () => void
     setPropuesta(null)
   }
 
-  return { dictado, propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, preparar, confirmar, guardando, descartar }
+  return { dictado, propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, confirmar, guardando, descartar }
 }
 
 export function PropuestaDeItems({ dictado, conAcciones = true }: {

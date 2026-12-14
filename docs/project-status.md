@@ -71,10 +71,10 @@ recomendado».
   a la compra» sale como tres ítems **que se enseñan antes de guardar** y van a la lista que se dijo
   al final de la frase (si no se dijo ninguna, a la actual). «Dictar compra» en Inicio abre
   directamente el micrófono cuando hay una lista Compra y el navegador admite dictado.
-  La pantalla general de Listas también tiene «Dictar compra» encima de las tarjetas. Si
-  no identifica la lista de compra, deja elegirla. Cuando el micrófono del navegador no
-  está disponible, se pueden escribir o dictar con el teclado varios productos juntos
-  y revisar la misma propuesta.
+  En la pantalla general, «Dictar productos» busca cada nombre en todos los catálogos
+  y propone recuperarlo en su propia lista. Los nombres repetidos en varias listas y
+  las coincidencias parciales requieren elegir; los no encontrados se omiten.
+  Cuando el micrófono no está disponible, se puede preparar el mismo lote con el teclado.
   La propuesta reutiliza los productos de esa lista, conserva las cantidades y pide elegir
   entre las variantes si la coincidencia es parcial. En el calendario rellena título, día y
   hora —«dentista mañana a las cinco de la tarde»— y **no guarda**: se revisa y se pulsa «Apuntar».

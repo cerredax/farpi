@@ -107,6 +107,43 @@ test('un dictado parcialmente guardado conserva solo los ítems pendientes al re
   await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toHaveCount(0)
 })
 
+test('Dictar compra empieza en la pantalla general de Listas', async ({ page }) => {
+  await conVoz(page, 'mandarinas y garbanzos')
+  await page.goto('/lists')
+  await page.getByRole('button', { name: 'Dictar compra', exact: true }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Dictar compra' })
+  await expect(dialogo.getByText('Se añadirán 2 a «Compra»:')).toBeVisible()
+  await dialogo.getByRole('button', { name: 'Añadir 2', exact: true }).click()
+  await expect(dialogo).toHaveAttribute('inert', '')
+  await expect(page.getByRole('button', { name: /Compra.*Hace falta:/ })).toBeVisible()
+})
+
+test('la pantalla general permite elegir cualquier lista y preparar la compra sin reconocimiento de voz', async ({ page }) => {
+  await page.addInitScript(listas => {
+    Reflect.deleteProperty(window, 'SpeechRecognition')
+    Reflect.deleteProperty(window, 'webkitSpeechRecognition')
+    localStorage.setItem('farpi_store_v1', JSON.stringify({ _v: 19, lists: listas }))
+  }, db.lists.map(lista => lista.name === 'Compra' ? { ...lista, name: 'Supermercado' } : lista))
+  await page.goto('/lists')
+  await page.getByRole('button', { name: 'Dictar compra', exact: true }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Dictar compra' })
+  const revisar = dialogo.getByRole('button', { name: 'Revisar productos' })
+  await expect(revisar).toBeDisabled()
+  await dialogo.getByRole('combobox', { name: 'Lista de destino' }).selectOption({ label: 'Supermercado' })
+  await dialogo.getByRole('textbox', { name: 'Productos' }).fill('mandarinas y garbanzos')
+  await revisar.click()
+  await expect(dialogo.getByText('Se añadirán 2 a «Supermercado»:')).toBeVisible()
+  await dialogo.getByRole('button', { name: 'Añadir 2', exact: true }).click()
+  await expect(dialogo).toHaveAttribute('inert', '')
+  await expect(page.getByRole('button', { name: /Supermercado.*Hace falta:/ })).toBeVisible()
+  const productos = await page.evaluate((): ListItem[] =>
+    JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').listItems ?? [])
+  expect(productos).toEqual(expect.arrayContaining([
+    expect.objectContaining({ text: 'Mandarinas', list_id: 'l1' }),
+    expect.objectContaining({ text: 'Garbanzos', list_id: 'l1' }),
+  ]))
+})
+
 test('dictar en una lista enseña los ítems y los guarda al confirmar', async ({ page }) => {
   await conVoz(page, 'Añade ibuprofeno, tiritas y vendas')
   await page.goto('/lists')

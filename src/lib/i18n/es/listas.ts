@@ -66,6 +66,12 @@ export const listas = {
   /** Lo dictado, antes de guardarlo: qué se va a añadir y a qué lista. */
   dictado: {
     dictarCompra: 'Dictar compra',
+    listaDeDestino: 'Lista de destino',
+    eligeLista: 'Elige una lista',
+    productos: 'Productos',
+    ejemploProductos: 'Ej. leche, pan y huevos',
+    revisarProductos: 'Revisar productos',
+    escribirProductos: 'Escribe varios productos juntos o usa el micrófono del teclado.',
     revisar: (lista: string) => `Revisa lo dictado para «${lista}»`,
     listaNoDisponible: 'La lista ya no está disponible.',
     todoPendiente: (lista: string) => `Ya está todo pendiente en «${lista}».`,

@@ -24,13 +24,15 @@ export function useDictarItems(listaPorDefecto?: string, onGuardado?: () => void
   const enviando = useRef(false)
   const [guardando, setGuardando] = useState(false)
 
-  const dictado = useDictado(texto => {
+  function preparar(texto: string) {
     const { frase, listaId } = destinoDeLista(texto, lists)
     const destino = listaId ?? listaPorDefecto
     const nombres = allListItems.filter(item => item.list_id === destino).map(item => item.text)
     const items = separarItems(frase, nombres).map(texto => ({ texto }))
     setPropuesta(destino && items.length > 0 ? { items, listaId: destino } : null)
-  })
+  }
+
+  const dictado = useDictado(preparar)
 
   const lista = propuesta && lists.find(l => l.id === propuesta.listaId)
   const catalogo = lista ? allListItems.filter(item => item.list_id === lista.id) : []
@@ -80,7 +82,7 @@ export function useDictarItems(listaPorDefecto?: string, onGuardado?: () => void
     setPropuesta(null)
   }
 
-  return { dictado, propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, confirmar, guardando, descartar }
+  return { dictado, propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, preparar, confirmar, guardando, descartar }
 }
 
 export function PropuestaDeItems({ dictado, conAcciones = true }: {

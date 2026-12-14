@@ -62,6 +62,12 @@ export const listas: typeof es = {
 
   dictado: {
     dictarCompra: 'Dictate shopping list',
+    listaDeDestino: 'Destination list',
+    eligeLista: 'Choose a list',
+    productos: 'Products',
+    ejemploProductos: 'E.g. milk, bread and eggs',
+    revisarProductos: 'Review products',
+    escribirProductos: 'Type several products together or use your keyboard microphone.',
     revisar: (lista: string) => `Review what you dictated for "${lista}"`,
     listaNoDisponible: 'The list is no longer available.',
     todoPendiente: (lista: string) => `Everything is already on your "${lista}" list.`,

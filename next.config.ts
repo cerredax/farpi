@@ -162,7 +162,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/:path*', headers: SECURITY_HEADERS },
       {
-        source: '/:privada(home|calendar|lists|tasks|meals|finances|finanzas|notes|birthdays|docs|settings|onboarding)/:path*',
+        source: '/:privada(home|calendar|lists|tasks|meals|finances|finanzas|notes|birthdays|docs|settings|onboarding|auth)/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
     ];

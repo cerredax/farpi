@@ -57,7 +57,8 @@ test('Dictar compra reutiliza los productos, permite elegir y conserva las canti
   await variantes.selectOption(entera.id)
   await expect(dialogo.getByText('Se añadirán 3 a «Compra»:')).toBeVisible()
   const guardar = dialogo.getByRole('button', { name: 'Añadir 3', exact: true })
-  expect((await guardar.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  // La traslación del diálogo al abrirse puede introducir redondeo en boundingBox.
+  expect(await guardar.evaluate(boton => Number.parseFloat(getComputedStyle(boton).height))).toBeGreaterThanOrEqual(44)
   const itemsGuardados = () => page.evaluate((): ListItem[] =>
     JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').listItems ?? [])
 
@@ -119,7 +120,7 @@ test('un dictado general recupera productos de varias listas y permite añadir u
     const clave = 'farpi_store_v1'
     if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 19, listItems: productos }))
   }, [pan, gasas, alcoholCompra, alcoholFarmacia])
-  await conVoz(page, ['pan de molde gasas esteriles', 'alcohol', 'mandarinas'])
+  await conVoz(page, ['pan de molde gasas esteriles', 'alcohol', 'mandarinas y miel'])
   await page.goto('/lists')
   await page.getByRole('button', { name: 'Dictar productos', exact: true }).click()
   const dialogo = page.getByRole('dialog', { name: 'Dictar productos' })
@@ -127,9 +128,14 @@ test('un dictado general recupera productos de varias listas y permite añadir u
   await expect(dialogo.getByText('Farmacia · Vuelve a «Hace falta»')).toBeVisible()
   const destinoNuevo = dialogo.getByRole('combobox', { name: 'Lista para «Mandarinas»' })
   await expect(destinoNuevo).toHaveValue('')
+  await expect(destinoNuevo).toContainText('Elige una lista')
+  await expect(dialogo.getByRole('status')).toHaveText('2 se añadirán · 2 sin lista')
   await expect(dialogo.getByRole('button', { name: 'Añadir 2', exact: true })).toBeDisabled()
   await dialogo.getByRole('combobox', { name: 'Producto para «Alcohol»' }).selectOption({ label: 'Alcohol en Farmacia' })
   await destinoNuevo.selectOption({ label: 'Compra' })
+  await expect(dialogo.getByRole('status')).toHaveText('4 se añadirán · 1 sin lista')
+  await dialogo.getByRole('combobox', { name: 'Lista para «Miel»' }).selectOption({ label: 'Omitir este producto' })
+  await expect(dialogo.getByRole('status')).toHaveText('4 se añadirán · 1 omitido')
   await dialogo.getByRole('button', { name: 'Añadir 4', exact: true }).click()
   await expect(dialogo).toHaveAttribute('inert', '')
   await page.reload()

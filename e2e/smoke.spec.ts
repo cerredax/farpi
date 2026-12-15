@@ -39,6 +39,21 @@ test('la pantalla de login muestra el modo demo', async ({ page }) => {
   await expect(page.getByText('Modo local activo')).toBeVisible()
 })
 
+test('el registro directo pone la tarjeta de acceso antes de la presentación en móvil', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/auth/login?modo=registro')
+
+  const titulo = page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })
+  const presentacion = page.getByText('Qué tenemos que saber hoy en casa', { exact: true })
+  await expect(titulo).toBeInViewport()
+  expect((await titulo.boundingBox())!.y).toBeLessThan(160)
+  await expect(presentacion).toBeHidden()
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(presentacion).toBeVisible()
+  await expect(titulo).toBeVisible()
+})
+
 test('home carga con datos demo y la navegación inferior', async ({ page }) => {
   await page.goto('/home')
 

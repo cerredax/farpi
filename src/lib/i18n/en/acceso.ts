@@ -36,7 +36,8 @@ export const acceso: typeof es = {
     escribeTuCorreo: 'Enter your email.',
     escribeTuCorreoPrimero: 'Enter your email first.',
     escribeTuNombre: 'Enter your name.',
-    revisaTuCorreo: 'Check your email. We have sent you a link to confirm your account.',
+    revisaTuCorreo: 'Check your email',
+    enlaceDeConfirmacion: (correo: string) => `We sent a link to ${correo}. Open it in this same browser to confirm your account and continue.`,
     enlaceDeRecuperacion: 'We have sent you a link to reset your password.',
 
     errores: {

@@ -13,7 +13,8 @@ import { useStore } from '@/lib/store-context'
 interface FilaDictada {
   texto: string
   elegido?: string | null
-  listaNuevaId?: string
+  /** Sin elegir, ID de la lista o `null` si se ha decidido omitir. */
+  listaNuevaId?: string | null
 }
 
 export function DictadoDeListas() {
@@ -43,6 +44,8 @@ export function DictadoDeListas() {
   const pendientes = [...new Map(propuesta.filter(fila => fila.item?.completed || fila.listaNueva)
     .map(fila => [fila.item ? `existente:${fila.item.id}` : `nuevo:${fila.texto}`, fila])).values()]
   const haySeleccion = propuesta.some(fila => fila.item || fila.listaNueva)
+  const sinLista = propuesta.filter(fila => !fila.opciones.length && fila.listaNuevaId === undefined).length
+  const omitidos = propuesta.filter(fila => fila.elegido === null || fila.listaNuevaId === null).length
 
   function abrir() {
     setAbierto(true)
@@ -89,11 +92,20 @@ export function DictadoDeListas() {
         title={t.dictarProductos}
         onClose={cerrar}
         footer={propuesta.length > 0 && (
-          <div className="flex gap-2 px-5 pb-8 pt-3">
-            <Button type="button" onClick={confirmar} disabled={guardando || hayDecision || !haySeleccion} className="min-h-11 flex-1">
-              {pendientes.length ? t.anadirN(pendientes.length) : t.listo}
-            </Button>
-            <Button type="button" variant="ghost" onClick={cerrar} disabled={guardando} className="min-h-11">{t.descartar}</Button>
+          <div className="space-y-2 px-5 pb-8 pt-3">
+            <p className="text-sm text-muted" role="status">
+              {[
+                t.totalPorAnadir(pendientes.length),
+                sinLista > 0 && t.sinLista(sinLista),
+                omitidos > 0 && t.omitidos(omitidos),
+              ].filter(Boolean).join(' · ')}
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" onClick={confirmar} disabled={guardando || hayDecision || !haySeleccion} className="min-h-11 flex-1">
+                {pendientes.length ? t.anadirN(pendientes.length) : t.listo}
+              </Button>
+              <Button type="button" variant="ghost" onClick={cerrar} disabled={guardando} className="min-h-11">{t.descartar}</Button>
+            </div>
           </div>
         )}
       >
@@ -132,16 +144,18 @@ export function DictadoDeListas() {
                       <span className="block font-semibold wrap-anywhere">{t.listaParaNuevo(fila.texto)}</span>
                       <select
                         className="field-input w-full"
-                        value={fila.listaNueva ? fila.listaNuevaId : ''}
+                        value={fila.listaNuevaId === null ? 'omitir' : fila.listaNueva ? fila.listaNuevaId ?? '' : ''}
                         disabled={guardando}
                         onChange={evento => {
-                          const listaNuevaId = evento.target.value || undefined
+                          const valor = evento.target.value
+                          const listaNuevaId = valor === 'omitir' ? null : valor || undefined
                           setFilas(actual => actual.map(entrada => entrada.texto === fila.texto
                             ? { ...entrada, listaNuevaId } : entrada))
                         }}
                       >
-                        <option value="">{t.omitirProducto}</option>
+                        <option value="" disabled>{t.elegirLista}</option>
                         {lists.map(lista => <option key={lista.id} value={lista.id}>{lista.name}</option>)}
+                        <option value="omitir">{t.omitirProducto}</option>
                       </select>
                     </label>
                   ) : (fila.elegido !== undefined || fila.opciones.length > 1 || !fila.item) ? (

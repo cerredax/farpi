@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react'
 import { createClient, IS_DEMO_MODE } from '@/lib/supabase/client'
@@ -49,9 +49,11 @@ function authErrorMessage(message: string, t: Diccionario['acceso']['tarjeta']['
 export function AuthCard({
   modoInicial,
   conGarantias = true,
+  tituloPrincipal = false,
 }: {
   modoInicial: AuthMode
   conGarantias?: boolean
+  tituloPrincipal?: boolean
 }) {
   const router = useRouter()
   const t = useT().acceso.tarjeta
@@ -65,7 +67,13 @@ export function AuthCard({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [correoPendiente, setCorreoPendiente] = useState<string | null>(null)
   const [googleEnabled, setGoogleEnabled] = useState(false)
+  const confirmacion = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (correoPendiente) confirmacion.current?.focus()
+  }, [correoPendiente])
 
   // El botón de Google solo aparece si el proveedor está habilitado en Supabase.
   useEffect(() => {
@@ -75,6 +83,7 @@ export function AuthCard({
   }, [])
 
   const isSignup = authMode === 'signup'
+  const Titulo = tituloPrincipal ? 'h1' : 'p'
   const passwordIsValid = password.length >= PASSWORD_MIN_LENGTH
   const passwordsMatch = !isSignup || password === confirmPassword
 
@@ -100,6 +109,7 @@ export function AuthCard({
     setAuthMode(mode)
     setError(null)
     setNotice(null)
+    setCorreoPendiente(null)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -129,7 +139,10 @@ export function AuthCard({
       if (signUpError) { setError(authErrorMessage(signUpError.message, t.errores)); return }
       if (data.session) { router.replace('/home'); router.refresh(); return }
 
-      setNotice(t.revisaTuCorreo)
+      setCorreoPendiente(cleanEmail)
+      setPassword('')
+      setConfirmPassword('')
+      setShowPassword(false)
       return
     }
 
@@ -172,9 +185,9 @@ export function AuthCard({
   return (
     <div>
       <div className="mb-6">
-        <p className="text-2xl font-black tracking-tight text-ink">
+        <Titulo className="text-2xl font-black tracking-tight text-ink">
           {isSignup ? t.tituloRegistro : t.tituloEntrar}
-        </p>
+        </Titulo>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">
           {isSignup ? t.subtituloRegistro : t.subtituloEntrar}
         </p>
@@ -202,6 +215,7 @@ export function AuthCard({
                 key={mode}
                 type="button"
                 onClick={() => switchMode(mode)}
+                disabled={loading}
                 aria-pressed={authMode === mode}
                 /* `min-h-11`: medían 40 px de alto, y la suite no lo veía porque
                    en modo demo este formulario no se pinta. */
@@ -216,7 +230,16 @@ export function AuthCard({
             ))}
           </div>
 
-          {googleEnabled && (
+          {correoPendiente && (
+            <div ref={confirmacion} tabIndex={-1} role="status" className="rounded-2xl border border-primary-line bg-primary-tint p-4 text-ink">
+              <p className="flex items-center gap-2 text-base font-extrabold">
+                <Mail size={18} aria-hidden />{t.revisaTuCorreo}
+              </p>
+              <p className="mt-2 wrap-anywhere text-sm leading-relaxed">{t.enlaceDeConfirmacion(correoPendiente)}</p>
+            </div>
+          )}
+
+          {googleEnabled && !correoPendiente && (
             <>
               <button
                 type="button"
@@ -258,7 +281,7 @@ export function AuthCard({
             </>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} hidden={!!correoPendiente} className="space-y-4">
             {isSignup && (
               <Field label={t.tuNombre} htmlFor="full-name">
                 <InputIcon icon={<User size={15} />}>

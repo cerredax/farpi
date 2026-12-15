@@ -26,12 +26,13 @@ import { idiomaDeLaPeticion } from '@/lib/i18n/servidor'
  * pantalla los maqueta a su tamaño. Si cambian, cambian en los dos sitios
  * (aquí, en el bloque `acceso.hero` del diccionario; allí, en `landing/textos.ts`).
  */
-export async function LoginHero() {
+export async function LoginHero({ compactoEnMovil }: { compactoEnMovil: boolean }) {
   const tramo = getDayPeriodEnMadrid()
   const t = diccionario(await idiomaDeLaPeticion()).acceso.hero
+  const Titular = compactoEnMovil ? 'p' : 'h1'
 
   return (
-  <section className="flex min-h-[52dvh] flex-col px-6 py-7 sm:px-10 lg:min-h-dvh lg:px-14 lg:py-12 xl:px-20">
+  <section className={`flex flex-col px-6 sm:px-10 lg:min-h-dvh lg:px-14 lg:py-12 xl:px-20 ${compactoEnMovil ? 'py-4' : 'min-h-[52dvh] py-7'}`}>
     {/* Esta pantalla no tiene la cabecera de la portada, así que el logo es la
         única marca que hay: se queda arriba y discreto. */}
     <header className="flex items-center gap-3">
@@ -52,16 +53,16 @@ export async function LoginHero() {
 
     {/* El bloque de bienvenida se centra en el hueco que sobra: con
         `justify-between` quedaba un vacío raro en medio. */}
-    <div className="flex flex-1 flex-col justify-center py-12 lg:py-0">
+    <div className={`flex-1 flex-col justify-center py-12 lg:flex lg:py-0 ${compactoEnMovil ? 'hidden' : 'flex'}`}>
       {/* La misma composición que la portada: la casa al lado del titular y no
           encima, porque suelta en su propia línea se queda en mitad de la nada.
           En móvil acompaña al titular y el párrafo pasa por debajo de ella
           (`col-span-2`); en escritorio baja las dos filas y se pone al lado del
           bloque entero, que es donde hay sitio para que sea grande. */}
       <div className="grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 lg:gap-x-6">
-        <h1 className="text-[1.9rem] font-black leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">
+        <Titular className="text-[1.9rem] font-black leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">
           {t.titular}
-        </h1>
+        </Titular>
 
         <DayIllustration
           period={tramo}

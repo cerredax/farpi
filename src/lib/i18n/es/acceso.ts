@@ -37,7 +37,8 @@ export const acceso = {
     escribeTuCorreo: 'Escribe tu correo.',
     escribeTuCorreoPrimero: 'Escribe tu correo primero.',
     escribeTuNombre: 'Escribe tu nombre.',
-    revisaTuCorreo: 'Revisa tu correo. Te hemos enviado un enlace para confirmar la cuenta.',
+    revisaTuCorreo: 'Revisa tu correo',
+    enlaceDeConfirmacion: (correo: string) => `Hemos enviado un enlace a ${correo}. Ábrelo en este mismo navegador para confirmar tu cuenta y continuar.`,
     enlaceDeRecuperacion: 'Te hemos enviado un enlace para recuperar la contraseña.',
 
     /** Los errores de Supabase Auth, que llegan en inglés, dichos a nuestra manera. */

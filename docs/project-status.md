@@ -79,6 +79,7 @@ recomendado».
   En la pantalla general, «Dictar productos» busca cada nombre en todos los catálogos
   y propone recuperarlo en su propia lista. Los nombres repetidos en varias listas y
   las coincidencias parciales requieren elegir. Para un producto nuevo se puede elegir su lista u omitirlo.
+  Antes de confirmar se ve cuántos productos se añadirán, cuántos siguen sin lista y cuántos se omiten.
   Cuando el micrófono no está disponible, se puede preparar el mismo lote con el teclado.
   La propuesta reutiliza los productos de esa lista, conserva las cantidades y pide elegir
   entre las variantes si la coincidencia es parcial. En el calendario rellena título, día y
@@ -153,6 +154,8 @@ recomendado».
   «Crear mi familia», capturas de Listas y Calendario, registro y después el texto íntegro de
   Omar y seis preguntas. «Ya tengo cuenta» abre el acceso habitual. El registro usa una sola
   instancia de `AuthCard`, inicialmente en crear cuenta; `/auth/login` sigue abriendo Entrar.
+  El enlace directo de registro prioriza el formulario en móvil. Al enviarlo, la tarjeta
+  muestra la dirección de confirmación e indica que conviene abrir el enlace en el mismo navegador.
   Los textos viven en `src/components/landing/textos.ts`. Rediseño del 17-10-2026 con enlace
   a Google Play activado el 19-10-2026. Publicada en `www.farpi.app` mediante el despliegue
   automático de `main` en Vercel (`0fbb2c0`). Lint, build y suite completa correctos; comprobados

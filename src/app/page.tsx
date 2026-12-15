@@ -1,23 +1,46 @@
-import type { Metadata } from 'next'
+import type { Metadata, ResolvingMetadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { IS_DEMO_MODE } from '@/lib/supabase/env'
 import { LandingPage } from '@/components/landing/LandingPage'
+import { PLAY_STORE_URL } from '@/lib/constants'
 
-/**
- * La portada es la única página que alguien encuentra buscando, y heredaba el
- * «Farpi» a secas del layout: en la pestaña y en un resultado de Google no decía
- * de qué va. Lleva el mismo título que la previsualización de WhatsApp.
- *
- * `canonical` para que `/?algo=` (lo que añaden las campañas y algunos
- * mensajeros) cuente como la misma página. El día que exista `/en`, aquí van
- * también `alternates.languages`, que es lo que le dice a Google que son la
- * misma página en dos idiomas.
- */
-export const metadata: Metadata = {
-  title: { absolute: 'Farpi — qué tenemos que saber hoy en casa' },
-  alternates: { canonical: '/' },
+const PORTADA = 'https://www.farpi.app/'
+const TITULO = 'Farpi: app para organizar la familia · agenda, tareas y compra'
+const DESCRIPCION = 'Farpi es la app gratuita y privada para organizar tu familia: calendario, tareas, lista de la compra, comidas, gastos y documentos, todo compartido.'
+
+export async function generateMetadata(_: unknown, padre: ResolvingMetadata): Promise<Metadata> {
+  const { openGraph, twitter } = await padre
+  return {
+    title: { absolute: TITULO },
+    description: DESCRIPCION,
+    alternates: { canonical: PORTADA },
+    // Next reemplaza estos bloques enteros. Conservamos las imágenes del layout.
+    openGraph: { ...openGraph, title: TITULO, description: DESCRIPCION },
+    twitter: { ...twitter, title: TITULO, description: DESCRIPCION },
+  }
 }
+
+const DATOS_ESTRUCTURADOS = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Farpi',
+    url: PORTADA,
+    logo: new URL('/app-icon.svg', PORTADA).href,
+    sameAs: [PLAY_STORE_URL],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'MobileApplication',
+    name: 'Farpi',
+    operatingSystem: 'Android',
+    applicationCategory: 'LifestyleApplication',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    url: PLAY_STORE_URL,
+    description: DESCRIPCION,
+  },
+]
 
 export default async function RootPage() {
   if (!IS_DEMO_MODE) {
@@ -26,5 +49,16 @@ export default async function RootPage() {
     if (user) redirect('/home')
   }
 
-  return <LandingPage />
+  return (
+    <>
+      {DATOS_ESTRUCTURADOS.map(datos => (
+        <script
+          key={datos['@type']}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(datos).replace(/</g, '\\u003c') }}
+        />
+      ))}
+      <LandingPage />
+    </>
+  )
 }

@@ -75,12 +75,12 @@ export type TextosPortada = {
 export const PORTADA_ES: TextosPortada = {
   idioma: 'es',
   irAlInicio: 'Farpi, inicio',
-  // El titular es también el lema de la marca: está en las metaetiquetas, en el
-  // aviso de las siete, en `gen-capturas.mjs` y en los papeles. Cambiarlo aquí no
+  // El titular es también el lema de la marca: está en el aviso de las siete,
+  // en `gen-capturas.mjs` y en los papeles. Cambiarlo aquí no
   // es cambiar un texto. Y va igual en `LoginHero`: si se toca uno, el otro.
   titular: 'Qué tenemos que saber hoy en casa',
   entradilla:
-    'El calendario, las tareas, la compra y los gastos de vuestra casa, juntos y compartidos.',
+    'Farpi es una app para organizar la familia. Compartid el calendario, las tareas, la compra y los gastos de casa.',
   acciones: {
     crear: 'Crear mi familia',
     entrar: 'Ya tengo cuenta',

@@ -32,7 +32,7 @@ export function useDictarItems(listaPorDefecto?: string, onGuardado?: () => void
     setPropuesta(destino && items.length > 0 ? { items, listaId: destino } : null)
   }
 
-  const dictado = useDictado(preparar)
+  const dictado = useDictado(preparar, 'lista')
 
   const lista = propuesta && lists.find(l => l.id === propuesta.listaId)
   const catalogo = lista ? allListItems.filter(item => item.list_id === lista.id) : []

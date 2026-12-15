@@ -10,6 +10,18 @@ test.describe('separarItems', () => {
     expect(separarItems('leche, pan y huevos')).toEqual(['Leche', 'Pan', 'Huevos'])
   })
 
+  test('reconoce productos habituales y del catálogo sin puntuación', () => {
+    expect(separarItems('compra leche pan huevos')).toEqual(['Leche', 'Pan', 'Huevos'])
+    expect(separarItems('pan de molde gasas estériles arroz', ['Pan de molde', 'Gasas estériles']))
+      .toEqual(['Pan de molde', 'Gasas estériles', 'Arroz'])
+    expect(separarItems('pan integral de masa madre')).toEqual(['Pan integral de masa madre'])
+  })
+
+  test('las pausas y los puntos separan nombres nuevos sin romper los decimales', () => {
+    expect(separarItems('Añade cinta americana.\nTornillos de 2.5 mm\ny brocas a la lista.'))
+      .toEqual(['Cinta americana', 'Tornillos de 2.5 mm', 'Brocas'])
+  })
+
   test('quita la fórmula de pedir y el destino', () => {
     expect(separarItems('Añade leche, pan y huevos a la compra')).toEqual(['Leche', 'Pan', 'Huevos'])
     expect(separarItems('apunta papel de cocina en la lista de la compra')).toEqual(['Papel de cocina'])

@@ -52,7 +52,7 @@ export type ErrorDeDictado = 'permiso' | 'nada' | 'otro'
  * mientras se habla, porque un resultado a medias que se corrige solo es peor que
  * esperar un segundo.
  */
-export function useDictado(onTexto: (texto: string) => void) {
+export function useDictado(onTexto: (texto: string) => void, modo: 'frase' | 'lista' = 'frase') {
   const idioma = useIdioma()
   const cliente = useIsClient()
   const [escuchando, setEscuchando] = useState(false)
@@ -69,12 +69,14 @@ export function useDictado(onTexto: (texto: string) => void) {
     setError(null)
 
     const r = new Reconocedor()
+    let texto = ''
     r.lang = idioma === 'en' ? 'en-US' : 'es-ES'
     r.interimResults = false
-    r.continuous = false
+    r.continuous = modo === 'lista'
     r.onresult = e => {
-      const texto = Array.from(e.results).map(res => res[0]?.transcript ?? '').join(' ').trim()
-      if (texto) onTexto(texto)
+      // Cada evento trae de nuevo los resultados anteriores de la sesión.
+      texto = Array.from(e.results, res => res[0]?.transcript.trim())
+        .filter(Boolean).join(modo === 'lista' ? '\n' : ' ')
     }
     r.onerror = e => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setError('permiso')
@@ -84,6 +86,7 @@ export function useDictado(onTexto: (texto: string) => void) {
     r.onend = () => {
       setEscuchando(false)
       actual.current = null
+      if (texto) onTexto(texto)
     }
     actual.current = r
     setEscuchando(true)

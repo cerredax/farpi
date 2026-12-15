@@ -31,13 +31,19 @@ function conMayuscula(texto: string): string {
 
 /** «Añade», «apunta», «hay que comprar»… al principio de la frase. */
 const PETICION_AL_PRINCIPIO =
-  /^(?:por favor,?\s+)?(?:a[ñn][aá]de(?:me)?|a[ñn]adir|apunta(?:me|r)?|pon(?:me|er)?|mete|necesito|necesitamos|hay que comprar|tenemos que comprar|falta|faltan|comprar|add|put)\s+/i
+  /^(?:por favor,?\s+)?(?:a[ñn][aá]de(?:me)?|a[ñn]adir|apunta(?:me|r)?|pon(?:me|er)?|mete|necesito|necesitamos|hay que comprar|tenemos que comprar|falta|faltan|compra(?:r)?|add|put)\s+/i
 
 /** «…a la compra», «…en la lista de la compra» al final. */
 const DESTINO_AL_FINAL =
-  /\s+(?:a|en|to|on)\s+(?:la|el|the|my|our)?\s*(?:lista|compra|cesta|list|shopping(?:\s+list)?|basket)(?:\s+de\s+la\s+compra)?\s*$/i
+  /\s+(?:a|en|to|on)\s+(?:la|el|the|my|our)?\s*(?:lista|compra|cesta|list|shopping(?:\s+list)?|basket)(?:\s+de\s+la\s+compra)?\s*[.!?]*$/i
 
 const CONJUNCION = /(\s+(?:y|e|and)\s+)/i
+const PRODUCTOS_HABITUALES = [
+  'aceite', 'agua', 'arroz', 'azúcar', 'café', 'cereales', 'detergente', 'galletas',
+  'harina', 'huevos', 'leche', 'manzanas', 'naranjas', 'pan', 'pasta', 'patatas',
+  'plátanos', 'pollo', 'queso', 'sal', 'tomates', 'yogur', 'yogures', 'zanahorias',
+  'apples', 'bread', 'cheese', 'eggs', 'flour', 'milk', 'potatoes', 'rice', 'water', 'yogurt',
+]
 
 function claveDeProducto(texto: string): string {
   return normalizaParaBuscar(texto.trim().replace(/\s+/g, ' '))
@@ -60,6 +66,29 @@ function separarGrupo(grupo: string, conocidos: Set<string>): string[] {
   return items
 }
 
+/** Sin separadores, solo divide si puede reconocer el grupo entero. */
+function reconocerProductos(trozo: string, conocidos: Set<string>, maxPalabras: number): string[] {
+  const palabras = trozo.split(' ')
+  const siguiente = new Map<number, number>([[palabras.length, palabras.length]])
+  for (let inicio = palabras.length - 1; inicio >= 0; inicio--) {
+    for (let fin = Math.min(inicio + maxPalabras, palabras.length); fin > inicio; fin--) {
+      if (siguiente.has(fin) && conocidos.has(claveDeProducto(palabras.slice(inicio, fin).join(' ')))) {
+        siguiente.set(inicio, fin)
+        break
+      }
+    }
+  }
+  if (!siguiente.has(0)) return [trozo]
+
+  const items = []
+  for (let inicio = 0; inicio < palabras.length;) {
+    const fin = siguiente.get(inicio)!
+    items.push(palabras.slice(inicio, fin).join(' '))
+    inicio = fin
+  }
+  return items
+}
+
 /**
  * Parte lo dictado en ítems, sin repetidos y sin vacíos.
  *
@@ -71,18 +100,26 @@ export function separarItems(frase: string, productosConocidos: string[] = []): 
   resto = resto.replace(DESTINO_AL_FINAL, '')
   // Solo se quita la petición si queda algo detrás: «compra» a secas es un ítem.
   resto = resto.replace(PETICION_AL_PRINCIPIO, '')
-  resto = resto.replace(/[.!?¡¿]+/g, ' ')
+  resto = resto.replace(/[¡¿]/g, '')
 
   const vistos = new Set<string>()
   const conocidos = new Set(productosConocidos.map(claveDeProducto))
+  const reconocibles = new Set([...conocidos, ...PRODUCTOS_HABITUALES.map(claveDeProducto)])
+  const maxPalabras = Math.max(...Array.from(reconocibles, nombre => nombre.split(' ').length))
   const items: string[] = []
-  for (const trozo of resto.split(/[,;]/).flatMap(grupo => separarGrupo(grupo, conocidos))) {
-    const texto = trozo.replace(/\s+/g, ' ').trim()
-    if (!texto) continue
-    const clave = claveDeProducto(texto)
-    if (vistos.has(clave)) continue
-    vistos.add(clave)
-    items.push(conMayuscula(texto))
+  const grupos = resto.split(/[;!?\r\n]+|(?<!\d)[.,]|[.,](?!\d)/)
+  for (const grupo of grupos) {
+    const limpio = grupo.trim().replace(/^(?:y|e|and)(?:\s+|$)/i, '').replace(/\s+(?:y|e|and)$/i, '')
+    for (const trozo of separarGrupo(limpio, conocidos)) {
+      const texto = trozo.replace(/\s+/g, ' ').trim()
+      if (!texto) continue
+      for (const producto of reconocerProductos(texto, reconocibles, maxPalabras)) {
+        const clave = claveDeProducto(producto)
+        if (vistos.has(clave)) continue
+        vistos.add(clave)
+        items.push(conMayuscula(producto))
+      }
+    }
   }
   return items
 }

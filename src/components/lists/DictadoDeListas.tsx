@@ -13,10 +13,11 @@ import { useStore } from '@/lib/store-context'
 interface FilaDictada {
   texto: string
   elegido?: string | null
+  listaNuevaId?: string
 }
 
 export function DictadoDeListas() {
-  const { lists, allListItems, reabrirItemDeLista } = useStore()
+  const { lists, allListItems, createListItem, reabrirItemDeLista } = useStore()
   const t = useT().listas.dictado
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState('')
@@ -30,15 +31,18 @@ export function DictadoDeListas() {
     setFilas(separarItems(frase, catalogo.map(item => item.text)).map(texto => ({ texto })))
   }
 
-  const dictado = useDictado(preparar)
+  const dictado = useDictado(preparar, 'lista')
   const propuesta = filas.map(fila => {
     const { automatico, opciones } = productosEnTodasLasListas(fila.texto, catalogo)
-    const item = fila.elegido === undefined ? automatico : opciones.find(opcion => opcion.id === fila.elegido)
-    return { ...fila, item, opciones }
+    const listaNueva = fila.listaNuevaId ? nombres.get(fila.listaNuevaId) : undefined
+    const item = listaNueva ? undefined
+      : fila.elegido === undefined ? automatico : opciones.find(opcion => opcion.id === fila.elegido)
+    return { ...fila, item, opciones, listaNueva }
   })
-  const hayDecision = propuesta.some(fila => !fila.item && fila.elegido !== null && fila.opciones.length > 0)
-  const pendientes = new Map(propuesta.flatMap(({ item }) => item?.completed ? [[item.id, item]] : []))
-  const haySeleccion = propuesta.some(fila => fila.item)
+  const hayDecision = propuesta.some(fila => !fila.item && !fila.listaNueva && fila.elegido !== null && fila.opciones.length > 0)
+  const pendientes = [...new Map(propuesta.filter(fila => fila.item?.completed || fila.listaNueva)
+    .map(fila => [fila.item ? `existente:${fila.item.id}` : `nuevo:${fila.texto}`, fila])).values()]
+  const haySeleccion = propuesta.some(fila => fila.item || fila.listaNueva)
 
   function abrir() {
     setAbierto(true)
@@ -57,14 +61,15 @@ export function DictadoDeListas() {
     if (enviando.current || hayDecision || !haySeleccion) return
     enviando.current = true
     setGuardando(true)
-    const guardados = new Set<string>()
     try {
-      for (const item of pendientes.values()) {
-        if (!await reabrirItemDeLista(item.id, item.list_id)) {
-          setFilas(propuesta.filter(fila => fila.item?.completed && !guardados.has(fila.item.id)))
+      for (const [indice, fila] of pendientes.entries()) {
+        const guardado = fila.item
+          ? await reabrirItemDeLista(fila.item.id, fila.item.list_id)
+          : await createListItem(fila.listaNuevaId!, { text: fila.texto })
+        if (!guardado) {
+          setFilas(pendientes.slice(indice))
           return
         }
-        guardados.add(item.id)
       }
     } finally {
       enviando.current = false
@@ -86,7 +91,7 @@ export function DictadoDeListas() {
         footer={propuesta.length > 0 && (
           <div className="flex gap-2 px-5 pb-8 pt-3">
             <Button type="button" onClick={confirmar} disabled={guardando || hayDecision || !haySeleccion} className="min-h-11 flex-1">
-              {pendientes.size ? t.anadirN(pendientes.size) : t.listo}
+              {pendientes.length ? t.anadirN(pendientes.length) : t.listo}
             </Button>
             <Button type="button" variant="ghost" onClick={cerrar} disabled={guardando} className="min-h-11">{t.descartar}</Button>
           </div>
@@ -122,7 +127,24 @@ export function DictadoDeListas() {
             <ul className="space-y-2" aria-live="polite">
               {propuesta.map(fila => (
                 <li key={fila.texto} className="space-y-1 rounded-xl border border-line bg-canvas p-3 text-sm text-ink">
-                  {fila.opciones.length > 0 && (fila.elegido !== undefined || fila.opciones.length > 1 || !fila.item) ? (
+                  {!fila.opciones.length || fila.listaNueva ? (
+                    <label className="block space-y-1">
+                      <span className="block font-semibold wrap-anywhere">{t.listaParaNuevo(fila.texto)}</span>
+                      <select
+                        className="field-input w-full"
+                        value={fila.listaNueva ? fila.listaNuevaId : ''}
+                        disabled={guardando}
+                        onChange={evento => {
+                          const listaNuevaId = evento.target.value || undefined
+                          setFilas(actual => actual.map(entrada => entrada.texto === fila.texto
+                            ? { ...entrada, listaNuevaId } : entrada))
+                        }}
+                      >
+                        <option value="">{t.omitirProducto}</option>
+                        {lists.map(lista => <option key={lista.id} value={lista.id}>{lista.name}</option>)}
+                      </select>
+                    </label>
+                  ) : (fila.elegido !== undefined || fila.opciones.length > 1 || !fila.item) ? (
                     <label className="block space-y-1">
                       <span className="block font-semibold wrap-anywhere">{t.elegirPara(fila.texto)}</span>
                       <select
@@ -151,7 +173,6 @@ export function DictadoDeListas() {
                       {nombres.get(fila.item.list_id)} · {fila.item.completed ? t.vuelveAHacerFalta : t.yaPendiente}
                     </p>
                   )}
-                  {!fila.opciones.length && <p className="text-xs text-muted">{t.sinProductoEnListas}</p>}
                 </li>
               ))}
             </ul>

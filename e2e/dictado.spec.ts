@@ -7,8 +7,8 @@ import type { ListItem } from '@/types'
 // falso que contesta con la frase que diga el test. Lo que se comprueba es el camino
 // entero —botón, propuesta, confirmar, guardar— y no que el micrófono entienda.
 
-async function conVoz(page: Page, frase: string) {
-  await page.addInitScript(texto => {
+async function conVoz(page: Page, frase: string | string[]) {
+  await page.addInitScript(fragmentos => {
     class ReconocimientoFalso {
       lang = ''
       interimResults = false
@@ -18,7 +18,10 @@ async function conVoz(page: Page, frase: string) {
       onend: (() => void) | null = null
       start() {
         setTimeout(() => {
-          this.onresult?.({ results: [[{ transcript: texto }]] })
+          const resultados = this.continuous ? fragmentos : fragmentos.slice(0, 1)
+          for (const [indice] of resultados.entries()) {
+            this.onresult?.({ results: resultados.slice(0, indice + 1).map(transcript => [{ transcript }]) })
+          }
           this.onend?.()
         }, 30)
       }
@@ -27,7 +30,7 @@ async function conVoz(page: Page, frase: string) {
     const w = window as unknown as Record<string, unknown>
     w.webkitSpeechRecognition = ReconocimientoFalso
     w.SpeechRecognition = ReconocimientoFalso
-  }, frase)
+  }, typeof frase === 'string' ? [frase] : frase)
 }
 
 test('Dictar compra reutiliza los productos, permite elegir y conserva las cantidades', async ({ page }) => {
@@ -107,7 +110,7 @@ test('un dictado parcialmente guardado conserva solo los ítems pendientes al re
   await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toHaveCount(0)
 })
 
-test('un dictado general recupera productos en varias listas y pide elegir si se repiten', async ({ page }) => {
+test('un dictado general recupera productos de varias listas y permite añadir uno nuevo', async ({ page }) => {
   const pan = { ...db.listItems[0], id: 'pan', list_id: 'l1', text: 'Pan de molde', completed: true, quantity: 2 }
   const gasas = { ...pan, id: 'gasas', list_id: 'l2', text: 'Gasas estériles' }
   const alcoholCompra = { ...pan, id: 'alcohol-compra', text: 'Alcohol' }
@@ -116,26 +119,29 @@ test('un dictado general recupera productos en varias listas y pide elegir si se
     const clave = 'farpi_store_v1'
     if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 19, listItems: productos }))
   }, [pan, gasas, alcoholCompra, alcoholFarmacia])
-  await conVoz(page, 'pan de molde, gasas esteriles, alcohol y mandarinas')
+  await conVoz(page, ['pan de molde gasas esteriles', 'alcohol', 'mandarinas'])
   await page.goto('/lists')
   await page.getByRole('button', { name: 'Dictar productos', exact: true }).click()
   const dialogo = page.getByRole('dialog', { name: 'Dictar productos' })
   await expect(dialogo.getByText('Compra · Vuelve a «Hace falta»')).toBeVisible()
   await expect(dialogo.getByText('Farmacia · Vuelve a «Hace falta»')).toBeVisible()
-  await expect(dialogo.getByText('No encontrado en tus listas. Se omitirá.')).toBeVisible()
+  const destinoNuevo = dialogo.getByRole('combobox', { name: 'Lista para «Mandarinas»' })
+  await expect(destinoNuevo).toHaveValue('')
   await expect(dialogo.getByRole('button', { name: 'Añadir 2', exact: true })).toBeDisabled()
   await dialogo.getByRole('combobox', { name: 'Producto para «Alcohol»' }).selectOption({ label: 'Alcohol en Farmacia' })
-  await dialogo.getByRole('button', { name: 'Añadir 3', exact: true }).click()
+  await destinoNuevo.selectOption({ label: 'Compra' })
+  await dialogo.getByRole('button', { name: 'Añadir 4', exact: true }).click()
   await expect(dialogo).toHaveAttribute('inert', '')
   await page.reload()
   const productos = await page.evaluate((): ListItem[] =>
     JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').listItems ?? [])
-  expect(productos).toHaveLength(4)
+  expect(productos).toHaveLength(5)
   expect(productos).toEqual(expect.arrayContaining([
     expect.objectContaining({ id: pan.id, list_id: 'l1', completed: false, quantity: 2 }),
     expect.objectContaining({ id: gasas.id, list_id: 'l2', completed: false }),
     expect.objectContaining({ id: alcoholFarmacia.id, list_id: 'l2', completed: false }),
     expect.objectContaining({ id: alcoholCompra.id, list_id: 'l1', completed: true }),
+    expect.objectContaining({ text: 'Mandarinas', list_id: 'l1', completed: false }),
   ]))
 })
 
@@ -156,7 +162,7 @@ test('la pantalla general también cruza listas sin reconocimiento de voz', asyn
 })
 
 test('dictar en una lista enseña los ítems y los guarda al confirmar', async ({ page }) => {
-  await conVoz(page, 'Añade ibuprofeno, tiritas y vendas')
+  await conVoz(page, ['Añade ibuprofeno', 'tiritas', 'vendas'])
   await page.goto('/lists')
   await page.waitForTimeout(700)
   await page.getByText('Farmacia').first().click()

@@ -67,10 +67,10 @@ export const listas = {
   dictado: {
     dictarCompra: 'Dictar compra',
     dictarProductos: 'Dictar productos',
-    buscarEnTodas: 'Di varios productos. Farpi los busca en todas tus listas.',
+    buscarEnTodas: 'Di varios productos. Si alguno es nuevo, puedes elegir a qué lista añadirlo.',
     productoEnLista: (producto: string, lista: string) => `${producto} en ${lista}`,
     omitirProducto: 'Omitir este producto',
-    sinProductoEnListas: 'No encontrado en tus listas. Se omitirá.',
+    listaParaNuevo: (producto: string) => `Lista para «${producto}»`,
     productos: 'Productos',
     ejemploProductos: 'Ej. leche, pan y huevos',
     revisarProductos: 'Revisar productos',

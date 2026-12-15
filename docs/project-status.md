@@ -71,13 +71,14 @@ recomendado».
   para editar y para apuntar desde Inicio. La fila solo tiene marcar y unidades; mover y borrar
   están en el sheet. Se puede compartir lo pendiente con el diálogo del sistema.
   **Dictado por voz** (`useDictado`, `src/lib/dictado.ts`): un micrófono en la barra de apuntar de
-  cada lista, en el sheet de Inicio y en el formulario de un plan. En una lista, «leche, pan y huevos
-  a la compra» sale como tres ítems **que se enseñan antes de guardar** y van a la lista que se dijo
+  cada lista, en el sheet de Inicio y en el formulario de un plan. En una lista, los fragmentos
+  separados por pausas se reúnen en una sola propuesta. «Leche pan huevos» sale como tres ítems
+  **que se enseñan antes de guardar**, aunque la transcripción llegue sin comas. Van a la lista que se dijo
   al final de la frase (si no se dijo ninguna, a la actual). «Dictar compra» en Inicio abre
   directamente el micrófono cuando hay una lista Compra y el navegador admite dictado.
   En la pantalla general, «Dictar productos» busca cada nombre en todos los catálogos
   y propone recuperarlo en su propia lista. Los nombres repetidos en varias listas y
-  las coincidencias parciales requieren elegir; los no encontrados se omiten.
+  las coincidencias parciales requieren elegir. Para un producto nuevo se puede elegir su lista u omitirlo.
   Cuando el micrófono no está disponible, se puede preparar el mismo lote con el teclado.
   La propuesta reutiliza los productos de esa lista, conserva las cantidades y pide elegir
   entre las variantes si la coincidencia es parcial. En el calendario rellena título, día y

@@ -145,13 +145,18 @@ self.addEventListener('push', event => {
     data: { url: payload.url || '/home' },
   }
   event.waitUntil((async () => {
-    await self.registration.showNotification(title, options)
-    // Solo las pruebas pedidas desde Ajustes: confirma recepción después de
-    // solicitar al sistema que muestre el aviso. No requiere ninguna escritura.
-    if (typeof payload.prueba !== 'string') return
+    const prueba = typeof payload.prueba === 'string' ? payload.prueba : null
+    let tipo = 'farpi:prueba-avisos'
+    try {
+      await self.registration.showNotification(title, options)
+    } catch (error) {
+      if (!prueba) throw error
+      tipo = 'farpi:prueba-avisos-no-mostrada'
+    }
+    if (!prueba) return
     const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     for (const ventana of ventanas) {
-      ventana.postMessage({ tipo: 'farpi:prueba-avisos', prueba: payload.prueba })
+      ventana.postMessage({ tipo, prueba })
     }
   })())
 })

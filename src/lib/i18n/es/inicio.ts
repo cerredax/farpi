@@ -18,6 +18,8 @@ export const inicio = {
   verCalendario: 'Ver calendario',
   todoElDia: 'Todo el día',
   siguientePlan: 'Próximo plan:',
+  verPlanesTerminados: (n: number) => n === 1 ? 'Ver el plan terminado' : `Ver los ${n} planes terminados`,
+  plegarPlanesTerminados: 'Plegar planes terminados',
 
   cumpleHoy: {
     deNombre: (nombre: string) => `Hoy es el cumple de ${nombre}`,

@@ -200,6 +200,7 @@ export const ajustes = {
     probando: 'Esperando el aviso…',
     pruebaDetalle: 'Envía una prueba solo a este dispositivo para comprobar si llegan los avisos.',
     pruebaRecibida: 'Farpi ha recibido la prueba y ha pedido mostrarla. Si no la ves, revisa los permisos de notificaciones del móvil y el modo No molestar.',
+    pruebaNoMostrada: 'La prueba ha llegado, pero el dispositivo no pudo mostrarla. Revisa los permisos de notificaciones de Farpi en los ajustes del móvil.',
     pruebaSinConfirmar: 'No hemos podido confirmar la recepción. Comprueba tu conexión y los permisos de notificaciones del móvil. También puedes desactivar y volver a activar los avisos aquí.',
     noSeProbo: 'No se pudo enviar la prueba. Inténtalo de nuevo.',
     activarAntesDeProbar: 'Activa los avisos en este dispositivo antes de probarlos.',

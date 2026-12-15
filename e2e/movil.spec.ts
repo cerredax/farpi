@@ -1,23 +1,17 @@
 import { test, expect, type Page } from '@playwright/test'
 import { elegirVista } from './vistas'
+import { db } from '../src/lib/store/db'
 
-// QA de móvil, automatizada. El repaso visual del MVP pedía revisar la app a
-// 390×844 —el ancho de un iPhone normal, más estrecho que el Pixel 7 con el que
-// corre el resto de la suite— y esto deja fijas las dos comprobaciones que se
-// pueden hacer sin un teléfono en la mano:
-//
-//   1. Que nada desborde a lo ancho. En móvil, 4 px de más convierten toda la
-//      página en una que se arrastra de lado.
-//   2. Que no haya controles diminutos. El mínimo de la WCAG 2.5.8 es 24×24
-//      CSS px; por debajo de eso, el dedo falla.
-//
-// Lo que sigue necesitando un teléfono de verdad está en docs/testing-checklist.md.
+// En cada ruta se comprueban el ancho, los diálogos cerrados y los dos mínimos
+// de toque en la misma visita a 390×844. Los estados que requieren abrir un
+// diálogo o cambiar de vista se prueban aparte.
 
 // La barra de la página de inicio pública lleva la marca y los dos botones de
 // cuenta en una sola fila, que es justo lo que se sale a 390 px si crece.
 const RUTAS = ['/', '/privacidad', '/terminos', '/borrar-cuenta', '/home', '/calendar', '/tasks', '/lists', '/meals', '/finances', '/finances/importar', '/notes', '/docs', '/birthdays', '/settings']
 
 const MINIMO_TOQUE = 24
+const MINIMO_COMODO = 44
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
@@ -29,6 +23,13 @@ test('Inicio destaca el siguiente plan y permite desplegar el menú del día', a
   await expect(siguiente).toBeInViewport()
   await expect(page.getByRole('button', { name: /Próximo plan: Pediatra de Cris/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Tareas de hoy' })).toBeVisible()
+  await expect.poll(async () => {
+    const listas = await page.getByRole('heading', { name: /Listas de casa/ }).boundingBox()
+    const barra = await page.getByRole('navigation').filter({
+      has: page.getByRole('button', { name: 'Más', exact: true }),
+    }).boundingBox()
+    return !!listas && !!barra && listas.y + listas.height <= barra.y
+  }).toBe(true)
 
   await expect(page.getByRole('heading', { name: 'Comidas' })).toBeVisible()
   await expect(page.getByText('Pollo al horno con patatas', { exact: true })).toBeVisible()
@@ -45,6 +46,44 @@ test('Inicio destaca el siguiente plan y permite desplegar el menú del día', a
   await expect(plegar).toHaveAttribute('aria-expanded', 'true')
   await plegar.click()
   await expect(desayuno).toBeHidden()
+})
+
+test('Inicio pliega los planes al terminar el último y mantiene los de todo el día', async ({ page }) => {
+  const planDeDia = {
+    ...db.events[0],
+    id: 'todo-el-dia',
+    title: 'Recogida solidaria',
+    start_at: '2026-06-17T00:00:00',
+    end_at: null,
+    all_day: true,
+  }
+  await page.addInitScript(eventos => {
+    localStorage.setItem('farpi_store_v1', JSON.stringify({ _v: 19, events: eventos }))
+  }, [...db.events, planDeDia])
+  await page.clock.setFixedTime(new Date('2026-06-17T19:00:00'))
+  await page.goto('/home')
+
+  const reunion = page.getByRole('button', { name: /Reunión de vecinos/ })
+  const todoElDia = page.getByRole('button', { name: /Recogida solidaria/ })
+  const abrir = page.getByRole('button', { name: 'Ver los 2 planes terminados' })
+  // La reunión empieza a las 18:30 y, sin hora de fin, dura 45 minutos.
+  await expect(reunion).toBeVisible()
+  await expect(abrir).toBeHidden()
+
+  await page.clock.setFixedTime(new Date('2026-06-17T20:00:00'))
+  await page.reload()
+  await expect(abrir).toHaveAttribute('aria-expanded', 'false')
+  expect((await abrir.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  await expect(reunion).toBeHidden()
+  await expect(todoElDia).toBeVisible()
+
+  await abrir.click()
+  await expect(reunion).toBeVisible()
+  const plegar = page.getByRole('button', { name: 'Plegar planes terminados' })
+  await expect(plegar).toHaveAttribute('aria-expanded', 'true')
+  await plegar.click()
+  await expect(reunion).toBeHidden()
+  await expect(todoElDia).toBeVisible()
 })
 
 test('la barra indica la sección activa y el resumen de Farmacia se lee entero', async ({ page }) => {
@@ -65,86 +104,53 @@ test('la barra indica la sección activa y el resumen de Farmacia se lee entero'
 })
 
 for (const ruta of RUTAS) {
-  test(`sin desbordamiento horizontal en ${ruta} a 390 px`, async ({ page }) => {
+  test(`comprobaciones de móvil en ${ruta} a 390 px`, async ({ page }) => {
     await page.goto(ruta)
-    await page.waitForTimeout(900)
+    // La cabecera de la pantalla aparece en cuanto se retira el esqueleto.
+    // Las fuentes también pueden cambiar las medidas de las filas y botones.
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    await page.evaluate(async () => { await document.fonts.ready })
 
-    const desborde = await page.evaluate(() => ({
-      scroll: document.documentElement.scrollWidth,
-      ancho: document.documentElement.clientWidth,
-      // Quién se sale, para no tener que adivinarlo si falla.
-      culpables: [...document.querySelectorAll('*')]
-        .filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
-        .slice(0, 5)
-        .map(el => `${el.tagName.toLowerCase()}.${(el.className || '').toString().slice(0, 60)}`),
-    }))
-
-    expect(desborde.scroll, `Se sale del ancho en ${ruta}: ${desborde.culpables.join(' | ')}`)
-      .toBeLessThanOrEqual(desborde.ancho + 1)
-  })
-
-  // Un `BottomSheet` cerrado es `fixed bottom-0` con `translate-y-full`, así
-  // que tiene que quedar **entero** por debajo del borde. Si algo le mete un
-  // margen —estar dentro de un contenedor con `space-y-*`, que es lo que les
-  // pasaba a Inicio y a Finanzas hasta el 05-09-2026— el ancla se corre hacia
-  // arriba, el desplazamiento ya no basta y el sheet asoma tapando las
-  // etiquetas de la barra de navegación. No lo veía ninguna de las dos
-  // comprobaciones de arriba: ni desborda a lo ancho ni es un control pequeño,
-  // simplemente está encima.
-  test(`ningún sheet cerrado asoma por abajo en ${ruta}`, async ({ page }) => {
-    await page.goto(ruta)
-    await page.waitForTimeout(900)
-
-    const asoman = await page.evaluate(() => {
-      const alto = window.innerHeight
-      return [...document.querySelectorAll('[role="dialog"][inert]')]
-        .map(el => ({
-          titulo: el.querySelector('h3')?.textContent ?? el.tagName,
-          asoma: Math.round(alto - el.getBoundingClientRect().top),
-        }))
-        .filter(x => x.asoma > 0)
+    await test.step('La pantalla cabe a lo ancho', async () => {
+      const desborde = await page.evaluate(() => ({
+        scroll: document.documentElement.scrollWidth,
+        ancho: document.documentElement.clientWidth,
+        culpables: [...document.querySelectorAll('*')]
+          .filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+          .slice(0, 5)
+          .map(el => `${el.tagName.toLowerCase()}.${(el.className || '').toString().slice(0, 60)}`),
+      }))
+      expect.soft(desborde.scroll, `Se sale del ancho en ${ruta}: ${desborde.culpables.join(' | ')}`)
+        .toBeLessThanOrEqual(desborde.ancho + 1)
     })
 
-    expect(asoman, `Sheets cerrados asomando en ${ruta}: ${asoman.map(x => `${x.titulo} (${x.asoma}px)`).join(', ')}`)
-      .toEqual([])
-  })
+    // Un margen de `space-y-*` puede subir el ancla de un diálogo cerrado
+    // aunque la pantalla que lo contiene quepa a lo ancho.
+    await test.step('Los diálogos cerrados quedan debajo de la pantalla', async () => {
+      const asoman = await page.evaluate(() => {
+        const alto = window.innerHeight
+        return [...document.querySelectorAll('[role="dialog"][inert]')]
+          .map(el => ({
+            titulo: el.querySelector('h3')?.textContent ?? el.tagName,
+            asoma: Math.round(alto - el.getBoundingClientRect().top),
+          }))
+          .filter(x => x.asoma > 0)
+      })
+      expect.soft(asoman, `Sheets cerrados asomando en ${ruta}: ${asoman.map(x => `${x.titulo} (${x.asoma}px)`).join(', ')}`)
+        .toEqual([])
+    })
 
-  test(`los controles se pueden tocar con el dedo en ${ruta}`, async ({ page }) => {
-    await page.goto(ruta)
-    await page.waitForTimeout(900)
-
-    const pequenos = await page.evaluate(minimo => {
-      const interactivos = [...document.querySelectorAll('button, a[href], input, select, textarea')]
-      return interactivos
-        .filter(el => {
-          const r = el.getBoundingClientRect()
-          // Los que no se ven (sheets cerrados, menús plegados) no cuentan.
-          if (r.width === 0 || r.height === 0) return false
-          if (el.closest('[inert]')) return false
-          // La excepción "inline" que la propia 2.5.8 recoge: un enlace metido
-          // en una frase mide lo que mide el renglón, y agrandarlo rompería el
-          // texto que lo rodea. En Farpi es uno: el correo del texto de Omar en
-          // la portada. No es una rendija abierta a los controles de la app, que
-          // ninguno es `display: inline`.
-          if (getComputedStyle(el).display === 'inline') return false
-          return r.width < minimo || r.height < minimo
-        })
-        .slice(0, 8)
-        .map(el => {
-          const r = el.getBoundingClientRect()
-          const texto = el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 30) || el.tagName
-          return `${texto} (${Math.round(r.width)}×${Math.round(r.height)})`
-        })
-    }, MINIMO_TOQUE)
-
-    expect(pequenos, `Controles por debajo de ${MINIMO_TOQUE}px en ${ruta}`).toEqual([])
+    for (const minimo of [MINIMO_TOQUE, MINIMO_COMODO]) {
+      await test.step(`Los controles llegan a ${minimo} px`, async () => {
+        const cortos = await controlesCortos(page, 'body', minimo)
+        expect.soft(cortos, `Controles por debajo de ${minimo}px en ${ruta}`).toEqual([])
+      })
+    }
   })
 }
 
-// El bucle de arriba recorre cada ruta como se abre, y el calendario abre en la
-// agenda: así la rejilla del mes no llegaba a pintarse nunca y las dos
-// comprobaciones no la miraban. Es justo la vista con más elementos por píxel de
-// la app —42 celdas en 390 px—, así que se pide a mano.
+// La rejilla es la vista con más elementos por píxel de la app
+// —42 celdas en 390 px—, así que se comprueba explícitamente.
 test('el mes del calendario cabe y se puede tocar a 390 px', async ({ page }) => {
   await page.goto('/calendar')
   await page.waitForTimeout(900)
@@ -221,30 +227,16 @@ test('con el botón «Hoy» puesto, la cabecera del calendario sigue cabiendo a 
   await expect(hoy).toHaveCount(0)
 })
 
-// ── El listón cómodo ──────────────────────────────────────────────────────────
-//
-// Los 24 px de arriba son el mínimo de la WCAG 2.5.8 y siguen siendo el suelo
-// duro. Esto es lo otro: **44 px**, que es lo que recomiendan Apple y Material y
-// lo que mide un dedo de verdad. La app entera llegó ahí el 09-09-2026 —pestañas
-// de 28, chips de 30, flechas de 36, los tres desplegables de 24 de Finanzas, la
-// papelera de una tarea, las seis pastillas de la barra de abajo— y esto es para
-// que no vuelva a bajar sin que nadie se entere.
-//
-// Va en su propio bucle y no dentro del de arriba a propósito: son dos
-// exigencias distintas —una es la norma y la otra es el criterio de la casa— y
-// mezclarlas haría que un control de 30 px fallase diciendo "mínimo 24".
-const MINIMO_COMODO = 44
-
 /**
- * Los controles de `raiz` que no llegan a `MINIMO_COMODO` por alguno de sus dos
+ * Los controles de `raiz` que no llegan al mínimo pedido por alguno de sus dos
  * lados, con el texto y la medida de cada uno para no tener que adivinarlo.
  *
  * Es una función y no otra copia del bucle porque ya no mide solo las rutas: lo
  * que hay dentro de un sheet abierto se mide con esta misma regla, y la regla
  * tiene que ser una.
  */
-async function controlesCortos(page: Page, raiz = 'body'): Promise<string[]> {
-  return page.evaluate(({ minimo, raiz }) => {
+async function controlesCortos(page: Page, raiz = 'body', minimo = MINIMO_COMODO): Promise<string[]> {
+  return page.evaluate(({ minimo, raiz, contarAreaDeToque }) => {
     const dentro = document.querySelector(raiz)
     // Que el sheet no se haya abierto no puede salir como "ningún control corto".
     if (!dentro) return [`no hay ningún ${raiz} en la página`]
@@ -259,9 +251,9 @@ async function controlesCortos(page: Page, raiz = 'body'): Promise<string[]> {
         // texto que lo rodea. En Farpi es uno: el correo del texto de Omar en
         // la portada. Los enlaces del pie no entran aquí: miden 44 px.
         if (getComputedStyle(el).display === 'inline') return false
-        // `area-de-toque` amplía el alto 8 px por arriba y por abajo con un
-        // pseudoelemento, que `getBoundingClientRect` no ve.
-        const extra = el.classList.contains('area-de-toque') ? 16 : 0
+        // El mínimo de 24 px se mide en la caja. Para 44 px también cuentan
+        // los 8 px que `area-de-toque` añade por cada lado vertical.
+        const extra = contarAreaDeToque && el.classList.contains('area-de-toque') ? 16 : 0
         return r.width < minimo || r.height + extra < minimo
       })
       .slice(0, 8)
@@ -270,18 +262,7 @@ async function controlesCortos(page: Page, raiz = 'body'): Promise<string[]> {
         const texto = el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 30) || el.tagName
         return `${texto} (${Math.round(r.width)}×${Math.round(r.height)})`
       })
-  }, { minimo: MINIMO_COMODO, raiz })
-}
-
-for (const ruta of RUTAS) {
-  test(`los controles llegan a ${MINIMO_COMODO}px en ${ruta}`, async ({ page }) => {
-    await page.goto(ruta)
-    await page.waitForTimeout(900)
-
-    const cortos = await controlesCortos(page)
-
-    expect(cortos, `Controles por debajo de ${MINIMO_COMODO}px en ${ruta}`).toEqual([])
-  })
+  }, { minimo, raiz, contarAreaDeToque: minimo === MINIMO_COMODO })
 }
 
 // Y lo que hay **dentro de los sheets**, que es donde más se toca y donde el

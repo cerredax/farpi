@@ -13,9 +13,11 @@ import { SideNav } from './SideNav'
 import { SaveStatus } from './SaveStatus'
 import { CargandoFarpi, ErrorDeArranque } from './CargandoFarpi'
 import { useT } from '@/lib/i18n/contexto'
+import type { Family } from '@/types'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [familyId, setFamilyId] = useState<string>(() => readActiveFamilyId())
+  const [familiasIniciales, setFamiliasIniciales] = useState<Family[]>()
   const [isResolvingFamily, setIsResolvingFamily] = useState(!IS_DEMO_MODE)
   const [resolveError, setResolveError] = useState<string | null>(null)
   const router = useRouter()
@@ -52,6 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         writeActiveFamilyId(nextFamilyId)
         setFamilyId(nextFamilyId)
+        setFamiliasIniciales(families)
         setIsResolvingFamily(false)
       } catch (err) {
         if (cancelled) return
@@ -69,6 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function switchFamily(newId: string) {
     writeActiveFamilyId(newId)
+    setFamiliasIniciales(undefined)
     setFamilyId(newId)
     // El key={familyId} en StoreProvider provoca un remount limpio con el nuevo ID
   }
@@ -86,7 +90,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     // key={familyId} garantiza que StoreProvider se remonta al cambiar de familia,
     // re-ejecutando todos los useState initializers con el nuevo familyId.
-    <StoreProvider key={familyId} familyId={familyId} switchFamily={switchFamily}>
+    <StoreProvider
+      key={familyId}
+      familyId={familyId}
+      familiasIniciales={familiasIniciales}
+      switchFamily={switchFamily}
+    >
       <div className="flex flex-col min-h-dvh bg-canvas">
         <TopBar />
         {/* Después de `TopBar` a propósito: con el mismo `z-50`, lo que va

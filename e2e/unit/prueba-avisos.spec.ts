@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
+import ts from 'typescript'
 import { enviarPruebaDeAviso } from '@/lib/prueba-avisos'
 import { probarAvisos } from '@/lib/push'
 
@@ -98,10 +99,12 @@ test('el worker confirma la prueba después de solicitar mostrarla', async () =>
   expect(worker.mensajes).toEqual([{ tipo: 'farpi:prueba-avisos', prueba }])
 })
 
-test('si el sistema rechaza mostrar el aviso, el worker no confirma recepción', async () => {
+test('si el sistema rechaza mostrar la prueba, el worker distingue el fallo de la falta de recepción', async () => {
   const worker = prepararWorker(async () => { throw Error('Permiso bloqueado') })
-  await expect(worker.push({ prueba })).rejects.toThrow('Permiso bloqueado')
-  expect(worker.mensajes).toEqual([])
+  await worker.push({ prueba })
+  expect(worker.mensajes).toEqual([{ tipo: 'farpi:prueba-avisos-no-mostrada', prueba }])
+  await expect(worker.push({ title: 'Aviso normal' })).rejects.toThrow('Permiso bloqueado')
+  expect(worker.mensajes).toHaveLength(1)
 })
 
 test('los avisos habituales siguen mostrándose sin generar confirmaciones de prueba', async () => {
@@ -145,7 +148,7 @@ test.describe('confirmación en el dispositivo', () => {
     originales.clear()
   })
 
-  function prepararNavegador(confirmar: boolean, rechazar = false) {
+  function prepararNavegador(confirmar: boolean | 'no-mostrada', rechazar = false) {
     const peticiones: { url: string; cuerpo: Record<string, unknown> }[] = []
     const worker = new EventTarget()
     const registro = { pushManager: { getSubscription: async () => ({ endpoint, toJSON: () => ({ endpoint, keys: { p256dh: 'actual', auth: 'actual' } }) }) } }
@@ -161,7 +164,10 @@ test.describe('confirmación en el dispositivo', () => {
       if (url.endsWith('/test')) {
         // Una confirmación anterior o de otra pestaña no demuestra nada.
         worker.dispatchEvent(new MessageEvent('message', { data: { tipo: 'farpi:prueba-avisos', prueba: 'otra' } }))
-        if (confirmar) worker.dispatchEvent(new MessageEvent('message', { data: { tipo: 'farpi:prueba-avisos', prueba: cuerpo.prueba } }))
+        if (confirmar) {
+          const tipo = confirmar === 'no-mostrada' ? 'farpi:prueba-avisos-no-mostrada' : 'farpi:prueba-avisos'
+          worker.dispatchEvent(new MessageEvent('message', { data: { tipo, prueba: cuerpo.prueba } }))
+        }
         if (rechazar) return Response.json({ error: 'Prueba rechazada' }, { status: 502 })
       }
       return Response.json({ aceptada: true })
@@ -182,8 +188,57 @@ test.describe('confirmación en el dispositivo', () => {
     expect(await probarAvisos()).toBe('sin-confirmacion')
   })
 
+  test('el rechazo de Android al mostrar la prueba da un resultado distinto', async () => {
+    prepararNavegador('no-mostrada')
+    expect(await probarAvisos()).toBe('no-mostrada')
+  })
+
+  test('la prueba se rinde si el registro del worker no responde', async () => {
+    reemplazar('navigator', { serviceWorker: { register: () => new Promise(() => {}) } })
+    const temporizador = globalThis.setTimeout
+    reemplazar('setTimeout', (accion: () => void) => temporizador(accion, 0))
+    await expect(probarAvisos()).rejects.toThrow(/Recarga la página/)
+  })
+
   test('conserva el error del servidor sin presentarlo como prueba enviada', async () => {
     prepararNavegador(false, true)
     await expect(probarAvisos()).rejects.toThrow('Prueba rechazada')
   })
+})
+
+test('cada carga repara el alta aunque la pestaña conserve la marca antigua', async () => {
+  const codigo = ts.transpileModule(readFileSync('src/lib/push.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+  const peticiones: unknown[] = []
+  const suscripcion = { toJSON: () => ({ endpoint, keys: { auth: 'actual', p256dh: 'actual' } }) }
+  const serviceWorker = {
+    getRegistration: async () => ({ active: true, pushManager: { getSubscription: async () => suscripcion } }),
+  }
+  function cargarApp(apagada = false) {
+    const exports = {} as Pick<typeof import('@/lib/push'), 'sincronizarPush'>
+    runInNewContext(codigo, {
+      exports,
+      require: (ruta: string) => ({
+        './supabase/env': { IS_DEMO_MODE: false },
+        './supabase-repos/api-farpi': { pedirApi: async (url: string, cuerpo: unknown) => { peticiones.push({ url, cuerpo }) } },
+      })[ruta] ?? {},
+      window: { PushManager: {}, Notification: {} },
+      navigator: { serviceWorker },
+      Notification: { permission: 'granted' },
+      localStorage: { getItem: () => apagada ? '1' : null },
+      sessionStorage: { getItem: () => '1' },
+      process: { env: { NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'publica-de-prueba' } },
+    })
+    return exports
+  }
+
+  const primeraCarga = cargarApp()
+  await Promise.all([primeraCarga.sincronizarPush(), primeraCarga.sincronizarPush()])
+  await primeraCarga.sincronizarPush()
+  expect(peticiones).toEqual([{ url: '/api/push', cuerpo: suscripcion.toJSON() }])
+  await cargarApp().sincronizarPush()
+  expect(peticiones).toHaveLength(2)
+  await cargarApp(true).sincronizarPush()
+  expect(peticiones).toHaveLength(2)
 })

@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { agruparAusenciasPorPersona, agruparPorPersona, tramoDeAgenda } from '@/lib/agenda'
+import { agruparAusenciasPorPersona, agruparPorPersona, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
+import { getLocalDateString } from '@/lib/date-utils'
+import { event, task } from './fixtures'
 
 // Los rótulos de la agenda son fechas dichas en palabras, y por eso se prueban
 // aquí: "Mañana" o "La semana que viene" salen mal por un día de diferencia y
@@ -7,6 +9,41 @@ import { agruparAusenciasPorPersona, agruparPorPersona, tramoDeAgenda } from '@/
 
 // Un lunes, para tener la semana entera por delante en los casos normales.
 const LUNES = new Date(2026, 7, 24)
+
+test.describe('diasConAgenda', () => {
+  test('incluye una cita de la tarde del último día y excluye la del día siguiente', () => {
+    const ultima = event({ start_at: new Date(2026, 9, 8, 17).toISOString() })
+    const fuera = event({ start_at: new Date(2026, 9, 9).toISOString() })
+
+    const dias = diasConAgenda(LUNES, LUNES, [ultima, fuera], [])
+
+    expect(dias.map(({ day, events }) => [getLocalDateString(day), events])).toEqual([['2026-10-08', [ultima]]])
+  })
+
+  test('incluye un plan que ya estaba en curso al empezar el tramo y separa los festivos', () => {
+    const enCurso = event({ start_at: '2026-08-23T23:30:00', end_at: '2026-08-24T02:00:00' })
+    const festivo = event({ kind: 'festivo', start_at: '2026-08-24T00:00:00', end_at: '2026-08-24T23:59:00' })
+
+    expect(diasConAgenda(LUNES, LUNES, [festivo, enCurso], [])).toEqual([
+      { day: LUNES, events: [enCurso], tasks: [] },
+    ])
+  })
+
+  test('ordena los planes y reúne en hoy las tareas atrasadas', () => {
+    const temprano = event({ start_at: '2026-08-24T09:00:00' })
+    const tarde = event({ start_at: '2026-08-24T16:00:00' })
+    const todoElDia = event({ all_day: true, start_at: '2026-08-24T00:00:00' })
+    const atrasada = task({ due_date: '2026-08-21' })
+    const manana = task({ due_date: '2026-08-25' })
+
+    const dias = diasConAgenda(LUNES, LUNES, [tarde, temprano, todoElDia], [atrasada, manana, task()])
+
+    expect(dias).toEqual([
+      { day: LUNES, events: [todoElDia, temprano, tarde], tasks: [atrasada] },
+      { day: new Date(2026, 7, 25), events: [], tasks: [manana] },
+    ])
+  })
+})
 
 test.describe('tramoDeAgenda', () => {
   test('el día siguiente a hoy es "Mañana", no "Esta semana"', () => {

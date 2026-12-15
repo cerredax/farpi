@@ -1,9 +1,14 @@
-import { addDays, addWeeks, endOfWeek, format, isSameDay, type Locale } from 'date-fns'
+import { addDays, addWeeks, compareAsc, eachDayOfInterval, endOfWeek, format, isSameDay, parseISO, type Locale } from 'date-fns'
 import { assigneeKeyOf } from './assignees'
+import { extractDate, getLocalDateString } from './date-utils'
+import { eventCoversDay, isPlan } from './events'
 import { capitalize } from './text'
 import { calendario as es } from './i18n/es/calendario'
 import { localeDeFechas } from './i18n/fechas'
 import type { Diccionario } from './i18n'
+import type { Event, Task } from '@/types'
+
+const DIAS_POR_DELANTE = 45
 
 /**
  * Cómo se agrupa lo que viene después del día que se está mirando.
@@ -65,6 +70,41 @@ export interface DiaDeAgenda<E, T> {
   day: Date
   events: E[]
   tasks: T[]
+}
+
+/**
+ * Días con planes o tareas pendientes, desde el día visible hasta 45 días
+ * después, ambos incluidos. El tramo se compara por fechas locales para
+ * incluir cualquier hora del último día.
+ */
+export function diasConAgenda(desde: Date, hoy: Date, eventos: Event[], pendientes: Task[]): DiaDeAgenda<Event, Task>[] {
+  const hasta = addDays(desde, DIAS_POR_DELANTE)
+  const primeraFecha = getLocalDateString(desde)
+  const ultimaFecha = getLocalDateString(hasta)
+  const hoyStr = getLocalDateString(hoy)
+
+  const planes = eventos
+    .filter(evento => isPlan(evento) &&
+      extractDate(evento.start_at) <= ultimaFecha &&
+      extractDate(evento.end_at ?? evento.start_at) >= primeraFecha)
+    .sort((a, b) => {
+      if (a.all_day !== b.all_day) return a.all_day ? -1 : 1
+      return compareAsc(parseISO(a.start_at), parseISO(b.start_at))
+    })
+
+  return eachDayOfInterval({ start: desde, end: hasta })
+    .map(day => {
+      const fecha = getLocalDateString(day)
+      return {
+        day,
+        events: planes.filter(evento => eventCoversDay(evento, fecha)),
+        // Las tareas atrasadas se enseñan en hoy; las demás, cuando vencen.
+        tasks: pendientes.filter(tarea => tarea.due_date && (
+          tarea.due_date < hoyStr ? fecha === hoyStr : tarea.due_date === fecha
+        )),
+      }
+    })
+    .filter(dia => dia.events.length > 0 || dia.tasks.length > 0)
 }
 
 /** Lo de una persona en los próximos días, en el mismo formato que la lista. */

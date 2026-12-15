@@ -36,11 +36,10 @@ mostrar el aviso. En un Android real, con el build publicado:
 ## 2. Navegación
 
 > Lo de esta lista que se puede comprobar sin teléfono ya está automatizado:
-> `e2e/movil.spec.ts` corre las pantallas a 390×844 y falla si algo desborda a
-> lo ancho, si aparece un control por debajo de 24×24 px o si un sheet cerrado
-> asoma por abajo y se come las etiquetas de la barra (05-09-2026: le pasaba a
-> Inicio y a Finanzas). Lo que queda aquí es lo que hay que mirar con el móvil
-> en la mano.
+> `e2e/movil.spec.ts` abre cada ruta una vez a 390×844 y comprueba el ancho,
+> que los sheets cerrados queden por debajo de la pantalla y los mínimos
+> de toque de 24×24 y 44×44 px. Los sheets abiertos se comprueban aparte.
+> Lo que queda aquí es lo que hay que mirar con el móvil en la mano.
 
 - [ ] La barra de abajo muestra seis pastillas: Inicio, Calendario, Listas, Tareas,
       Comidas y «Más». Documentos ya no es una de ellas (28-08-2026) y Notas nunca lo

@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { useT } from '@/lib/i18n/contexto'
 import {
   pushSupported, pushConfigured, currentPermission, enablePush, disablePush, iosSinInstalar,
-  estadoDeAvisos, guardarPreferenciasDeAvisos, probarAvisos,
+  estadoDeAvisos, guardarPreferenciasDeAvisos, probarAvisos, type ResultadoPruebaAvisos,
 } from '@/lib/push'
 import { PREFERENCIAS_POR_DEFECTO, type PreferenciasDeAvisos } from '@/lib/reminders'
 
@@ -21,7 +21,12 @@ export function NotificationsCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [probando, setProbando] = useState(false)
-  const [resultadoPrueba, setResultadoPrueba] = useState<'recibida' | 'sin-confirmacion' | null>(null)
+  const [resultadoPrueba, setResultadoPrueba] = useState<ResultadoPruebaAvisos | null>(null)
+  const textosPrueba: Record<ResultadoPruebaAvisos, string> = {
+    recibida: r.pruebaRecibida,
+    'no-mostrada': r.pruebaNoMostrada,
+    'sin-confirmacion': r.pruebaSinConfirmar,
+  }
   // Como `supported`: se resuelve una vez al montar, no en cada render.
   const [pendienteInstalar] = useState(() => iosSinInstalar())
 
@@ -182,7 +187,7 @@ export function NotificationsCard() {
                 {probando ? r.probando : r.probar}
               </Button>
               <p className="text-xs leading-relaxed text-muted" role="status">
-                {resultadoPrueba === 'recibida' ? r.pruebaRecibida : resultadoPrueba === 'sin-confirmacion' ? r.pruebaSinConfirmar : r.pruebaDetalle}
+                {resultadoPrueba ? textosPrueba[resultadoPrueba] : r.pruebaDetalle}
               </p>
             </div>
           )}

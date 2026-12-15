@@ -55,13 +55,12 @@ export const TodayTasks = memo(function TodayTasks({ tasks, onToggle }: TodayTas
         {visibles.map(task => {
           const vencida = !!task.due_date && task.due_date < hoy
           return (
-            <li key={task.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={task.id} className="flex items-center gap-3 px-4 py-1 lg:py-3">
               <CircleCheck
                 checked={false}
                 onClick={() => onToggle(task.id)}
                 ariaLabel={textos.marcarCompletada(task.title)}
                 size="sm"
-                className="w-10"
               />
               {/* `lg:flex-initial`: la tarjeta del día ocupa las dos columnas de
                   escritorio —es el titular de la pantalla— y con `flex-1` a
@@ -79,7 +78,7 @@ export const TodayTasks = memo(function TodayTasks({ tasks, onToggle }: TodayTas
           )
         })}
         {restantes > 0 && (
-          <li className="px-4 py-2">
+          <li className="px-4 lg:py-2">
             <SectionLink href="/tasks">
               {textos.yMas(restantes)}
             </SectionLink>

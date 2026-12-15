@@ -9,7 +9,6 @@ import {
   format,
   isSameDay,
   isSameMonth,
-  isWithinInterval,
   parseISO,
   startOfDay,
   startOfMonth,
@@ -288,15 +287,6 @@ export function CalendarView() {
   const desdeAgenda = isSameMonth(currentMonth, today)
     ? startOfDay(today)
     : startOfMonth(currentMonth)
-
-  // La agenda solo necesita el tramo que va a listar. El mes recibe todos los
-  // eventos y se queda con los de cada día, que ya sabe hacerlo.
-  const agendaEvents = eventos.filter(event =>
-    isWithinInterval(parseISO(event.start_at), {
-      start: desdeAgenda,
-      end: addDays(desdeAgenda, 45),
-    })
-  )
 
   // Lo que hay que hacer un día es parte de lo que pasa ese día, se mire la
   // tira o el mes. Lo ya hecho no vuelve aquí, que para eso está Tareas.
@@ -614,7 +604,7 @@ export function CalendarView() {
                    no con el `lg` de siempre porque el corte de las dos columnas
                    está en 1400. */
                 focusDay={dosColumnas ? selectedDay : undefined}
-                events={agendaEvents}
+                events={eventos}
                 kids={kids}
                 members={members}
                 tasks={tareasPendientes}

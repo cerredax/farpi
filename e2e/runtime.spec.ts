@@ -1168,20 +1168,20 @@ test('en Inicio, lo que falta va por cestas y el nombre de la lista se dice una 
   await expect(seccion.getByRole('button', { expanded: false })).toContainText('Casa')
 })
 
-// En Inicio, tocar un plan lo abre (04-09-2026). Antes solo se veía: cambiar la
-// hora de una cita era ir al calendario y buscarla otra vez. El evento se apunta
-// aquí porque la demo trae los suyos en junio y esto habla de hoy.
-test('en Inicio, tocar un plan de hoy lo abre para editarlo', async ({ page }) => {
+// Un plan terminado se puede desplegar y editar desde Inicio.
+test('en Inicio, tocar un plan de hoy lo abre para editarlo después de desplegarlo', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T20:00:00'))
   await page.goto('/calendar')
   await page.waitForTimeout(700)
   await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
   await page.locator('#event-title').fill('Ecografía')
+  await page.locator('#event-start').fill('08:15')
   await page.getByRole('button', { name: 'Apuntar', exact: true }).click()
   await page.waitForTimeout(600)
 
   await page.goto('/home')
-  await page.waitForTimeout(1000)
 
+  await page.getByRole('button', { name: 'Ver el plan terminado', exact: true }).click()
   await page.getByRole('button', { name: /Ecografía/ }).first().click()
 
   const dialogo = page.getByRole('dialog', { name: 'Editar lo apuntado' })
@@ -1786,12 +1786,14 @@ const DESGLOSE_DEL_MES = /^(?!En )\S+ \d{4}: en qué se va$/
 test('el resumen dibuja la serie de meses y en qué se va el dinero', async ({ page }) => {
   await page.goto('/finances')
   await page.waitForTimeout(800)
-  await page.getByRole('tab', { name: 'Estadísticas' }).click()
+  const estadisticas = page.getByRole('tab', { name: 'Estadísticas' })
+  const serie = page.getByRole('region', { name: 'Cómo van los meses', includeHidden: true })
+  await expect(serie).toHaveCount(0)
+  await estadisticas.click()
 
   // La serie: junio y julio vienen cerrados en la demo y agosto lo cierra la app
   // al arrancar. Los números viven en la tabla plegada, que es la que hace que el
   // dibujo no sea lo único que dice el dato.
-  const serie = page.getByRole('region', { name: 'Cómo van los meses' })
   await serie.getByText('Ver los números').click()
   // Junio: 3.130 de nóminas + 120 de un ingreso apuntado, contra 870,90 de fijos
   // congelados + 291,45 de gastos. La serie cuenta los fijos **y** lo apuntado,
@@ -1811,6 +1813,11 @@ test('el resumen dibuja la serie de meses y en qué se va el dinero', async ({ p
   await expect(enQue).toContainText('Se han ido 935,90 €')
   await expect(enQue).toContainText('Alquiler')
   await expect(enQue).toContainText('83 %')
+
+  await page.getByRole('tab', { name: 'Este mes', exact: true }).click()
+  await expect(serie).toHaveCount(0)
+  await estadisticas.click()
+  await expect(junio).toBeVisible()
 })
 
 // Los dos bloques que entraron el 04-09-2026 con «Evolución». El del ritmo es el

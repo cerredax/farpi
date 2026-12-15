@@ -30,7 +30,9 @@ recomendado».
   papeles que caducan y lo que viene en tres cajas: «Mañana», «Próximos días» (lo que queda de
   la semana, hasta el domingo) y «Próxima semana». Cada día es un bloque con su rótulo. Los planes
   que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
-  la hora en verde. «Tareas de hoy» reúne hasta cuatro tareas y cada una dice desde cuándo está
+  la hora en verde. Cuando terminan todos los planes con hora, se pliegan en «Ver los planes
+  terminados». Los de todo el día siguen visibles. «Tareas de hoy» reúne hasta cuatro tareas
+  en filas compactas en móvil y cada una dice desde cuándo está
   atrasada; lo atrasado se arrastra a hoy. En móvil, si hay más de dos franjas apuntadas, el menú
   adelanta comida y cena cuando las hay y deja desplegar el resto. Tocar
   un plan lo abre en edición. «Listas de casa» va por cestas y su `+` apunta en la que más pendiente
@@ -55,6 +57,8 @@ recomendado».
   - En Agenda y en el detalle del día, cada cita tiene un área de toque de al menos 44 px
     y el título admite hasta dos líneas en móvil. «Por persona» muestra el mes en la
     primera fecha de cada grupo y cada vez que cambia.
+  - `lib/agenda.ts` prepara el tramo de Agenda por fechas locales. Incluye
+    el último día entero y los planes que empiezan antes del tramo y siguen dentro de él.
   - El alta desde la cabecera usa una fecha del mes visible. Un plan con las horas en
     blanco y sin aviso se guarda como «Todo el día». Las flechas de Agenda se desactivan
     mientras se busca en todo el calendario.
@@ -203,13 +207,13 @@ recomendado».
 - **Notificaciones**: resumen de las siete (planes, tareas pendientes, cumpleaños de hoy y de
   mañana, papeles por caducar) y **aviso de cada evento**, cuyo disparador es un job de `pg_cron`
   en Supabase cada cinco minutos (programado el 30-09-2026; primera ejecución, 200). Los avisos se
-  reparan al abrir la app y se van al cerrar sesión. Inicio ofrece activarlos con un toque
+  reparan al cargar o recargar la app y se van al cerrar sesión. Inicio ofrece activarlos con un toque
   mientras el navegador no haya preguntado nunca (`ActivarAvisos`). Cada dispositivo elige en Ajustes
   qué recibe (resumen de la mañana, aviso de cada plan, cumpleaños): tres columnas `notify_*` en
   `push_subscriptions` que lee el cron, aplicadas y validadas en producción. El envío consulta
   destinatarios y suscripciones antes de reclamar un aviso, para que una lectura fallida no
-  lo consuma. Ajustes permite probar un aviso solo en este dispositivo, con confirmación del
-  worker tras solicitar mostrarlo al sistema. **La recepción real en el Android del propietario
+  lo consuma. Ajustes permite probar un aviso solo en este dispositivo y distingue si llegó
+  pero el sistema rechazó mostrarlo. **La recepción real en el Android del propietario
   sigue pendiente: no vio la prueba aunque el proveedor aceptó los dos envíos.** La versión
   publicada incluye las preferencias, la corrección del cron y la prueba por dispositivo. El aviso
   lleva emoji por tipo y, el resumen de la mañana, la imagen de marca (sin verlo aún en un móvil
@@ -238,6 +242,8 @@ recomendado».
 - **Ningún control baja de 44×44 px**, también dentro de los sheets (se abren uno a uno en
   `e2e/movil.spec.ts`); el suelo duro es 24 px (WCAG 2.5.8). Única excepción: el correo inline del
   texto de Omar.
+  La pasada a 390×844 espera la cabecera y las fuentes antes de comprobar el ancho,
+  los sheets cerrados y ambos mínimos de toque en una sola visita por ruta.
 - Foco de teclado propio (`:focus-visible` en `primary-strong`), sheets que atrapan y devuelven el
   foco, regiones de aviso siempre en el DOM, errores de escritura en castellano
   (`src/lib/errores.ts`) y ningún botón de guardar nace apagado por un campo vacío.
@@ -253,6 +259,8 @@ recomendado».
 
 ### Rendimiento
 
+- **Arranque con sesión**: el store reutiliza la lista de familias ya leída para elegir la
+  activa. Las recargas posteriores y los cambios de familia consultan el repositorio.
 - **Invalidación por porción en el store**: cada escritura declara qué datos toca y solo se
   recargan esos (`runMutation(accion, ['tasks'])`). Dos escrituras recargan todo a propósito
   (borrar un hijo y echar a un miembro). Sin declarar nada se recarga todo.
@@ -262,6 +270,8 @@ recomendado».
 - **Historial paginado**: los repositorios reúnen todas las páginas con orden único y recuento;
   una respuesta limitada por Supabase no se presenta como el historial completo. La lógica
   está en `src/lib/paginacion.ts`, comprobada también con un límite inferior al solicitado.
+- **Estadísticas de Finanzas** calcula las series y repartos al mostrar su pestaña. La tabla
+  de cifras conserva su estado al cambiar de pestaña dentro de Finanzas.
 - **Pendiente a propósito**: los getters no tienen ventana temporal (`expenses` es la tabla que
   más crece, ~1.000 filas al año, y varias cosas necesitan la historia entera) y no hay
   actualización optimista en los dos gestos más frecuentes. **Umbral escrito: revisarlo al pasar
@@ -283,7 +293,8 @@ recomendado».
 - El tope de invitaciones se cuenta en `invite_sends` (RLS sin policies, solo la service role).
   `?next=` pasa por `safeNextPath`. El callback no muestra el texto que trae un enlace con error.
   Las RPCs de meses rechazan una familia nula.
-- **Next.js 16.3.6**; `npm audit` a cero (30-09-2026).
+- **Next.js 16.5.1**; `sharp` 0.35.6 y `source-map-js` 1.3.0 en el lockfile.
+  `npm audit --omit=dev` a cero (14-12-2026).
 - **Abierto a propósito** (decisiones de producto o no compensan): el registro sigue abierto a
   cualquiera; `/api/invite` distingue por código de respuesta si un correo ya tiene cuenta; borrar
   la cuenta no vuelve a pedir la contraseña; los avisos push enseñan el título de los planes con el

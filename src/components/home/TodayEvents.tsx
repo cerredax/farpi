@@ -1,11 +1,11 @@
 'use client'
 
 import { SectionLink } from '@/components/ui/SectionLink'
-import { Heart } from 'lucide-react'
-import { memo } from 'react'
+import { ChevronDown, Heart } from 'lucide-react'
+import { memo, useState } from 'react'
 import type { Event, Child, FamilyMember } from '@/types'
 import { eventColor, fondoDePersona, resolveAssignee } from '@/lib/assignees'
-import { planYaPasado, siguientePlan } from '@/lib/events'
+import { eventoYaPasado, planYaPasado, siguientePlan } from '@/lib/events'
 import { format } from 'date-fns'
 import { useT } from '@/lib/i18n/contexto'
 
@@ -39,6 +39,7 @@ function formatTime(dateStr: string) {
  */
 export const TodayEvents = memo(function TodayEvents({ events, kids, members, calmMessage, onOpen, ahora }: TodayEventsProps) {
   const t = useT()
+  const [mostrarTerminados, setMostrarTerminados] = useState(false)
   if (events.length === 0) {
     if (!calmMessage) return null
     return (
@@ -60,11 +61,36 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
   // Sin `ahora` —el HTML de antes de hidratar— no se atenúa nada: /home se
   // prerenderiza y marcar ahí lo pasado sería marcarlo con la hora del build.
   const proximo = ahora ? siguientePlan(events, ahora) : null
+  const conHora = events.filter(event => !event.all_day)
+  // Para plegar se usa el final del calendario, incluida la duración
+  // estimada de un plan sin hora de fin. Empezar una cita no la esconde.
+  const sePuedenPlegar = ahora !== null && conHora.length > 0 && conHora.every(event => eventoYaPasado(event, ahora))
+  const visibles = sePuedenPlegar && !mostrarTerminados ? events.filter(event => event.all_day) : events
+
+  const acciones = (
+    <div className={`flex flex-wrap items-center justify-between gap-x-3 px-4 ${
+      sePuedenPlegar ? (visibles.length > 0 ? 'border-b border-hairline' : '') : 'border-t border-hairline lg:py-2.5'
+    }`}>
+      {sePuedenPlegar && (
+        <button
+          type="button"
+          className="flex min-h-11 items-center gap-1 rounded-lg text-left text-xs font-semibold text-primary-strong hover:underline"
+          aria-expanded={mostrarTerminados}
+          onClick={() => setMostrarTerminados(abierto => !abierto)}
+        >
+          {mostrarTerminados ? t.inicio.plegarPlanesTerminados : t.inicio.verPlanesTerminados(conHora.length)}
+          <ChevronDown size={14} className={mostrarTerminados ? 'rotate-180' : ''} aria-hidden />
+        </button>
+      )}
+      <SectionLink href="/calendar">{t.inicio.verCalendario}</SectionLink>
+    </div>
+  )
 
   return (
     <div className="rounded-3xl bg-white/80 border border-white shadow-sm overflow-hidden">
-      <ul className="divide-y divide-hairline">
-        {events.map(event => {
+      {sePuedenPlegar && acciones}
+      <ul className="divide-y divide-hairline" hidden={visibles.length === 0}>
+        {visibles.map(event => {
           const asignado = resolveAssignee(event, members, kids)
           const pasado = !!ahora && planYaPasado(event, ahora)
           const esProximo = event.id === proximo?.id
@@ -117,9 +143,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
           )
         })}
       </ul>
-      <div className="border-t border-hairline px-4 py-2.5">
-        <SectionLink href="/calendar">{t.inicio.verCalendario}</SectionLink>
-      </div>
+      {!sePuedenPlegar && acciones}
     </div>
   )
 })

@@ -417,6 +417,13 @@ test('una familia creada se puede eliminar y la app vuelve a la anterior', async
   // la lista para cambiar de familia.
   await expect(page.getByText('Familia de prueba')).toHaveCount(2)
 
+  const original = 'Familia de Carlos, María y Cris'
+  await page.getByRole('button', { name: original, exact: true }).click()
+  await expect(page.getByRole('button', { name: /Familia de Carlos, María y Cris activa/i })).toBeVisible()
+  await page.getByRole('button', { name: 'Familia de prueba', exact: true }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: /Familia de prueba activa/i })).toBeVisible()
+
   await page.getByRole('button', { name: 'Editar familia' }).click()
   const edicion = page.getByRole('dialog', { name: 'Editar familia' })
   await edicion.getByRole('button', { name: 'Eliminar familia' }).click()
@@ -434,7 +441,7 @@ test('una familia creada se puede eliminar y la app vuelve a la anterior', async
   await pregunta.getByRole('button', { name: 'Sí, borrarla con todo' }).click()
 
   await expect(page.getByText('Familia de prueba')).toHaveCount(0)
-  await expect(page.getByText('Familia de Carlos, María y Cris')).toBeVisible()
+  await expect(page.getByText(original)).toBeVisible()
 })
 
 // El segundo eje de la agenda. Se prueba en el navegador y no en unitarios

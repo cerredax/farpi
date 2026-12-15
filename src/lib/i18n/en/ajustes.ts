@@ -191,6 +191,7 @@ export const ajustes: typeof es = {
     probando: 'Waiting for the alert…',
     pruebaDetalle: 'Send a test only to this device to check whether alerts arrive.',
     pruebaRecibida: 'Farpi received the test and asked to display it. If you cannot see it, check your phone’s notification permissions and Do Not Disturb mode.',
+    pruebaNoMostrada: 'The test arrived, but the device could not display it. Check Farpi’s notification permissions in your phone settings.',
     pruebaSinConfirmar: 'We could not confirm receipt. Check your connection and your phone’s notification permissions. You can also turn alerts off and on again here.',
     noSeProbo: 'The test could not be sent. Try again.',
     activarAntesDeProbar: 'Turn on alerts on this device before testing them.',

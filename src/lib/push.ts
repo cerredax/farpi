@@ -158,8 +158,6 @@ const ESPERA_SW_MS = 10_000
  * devuelve el mismo y no reinstala nada— y la espera lleva reloj.
  */
 async function registroListo(): Promise<ServiceWorkerRegistration> {
-  await navigator.serviceWorker.register('/sw.js')
-
   let reloj: ReturnType<typeof setTimeout>
   const seAcabaElTiempo = new Promise<never>((_, reject) => {
     reloj = setTimeout(
@@ -169,7 +167,8 @@ async function registroListo(): Promise<ServiceWorkerRegistration> {
   })
 
   try {
-    return await Promise.race([navigator.serviceWorker.ready, seAcabaElTiempo])
+    const listo = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)
+    return await Promise.race([listo, seAcabaElTiempo])
   } finally {
     clearTimeout(reloj!)
   }
@@ -242,8 +241,10 @@ export function descartarOfertaDeAvisos(): void {
   }
 }
 
-/** Una sola reparación por pestaña: no hace falta repetirla en cada pantalla. */
-const CLAVE_SINCRONIZADO = 'farpi_avisos_sincronizados'
+// Una vez por carga de la app. sessionStorage sobrevive a una recarga y podía
+// impedir que volviéramos a guardar una suscripción perdida después del último éxito.
+let sincronizada = false
+let sincronizando = false
 
 /**
  * Deja este dispositivo suscrito **sin preguntar nada**, si ya dio permiso.
@@ -264,10 +265,11 @@ const CLAVE_SINCRONIZADO = 'farpi_avisos_sincronizados'
  * `console.error` aquí tumbaría `e2e/runtime.spec.ts`.
  */
 export async function sincronizarPush(): Promise<void> {
+  if (sincronizada || sincronizando) return
+  sincronizando = true
   try {
     if (!pushSupported() || !pushConfigured()) return
     if (Notification.permission !== 'granted' || apagadosAMano()) return
-    if (sessionStorage.getItem(CLAVE_SINCRONIZADO) === '1') return
 
     const registration = await navigator.serviceWorker.getRegistration()
     if (!registration?.active) return
@@ -280,9 +282,11 @@ export async function sincronizarPush(): Promise<void> {
 
     const json = subscription.toJSON()
     await pedirApi('/api/push', { endpoint: json.endpoint, keys: json.keys })
-    sessionStorage.setItem(CLAVE_SINCRONIZADO, '1')
+    sincronizada = true
   } catch {
     // Se reintenta la próxima vez que se abra la app.
+  } finally {
+    sincronizando = false
   }
 }
 
@@ -299,8 +303,8 @@ export async function sincronizarPush(): Promise<void> {
  * el día que ese navegador deje de existir.
  */
 export async function darDeBajaEsteDispositivo(): Promise<void> {
+  sincronizada = false
   try {
-    sessionStorage.removeItem(CLAVE_SINCRONIZADO)
     if (!pushSupported() || !pushConfigured()) return
     const registration = await navigator.serviceWorker.getRegistration()
     const subscription = await registration?.pushManager.getSubscription()
@@ -383,8 +387,10 @@ export async function guardarPreferenciasDeAvisos(cambios: Partial<PreferenciasD
   await pedirApi('/api/push', { endpoint: subscription.endpoint, preferencias: cambios }, 'PATCH')
 }
 
-/** Espera la confirmación del worker de este navegador, no solo el 201 del proveedor. */
-export async function probarAvisos(): Promise<'recibida' | 'sin-confirmacion'> {
+export type ResultadoPruebaAvisos = 'recibida' | 'no-mostrada' | 'sin-confirmacion'
+
+/** Espera el resultado del worker de este navegador tras la aceptación del proveedor. */
+export async function probarAvisos(): Promise<ResultadoPruebaAvisos> {
   const registration = await registroListo()
   const subscription = await registration.pushManager.getSubscription()
   if (!subscription || currentPermission() !== 'granted') throw new Error(textosDelNavegador().ajustes.recordatorios.activarAntesDeProbar)
@@ -393,14 +399,16 @@ export async function probarAvisos(): Promise<'recibida' | 'sin-confirmacion'> {
   const json = subscription.toJSON()
   await pedirApi('/api/push', { endpoint: json.endpoint, keys: json.keys })
   const prueba = crypto.randomUUID()
-  let confirmar: (valor: 'recibida') => void
+  let confirmar: (valor: ResultadoPruebaAvisos) => void
   let reloj: ReturnType<typeof setTimeout>
-  const recibida = new Promise<'recibida' | 'sin-confirmacion'>(resolve => {
+  const recibida = new Promise<ResultadoPruebaAvisos>(resolve => {
     confirmar = resolve
     reloj = setTimeout(() => resolve('sin-confirmacion'), 20_000)
   })
   const escuchar = (event: MessageEvent) => {
-    if (event.data?.tipo === 'farpi:prueba-avisos' && event.data.prueba === prueba) confirmar('recibida')
+    if (event.data?.prueba !== prueba) return
+    if (event.data.tipo === 'farpi:prueba-avisos') confirmar('recibida')
+    if (event.data.tipo === 'farpi:prueba-avisos-no-mostrada') confirmar('no-mostrada')
   }
   navigator.serviceWorker.addEventListener('message', escuchar)
   try {

@@ -14,6 +14,8 @@ export const inicio: typeof es = {
   verCalendario: 'See calendar',
   todoElDia: 'All day',
   siguientePlan: 'Next on the calendar:',
+  verPlanesTerminados: (n: number) => n === 1 ? 'See the past plan' : `See all ${n} past plans`,
+  plegarPlanesTerminados: 'Collapse past plans',
 
   cumpleHoy: {
     deNombre: (nombre: string) => `It's ${nombre}'s birthday today`,

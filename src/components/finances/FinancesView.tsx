@@ -21,7 +21,6 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { SectionLink } from '@/components/ui/SectionLink'
 import { BetaBadge } from '@/components/ui/BetaBadge'
 import { ViewHeader } from '@/components/ui/ViewHeader'
-import { mesVecino } from '@/lib/budgets'
 import { getLocalDateString, parseLocalDate } from '@/lib/date-utils'
 import { formatCents } from '@/lib/finanzas'
 import type { Diccionario } from '@/lib/i18n'
@@ -84,7 +83,7 @@ type EstadoFinanzas = ReturnType<typeof useFinanzasState>
  */
 const RESUMEN_DE_PESTAÑA: Record<PestañaFinanzas, (s: EstadoFinanzas, t: Diccionario['finanzas']['vista']) => string> = {
   mes: (s, t) => t.resumenMes(s.delMes.length),
-  resumen: (s, t) => t.resumenEstadisticas(s.serie.length),
+  resumen: (s, t) => t.resumenEstadisticas(s.serie?.length ?? 0),
   plantilla: (s, t) => t.resumenFijos(s.ingresosFijos.length + s.gastosFijos.length, s.partidasPlantilla.length),
   presupuestos: (s, t) => t.resumenPresupuestos(s.grupos.length),
 }
@@ -123,6 +122,7 @@ export function FinancesView() {
    * cada salto sería pelearse con la pantalla.
    */
   const [partidasAbiertas, setPartidasAbiertas] = useState(false)
+  const [numerosAbiertos, setNumerosAbiertos] = useState(false)
 
   const nombreDelMes = capitalize(format(parseISO(`${s.mes}-01`), t.fechas.mesAnio, { locale }))
 
@@ -573,22 +573,18 @@ export function FinancesView() {
         </div>
 
         <div id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" hidden={s.pestaña !== 'resumen'}>
-          <ResumenPanel
-            serie={s.serie}
-            reparto={s.reparto}
-            mes={s.mes}
-            nombreDelMes={nombreDelMes}
-            acumulado={s.acumulado}
-            ritmo={s.ritmo}
-            diaDeHoy={s.diaDeHoy}
-            esMesActual={s.esMesActual}
-            sePasan={s.sePasan}
-            entrada={s.entrada}
-            delAño={s.delAño}
-            repartoDelAño={s.repartoDelAño}
-            repetidos={s.repetidos}
-            mesAnterior={format(parseISO(`${mesVecino(s.mes, -1)}-01`), t.fechas.mes, { locale })}
-          />
+          {s.serie && (
+            <ResumenPanel
+              serie={s.serie}
+              hoy={s.hoy}
+              mes={s.mes}
+              mesActual={s.mesActual}
+              nombreDelMes={nombreDelMes}
+              plantilla={s.plantilla}
+              numerosAbiertos={numerosAbiertos}
+              onNumerosAbiertos={setNumerosAbiertos}
+            />
+          )}
         </div>
 
         {/* Los totales salen de la **plantilla de hoy**, no del mes que se esté

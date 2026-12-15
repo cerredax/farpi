@@ -5,10 +5,8 @@ import { useT } from '@/lib/i18n/contexto'
 import { useStore } from '@/lib/store-context'
 import {
   agrupaApuntesPorDia, agrupaApuntesPorMes, apuntesDelMes, buscaApuntes,
-  conceptosRepetidos, conVariacion, cuentasDelAño, repartoAcumulado,
-  cuentaDelMes, fijosDe, gastoAcumulado, mesDe, mesVecino, mesesNavegables,
-  partidasOrdenadas, partidasQueSePasan, plantillaDelMes, repartoDeLoQueEntra,
-  repartoDelMes, repartoPorPartida, resumenPartidas, ritmoHabitual, serieDeMeses,
+  cuentaDelMes, fijosDe, mesDe, mesesNavegables, partidasOrdenadas,
+  plantillaDelMes, repartoDelMes, resumenPartidas, serieDeMeses,
   soloGastos, soloIngresos, sumaDe, sumaDeFijos,
   type FijoDelMes,
 } from '@/lib/budgets'
@@ -121,65 +119,14 @@ export function useFinanzasState() {
     () => repartoDelMes(expenses, mes, members, kids, textosReparto),
     [expenses, mes, members, kids, textosReparto],
   )
-  // Seis meses **hasta hoy**, no hasta el mes que se esté mirando. La tendencia
-  // es de la casa, no del mes: mirando junio, cortarla en junio escondía julio,
-  // agosto y septiembre y dejaba una sola barra, que no es una tendencia.
+  // La cabecera de «Estadísticas» cuenta los meses de la misma serie que el gráfico.
+  // La serie termina en el mes de hoy aunque se esté mirando un mes anterior.
   const serie = useMemo(
-    () => serieDeMeses(mesActual, 6, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses),
-    [mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses],
+    () => pestaña === 'resumen'
+      ? serieDeMeses(mesActual, 6, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses)
+      : null,
+    [pestaña, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses],
   )
-  // El reparto del mes, con **cuánto ha cambiado cada trozo** frente al anterior.
-  // El mes de al lado se resuelve con su propia plantilla —la que valía entonces—
-  // porque compararse con los límites de hoy sería comparar dos cosas distintas.
-  const reparto = useMemo(() => {
-    const anterior = mesVecino(mes, -1)
-    return conVariacion(
-      repartoPorPartida(plantilla, expenses, mes, undefined, textosReparto),
-      repartoPorPartida(
-        plantillaDelMes(anterior, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans),
-        expenses,
-        anterior,
-        undefined,
-        textosReparto,
-      ),
-    )
-  }, [plantilla, expenses, mes, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, textosReparto])
-
-  // Los tres datos de «Estadísticas» que no salen de la serie ni del reparto.
-  const acumulado = useMemo(() => gastoAcumulado(expenses, mes), [expenses, mes])
-  const ritmo = useMemo(
-    () => ritmoHabitual(monthPlans, expenses, mesActual),
-    [monthPlans, expenses, mesActual],
-  )
-  const sePasan = useMemo(
-    () => partidasQueSePasan(mesActual, 6, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses),
-    [mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses],
-  )
-  const entrada = useMemo(
-    () => repartoDeLoQueEntra(plantilla, expenses, mes),
-    [plantilla, expenses, mes],
-  )
-  // ─── Las tres cuentas del año, que son de lo que va «Estadísticas» ──────
-  //
-  // El año natural y no una ventana móvil: es el periodo que la gente ya tiene
-  // en la cabeza. Se saca del **mes de hoy** y no del que se esté mirando, igual
-  // que la serie: mirando junio, el año sigue siendo el año.
-  const añoActual = mesActual.slice(0, 4)
-  const delAño = useMemo(
-    () => cuentasDelAño(añoActual, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses),
-    [añoActual, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses],
-  )
-  // En qué se va, sumando el año entero. Se le pasan **los meses que la propia
-  // cuenta del año encontró**, que ya vienen filtrados: los que no tienen plan y
-  // los que no han llegado no están ahí.
-  const repartoDelAño = useMemo(
-    () => repartoAcumulado(
-      delAño.meses.map(m => m.mes),
-      mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses, undefined, textosReparto,
-    ),
-    [delAño, mesActual, fixedEntries, fixedOverrides, budgets, monthPlans, expenses, textosReparto],
-  )
-  const repetidos = useMemo(() => conceptosRepetidos(expenses, añoActual), [expenses, añoActual])
 
   const grupos = useMemo(() => agruparPresupuestos(quotes), [quotes])
   const titulos = useMemo(() => titulosDePresupuestos(quotes), [quotes])
@@ -334,10 +281,7 @@ export function useFinanzasState() {
     /** Cuántos hay en total, para el «Buscar en 128 apuntes…» del campo. */
     totalApuntes: expenses.length,
     busqueda, setBusqueda, buscando, encontrados, porMeses, encontrado,
-    repartoPorPersona, serie, reparto, acumulado, ritmo, sePasan, entrada,
-    delAño, repartoDelAño, repetidos,
-    /** Qué día es hoy, para saber hasta dónde llega la línea del ritmo. */
-    diaDeHoy: Number(hoy.slice(8, 10)),
+    repartoPorPersona, serie,
     ingresosFijos, gastosFijos, partidasPlantilla, totalPartidas,
     totalIngresosFijos: sumaDeFijos(fixedEntries, 'ingreso'),
     totalGastosFijos: sumaDeFijos(fixedEntries, 'gasto'),

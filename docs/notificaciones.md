@@ -2,8 +2,12 @@
 
 Estado y pasos para activar los recordatorios por notificación push.
 
-## Validación actual (15-10-2026)
+## Validación actual (14-12-2026)
 
+- El 14-12-2026, una comprobación de solo lectura registró 12 ejecuciones del cron de eventos
+  en una hora. En las seis horas consultadas, 69 respuestas indicaron que no había avisos
+  pendientes y 3 llamadas agotaron el tiempo de espera. No había avisos de eventos previstos
+  para esas seis horas.
 - Las preferencias por dispositivo están aplicadas en Supabase. La validación de permisos
   pasa 211/211 comprobaciones; detalle en `docs/supabase-validation.md`.
 - La versión publicada consulta destinatarios y suscripciones antes de reclamar cada aviso.
@@ -18,15 +22,15 @@ Estado y pasos para activar los recordatorios por notificación push.
 - Ajustes → Cuenta → Recordatorios incorpora **Probar en este dispositivo**. Reenvía las
   claves actuales y solicita una prueba exclusivamente para la suscripción de ese navegador,
   consultada con la sesión y la RLS del usuario; nunca ejecuta el cron ni avisa a la familia.
-  El worker confirma a la página después de resolver `showNotification`. Sin confirmación
-  en 20 segundos se muestra que no se ha podido verificar la recepción. Una confirmación
-  tampoco demuestra que Android haya enseñado el aviso: si falta, revisar sus permisos y
-  No molestar. Las suscripciones de otros dispositivos no reciben esta prueba.
+  El worker comunica si el dispositivo aceptó o rechazó `showNotification`. Tras 20 segundos
+  sin respuesta se indica que no se ha podido verificar la recepción. Si el dispositivo
+  aceptó mostrarlo y no aparece, revisar los permisos de Android y No molestar. Las
+  suscripciones de otros dispositivos no reciben esta prueba.
 
 Comprobación local: `e2e/unit/prueba-avisos.spec.ts` cubre aislamiento entre cuentas,
-rechazos del proveedor y la confirmación del worker. Contra `npm run start`, Chrome recibió
-un push sintético por CDP, el worker confirmó la solicitud de mostrarlo, el precache estaba
-completo y el fallback sin conexión funcionó. Esto no sustituye la prueba en el móvil real.
+rechazos del proveedor, reparación tras recargar y respuesta del worker. Contra `npm run start`,
+Chromium aceptó mostrar un push sintético por CDP y conservó el precache completo. La entrega
+por FCM y la visibilidad en el Android del propietario siguen pendientes de comprobar.
 
 ## Qué está hecho (en el repo)
 
@@ -286,7 +290,8 @@ el 28-09-2026 se repara sola por tres sitios:
 
 - **Al abrir la app** (`sincronizarPush`, desde `AppShell`): si el permiso está
   concedido y nadie apagó los avisos a mano en ese navegador, se vuelve a guardar su
-  suscripción (una vez por pestaña, `upsert` por `endpoint`). Así se recupera la que el
+  suscripción (una vez por carga de la app, `upsert` por `endpoint`). Una recarga
+  vuelve a intentar el alta aunque siga en la misma pestaña. Así se recupera la que el
   cron borró por un 410 y la que se quitó al cerrar sesión. No registra el service
   worker: sin uno activo —`npm run dev`— no hace nada.
 - **Cuando el navegador la renueva** (`pushsubscriptionchange` en `public/sw.js`): la

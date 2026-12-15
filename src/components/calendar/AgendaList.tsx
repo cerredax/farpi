@@ -2,23 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import {
-  addDays,
-  compareAsc,
-  eachDayOfInterval,
-  format,
-  isSameMonth,
-  isToday,
-  parseISO,
-  startOfDay,
-} from 'date-fns'
+import { format, isSameMonth, isToday, parseISO } from 'date-fns'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchField } from '@/components/ui/SearchField'
 import type { Event, Child, FamilyMember, Task } from '@/types'
-import { agruparPorPersona, tramoDeAgenda } from '@/lib/agenda'
+import { agruparPorPersona, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
 import { buildAssignees, eventColor, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
 import { getLocalDateString } from '@/lib/date-utils'
-import { eventCoversDay, eventoYaPasado, isHoliday, isPlan } from '@/lib/events'
+import { eventoYaPasado, isHoliday } from '@/lib/events'
 import { capitalize } from '@/lib/text'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -37,9 +28,6 @@ import { DayTasks } from './DayTasks'
  * También es lo que se enseña al buscar: una búsqueda atraviesa todo el
  * calendario, pasado incluido, y no cabe en un solo día.
  */
-
-/** Cuántos días por delante mira la lista de próximos días. */
-const DIAS_POR_DELANTE = 45
 
 interface AgendaListProps {
   /**
@@ -78,14 +66,6 @@ interface AgendaListProps {
 /** El ancla de cada día en el DOM, para poder deslizarse hasta él desde el mes. */
 function idDeDia(day: Date): string {
   return `dia-${getLocalDateString(day)}`
-}
-
-function sortEvents(events: Event[]): Event[] {
-  return [...events].sort((a, b) => {
-    if (a.all_day && !b.all_day) return -1
-    if (!a.all_day && b.all_day) return 1
-    return compareAsc(parseISO(a.start_at), parseISO(b.start_at))
-  })
 }
 
 /**
@@ -275,55 +255,16 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
   const t = useT().calendario
   const tc = useT().comun
   const locale = localeDeFechas(useIdioma())
-  const rangeStart = startOfDay(desde)
-  const rangeEnd = addDays(rangeStart, DIAS_POR_DELANTE)
-
-  /**
-   * Fuera de la lista: las **ausencias** y los **festivos**.
-   *
-   * Las ausencias, porque ocupan días seguidos y se repetirían en todos ellos: un
-   * descanso de tres días salía tres veces con el mismo texto. Su sitio es la
-   * etiqueta del día y el bloque de "Vacaciones y descansos", que lo dice una vez.
-   *
-   * Los festivos, porque **no son un plan** (26-08-2026). La lista contesta "¿qué
-   * hay que hacer?" y un festivo no es algo que hacer: es cómo es el día. Salía
-   * como una fila más, con su hora en "Todo el día", entre la revisión del coche
-   * y la cena de los abuelos. En la rejilla la trama ya lo dice, y sin gastar una
-   * fila de la agenda.
-   */
-  const conFecha = events.filter(isPlan)
-
-  const hoyStr = getLocalDateString(new Date())
-
-  const dayGroups = eachDayOfInterval({ start: rangeStart, end: rangeEnd }).map(day => {
-    const diaStr = getLocalDateString(day)
-    return {
-      day,
-      events: sortEvents(conFecha.filter(event => eventCoversDay(event, day))),
-      // Una tarea vence un día concreto: la recurrente ya trae en `due_date` su
-      // próxima fecha, así que aparece una sola vez y donde toca. Lo que venció
-      // antes de hoy se arrastra a hoy: su día ya no se pinta —el tramo empieza
-      // hoy— y desaparecer no es lo que le pasa a una tarea sin hacer.
-      tasks: tasks.filter(task => task.due_date && (
-        task.due_date < hoyStr ? diaStr === hoyStr : task.due_date === diaStr
-      )),
-    }
-  })
-
-  // **Una sola lista** (25-08-2026). El día en el que arranca entra como un día
-  // más y es su rótulo —"Hoy", o su fecha— quien lo nombra. Antes tenía tarjeta
-  // propia encima de "lo que viene", y eran dos capas de contenido diciendo lo
-  // mismo de dos formas. Un día sin nada no se pinta, tampoco el primero: en una
-  // lista continua un hueco vacío es ruido, y para añadir están el botón de la
-  // cabecera y el `+` de cada fila.
-  const conAlgo = dayGroups.filter(group => group.events.length > 0 || group.tasks.length > 0)
+  const hoy = new Date()
+  const hoyStr = getLocalDateString(hoy)
+  const dias = diasConAgenda(desde, hoy, events, tasks)
 
   // Los días ya vienen en orden, y los tramos también van de cerca a lejos, así
   // que agrupar es acumular seguido: en cuanto cambia el rótulo, empieza tramo
   // nuevo. No hace falta un mapa ni reordenar nada.
-  const tramos: { titulo: string; dias: typeof conAlgo }[] = []
-  for (const grupo of conAlgo) {
-    const titulo = tramoDeAgenda(grupo.day, rangeStart, new Date(), t, locale)
+  const tramos: { titulo: string; dias: typeof dias }[] = []
+  for (const grupo of dias) {
+    const titulo = tramoDeAgenda(grupo.day, desde, hoy, t, locale)
     const ultimo = tramos[tramos.length - 1]
     if (ultimo && ultimo.titulo === titulo) ultimo.dias.push(grupo)
     else tramos.push({ titulo, dias: [grupo] })
@@ -334,7 +275,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
    * adultos, hijos. Quien no tiene nada en el tramo no sale.
    */
   const personas = buildAssignees(members, kids, tc.familia)
-  const gruposPersona = agruparPorPersona(conAlgo, personas)
+  const gruposPersona = agruparPorPersona(dias, personas)
 
   /**
    * Qué fila se queda el ancla de cada día. Agrupando por persona un mismo día
@@ -356,7 +297,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
    */
   const mereceEje = personas.length > 2
 
-  const todoVacio = conAlgo.length === 0
+  const todoVacio = dias.length === 0
 
   /**
    * Deslizar hasta el día elegido cuando cambia.
@@ -478,7 +419,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
       ) : todoVacio ? (
         /* Un solo vacío: cuarenta y cinco días por delante sin nada. */
         <button
-          onClick={() => onAdd(rangeStart)}
+          onClick={() => onAdd(desde)}
           className={`w-full text-left transition-colors hover:border-primary-strong ${TARJETA}`}
         >
           {/* La invitación no va de descripción sino de acción: la tarjeta

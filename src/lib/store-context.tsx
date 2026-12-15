@@ -216,6 +216,7 @@ const StoreCtx = createContext<StoreValue>(null!)
 interface StoreProviderProps {
   children: React.ReactNode
   familyId: string
+  familiasIniciales?: Family[]
   switchFamily: (id: string) => void
 }
 
@@ -323,7 +324,7 @@ async function cerrarMesPasadoSiFalta(
  */
 const mensajes = () => textosDelNavegador().comun.store
 
-export function StoreProvider({ children, familyId, switchFamily }: StoreProviderProps) {
+export function StoreProvider({ children, familyId, familiasIniciales, switchFamily }: StoreProviderProps) {
   const repos: Repos = IS_DEMO_MODE ? mockRepos : supabaseRepos
   const t = useT()
 
@@ -369,9 +370,13 @@ export function StoreProvider({ children, familyId, switchFamily }: StoreProvide
    * necesita leer dos de ellas —la familia y los planes— y los `setState` de
    * React no se pueden leer justo después de llamarlos.
    */
-  const cargadores: Record<Porcion, () => Promise<unknown>> = useMemo(() => {
+  const cargadores = useMemo(() => {
     function cargar<T>(porcion: Porcion, obtener: () => Promise<T>, aplicar: (valor: T) => void) {
-      return () => coordinador.leer(porcion, obtener, aplicar)
+      return (precargado?: T) => coordinador.leer(
+        porcion,
+        precargado === undefined ? obtener : () => Promise.resolve(precargado),
+        aplicar,
+      )
     }
     return {
       family: cargar('family', async () => {
@@ -397,7 +402,7 @@ export function StoreProvider({ children, familyId, switchFamily }: StoreProvide
       monthPlans: cargar('monthPlans', () => repos.monthPlans.getMonthPlans(familyId), setMonthPlans),
       documents: cargar('documents', () => repos.documents.getDocuments(familyId), setDocuments),
       currentUserId: cargar('currentUserId', () => repos.members.getCurrentUserId(), setCurrentUserId),
-    }
+    } satisfies Record<Porcion, () => Promise<unknown>>
   }, [repos, familyId, coordinador])
 
   /**
@@ -420,15 +425,22 @@ export function StoreProvider({ children, familyId, switchFamily }: StoreProvide
     if (IS_DEMO_MODE) store.persistAll()
   }, [cargadores, sinActualizar])
 
-  const reload = useCallback(async () => {
+  const cargarTodo = useCallback(async (familiasLeidas?: Family[]) => {
     setIsLoading(true)
     setError(null)
+    const familiaLeida = familiasLeidas?.find(familia => familia.id === familyId)
+
     try {
-      const traido = Object.fromEntries(
-        await Promise.all(
-          (Object.keys(cargadores) as Porcion[]).map(async p => [p, await cargadores[p]()]),
+      const [familia, planesLeidos] = await Promise.all([
+        cargadores.family(familiaLeida),
+        cargadores.monthPlans(),
+        cargadores.families(familiaLeida ? familiasLeidas : undefined),
+        Promise.all(
+          (Object.keys(cargadores) as Porcion[])
+            .filter(p => p !== 'family' && p !== 'families' && p !== 'monthPlans')
+            .map(p => cargadores[p]()),
         ),
-      ) as { family: Family; monthPlans: MonthPlan[] }
+      ])
 
       // El cierre del mes pasado, que es lo que le da historia a Finanzas.
       //
@@ -444,11 +456,11 @@ export function StoreProvider({ children, familyId, switchFamily }: StoreProvide
       // no poder cerrar agosto no puede dejar la pantalla en blanco. Y **sin
       // registrar nada en consola**, que `e2e/runtime.spec.ts` tumba la suite ante
       // cualquier `console.error`.
-      const planes = await cerrarMesPasadoSiFalta(repos, familyId, traido.family, traido.monthPlans)
+      const planes = await cerrarMesPasadoSiFalta(repos, familyId, familia, planesLeidos)
       // Solo si el cierre ha cambiado algo: `cerrarMesPasadoSiFalta` devuelve los
       // mismos planes que le entran cuando no había nada que cerrar, que es lo que
       // pasa 30 días de cada 31.
-      if (planes !== traido.monthPlans) setMonthPlans(planes)
+      if (planes !== planesLeidos) setMonthPlans(planes)
 
       // El mock vive en memoria, así que sin esto recargar la página tira lo
       // que acabas de escribir. Es el simétrico del `loadFromStorage()` de más
@@ -461,12 +473,15 @@ export function StoreProvider({ children, familyId, switchFamily }: StoreProvide
     }
   }, [familyId, repos, cargadores])
 
+  const reload = useCallback(() => cargarTodo(), [cargarTodo])
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void reload()
+      // AppShell ya leyó estas familias para elegir la activa.
+      void cargarTodo(familiasIniciales)
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [reload])
+  }, [cargarTodo, familiasIniciales])
 
   /**
    * **Ver lo que cambian los demás.** Los datos se traían una vez al abrir la app y

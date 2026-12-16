@@ -13,25 +13,16 @@ const DIAS_POR_DELANTE = 45
 /**
  * Cómo se agrupa lo que viene después del día que se está mirando.
  *
- * Cerca se piensa en días, un poco más lejos en semanas y lejos en meses, que
- * es como se habla en casa: "mañana", "esta semana", "la que viene", "en
- * septiembre". Sin tramos, la lista de la agenda era plana de aquí a 45 días y
- * el jueves que viene se leía igual que un cumpleaños de octubre.
+ * Cerca se piensa en días, luego en semanas y lejos en meses ("mañana", "esta
+ * semana", "la que viene", "en septiembre").
  *
  * Los tramos van respecto al **día elegido** y no respecto a hoy, porque el
- * panel entero arranca ahí: mirando el 17 de septiembre, "esta semana" es la
- * suya.
+ * panel arranca ahí. La excepción es **"Mañana"**, que mira el calendario de
+ * verdad y solo sale cuando la agenda arranca hoy: así siempre cae justo detrás
+ * del día elegido y no desordena los rótulos.
  *
- * La excepción es **"Mañana"**, que sí mira el calendario de verdad y por eso
- * solo sale cuando la agenda arranca hoy. Es la pregunta que más se hace después
- * de "¿qué hay hoy?", y metida dentro de "Esta semana" se leía igual que el
- * sábado. Atado a hoy, además, nunca desordena los rótulos: "Mañana" siempre cae
- * justo detrás del día elegido y delante del resto de la semana.
- *
- * `hoy` es un parámetro y no un `new Date()` de dentro para que se pueda probar
- * sin depender del día en que se corran los tests.
- *
- * `t` y `locale` son el idioma de la pantalla; sin ellos, castellano.
+ * `hoy` es un parámetro para poder probarla; `t` y `locale` son el idioma de la
+ * pantalla (por defecto, castellano).
  */
 export function tramoDeAgenda(
   day: Date,
@@ -40,10 +31,8 @@ export function tramoDeAgenda(
   t: Diccionario['calendario'] = es,
   locale: Locale = localeDeFechas('es'),
 ): string {
-  // El primer día de la lista es su propio tramo. Desde que la agenda es una
-  // lista continua (25-08-2026) el día elegido no tiene tarjeta aparte, así que
-  // es su rótulo quien lo separa de lo que viene detrás: "Hoy" cuando lo es, y
-  // su fecha cuando se está mirando otro día.
+  // El primer día de la lista es su propio tramo: "Hoy" cuando lo es, y su fecha
+  // cuando se mira otro día.
   if (isSameDay(day, desde)) {
     return isSameDay(desde, hoy)
       ? t.tramos.hoy
@@ -52,9 +41,8 @@ export function tramoDeAgenda(
   if (isSameDay(desde, hoy) && isSameDay(day, addDays(hoy, 1))) return t.tramos.manana
   if (day <= endOfWeek(desde, { weekStartsOn: 1 })) return t.tramos.estaSemana
   if (day <= endOfWeek(addWeeks(desde, 1), { weekStartsOn: 1 })) return t.tramos.laSemanaQueViene
-  // El año solo cuando no es el del día elegido. En 45 días eso solo pasa al
-  // cruzar de diciembre a enero, y ahí "Enero" a secas se leería como el enero
-  // que ya pasó.
+  // El año solo cuando no es el del día elegido (al cruzar a enero, "Enero" a
+  // secas se leería como el que ya pasó).
   const mismoAno = day.getFullYear() === desde.getFullYear()
   return capitalize(format(day, mismoAno ? t.tramos.mes : t.tramos.mesYAno, { locale }))
 }
@@ -62,9 +50,8 @@ export function tramoDeAgenda(
 /**
  * Un día de la agenda: lo que hay ese día, ya filtrado y ordenado.
  *
- * Es la unidad que pinta la lista en los dos ejes, y por eso está aquí y no
- * dentro del componente: agrupar por persona no rehace las filas, solo cambia
- * quién es el rótulo de arriba.
+ * Es la unidad que pinta la lista en los dos ejes: agrupar por persona no rehace
+ * las filas, solo cambia el rótulo de arriba.
  */
 export interface DiaDeAgenda<E, T> {
   day: Date
@@ -114,29 +101,16 @@ export interface GrupoDePersona<P, E, T> {
 }
 
 /**
- * Reparte los días de la agenda entre las personas de la casa.
+ * Reparte los días de la agenda entre las personas de la casa (el segundo eje de
+ * la agenda): arriba la persona y debajo sus días tal cual se pintan.
  *
- * El **segundo eje de la agenda** (27-08-2026). La lista contesta "¿qué hay el
- * jueves?" y le faltaba la otra mitad de la pregunta de una casa con varios:
- * "¿y qué lleva cada uno?". Para eso no hace falta otra pantalla ni partir nada
- * en columnas —eso se descartó, no cabe en un móvil—: basta con cambiar de sitio
- * el rótulo. Arriba la persona, y debajo sus días tal cual se pintan ahora.
- *
- * Reglas:
- *
- * - **El orden de las personas es el de siempre** (`buildAssignees`): familia,
- *   adultos, hijos. La agenda no inventa un orden propio.
- * - **Quien no tiene nada no sale.** Es la misma regla que ya cumple un día
- *   vacío en la lista: en una lista continua, un hueco es ruido. Y evita que una
- *   familia de cinco enseñe tres rótulos con nada debajo.
+ * - **El orden de las personas es el de siempre** (`buildAssignees`).
+ * - **Quien no tiene nada no sale**, como un día vacío en la lista.
  * - Un evento de varios días **sigue saliendo en cada día que ocupa**, igual que
- *   en el eje de días. Es repetición, sí, pero la misma que la lista ya tiene:
- *   cambiar eso aquí y no allí sería que la misma fila se cuente de dos maneras
- *   según el rótulo que tenga encima.
+ *   en el eje de días.
  *
- * Es genérica en el tipo de persona, evento y tarea para poder probarla sin
- * construir un `Event` entero: lo único que mira es a quién pertenece cada cosa,
- * que es lo que dice `assigneeKeyOf`.
+ * Es genérica para poder probarla sin construir un `Event` entero: solo mira a
+ * quién pertenece cada cosa (`assigneeKeyOf`).
  */
 export function agruparPorPersona<
   P extends { key: string },
@@ -159,22 +133,11 @@ export function agruparPorPersona<
 
 /**
  * Lo mismo para el bloque "Vacaciones y descansos": **una fila por persona y no
- * una por ausencia** (12-09-2026).
+ * una por ausencia**, para que el nombre no se repita. Cada ausencia sigue
+ * siendo suya y pulsable: se mueve el rótulo, no se fusionan eventos.
  *
- * El bloque listaba cada ausencia con su nombre delante, por orden de fecha, y
- * en un mes con turnos eso son siete filas donde "Carlos" sale tres veces y
- * "Abuela" dos. El nombre es lo que más ancho ocupa de la fila y es justo lo que
- * se repetía. Dicho una vez por persona, las mismas siete ausencias caben en
- * tres filas y la pregunta del bloque —"¿con quién puedo contar?"— se contesta
- * de un vistazo en vez de leyendo una lista cronológica.
- *
- * Cada ausencia **sigue siendo suya y sigue siendo pulsable**: agrupar cambia el
- * rótulo de sitio, no fusiona eventos. Es la misma idea que el segundo eje de la
- * agenda, y por eso vive aquí al lado y reutiliza `assigneeKeyOf`.
- *
- * El orden de las personas es el de siempre (`buildAssignees`): familia,
- * adultos, hijos. Dentro de cada una, el que traiga la lista — que es por fecha,
- * como lo deja `selectVisibleAbsences`.
+ * Orden de personas como siempre (`buildAssignees`); dentro de cada una, el que
+ * traiga la lista (por fecha, como la deja `selectVisibleAbsences`).
  */
 export function agruparAusenciasPorPersona<
   P extends { key: string },

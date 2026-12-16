@@ -5,50 +5,25 @@ import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
 
 /**
- * La cabecera del calendario: dónde estás, cómo moverte, qué enseñar y cómo
- * añadir. **Una sola fila** desde el 28-08-2026, en móvil y en escritorio.
- *
- * Es una sola cabecera para las dos columnas de escritorio, no una por columna.
- * Antes vivía dentro de la tarjeta del mes, y el `+` estaba repetido en la
- * agenda: dos botones con el mismo nombre a dos alturas distintas.
- *
- * De izquierda a derecha: la flecha de atrás, el título, la de adelante, el
- * selector de vista y el `+`. Lo que cambia entre móvil y escritorio es solo el
- * selector —un desplegable allí, tres pastillas aquí—, y el porqué está en
- * `SelectorDeVista`.
- *
- * Lo que hubo y ya no: **el rótulo como botón para plegar el mes** (25-08-2026),
- * que se fue al entrar la vista Mes en móvil el 26-08-2026 porque eran dos
- * maneras de pedir lo mismo.
+ * La cabecera del calendario: dónde estás, cómo moverte, qué enseñar y cómo añadir.
+ * **Una sola fila**, en móvil y en escritorio, y una sola cabecera para las dos
+ * columnas de escritorio (el `+` no se repite en la agenda). De izquierda a derecha:
+ * flecha atrás, título, flecha adelante, selector de vista y `+`; el selector es un
+ * desplegable en móvil y tres pastillas en escritorio (ver `SelectorDeVista`).
  */
 
 /**
- * Qué enseña el calendario.
- *
- * En escritorio son tres, el trio de Google. En móvil son cuatro: se le añade
- * **Agenda**, la lista continua, que ahí es la vista de partida y la que contesta
- * "¿qué hay?" sin pedir nada.
+ * Qué enseña el calendario. En escritorio son tres (Día, Semana, Mes); en móvil se
+ * añade **Agenda**, la lista continua.
  */
 export type VistaCalendario = 'agenda' | 'dia' | 'semana' | 'mes'
 
 
 /**
- * El selector de vista en móvil: **un botón que dice cuál está puesta** y
- * despliega las cuatro (28-08-2026).
- *
- * Antes era una banda de cuatro pastillas a todo el ancho, debajo del título.
- * Se leía bien, pero se comía ~48 px de una pantalla de 390, todo el rato, para
- * un control que se toca una vez cada mucho.
- *
- * Se descartó ponerlas en la fila del título **con iconos**: los cuatro son "un
- * calendario con algo dentro" y no se distinguen, y además no caben —las cuatro
- * pastillas dejarían al título unos 110 px, la mitad de lo que necesita "31 de
- * ago – 6 de septiembre"—, así que las flechas volverían a bailar a cada paso,
- * que es justo lo que se arregló esa misma semana.
- *
- * Un solo botón sí cabe y no hay nada que adivinar. Es lo que hace Google
- * Calendar en el móvil. En escritorio no cambia nada: allí las tres pastillas
- * caben de sobra en la fila y verlas todas a la vez no cuesta nada.
+ * El selector de vista en móvil: **un botón que dice cuál está puesta** y despliega
+ * las cuatro. Una banda de cuatro pastillas se comía ~48 px de una pantalla de 390 y
+ * en la fila del título no caben (dejarían unos 110 px a "31 de ago – 6 de septiembre"
+ * y las flechas bailarían a cada paso). En escritorio las tres pastillas caben de sobra.
  */
 function SelectorDeVista({ vista, vistas, onVista }: {
   vista: VistaCalendario
@@ -59,9 +34,8 @@ function SelectorDeVista({ vista, vistas, onVista }: {
   const [abierto, setAbierto] = useState(false)
   const caja = useRef<HTMLDivElement>(null)
 
-  // Cerrar al tocar fuera y con Escape. `pointerdown` y no `click`: si se
-  // esperara al clic, tocar otro botón de la cabecera lo activaría con el menú
-  // todavía abierto encima.
+  // Cerrar al tocar fuera y con Escape. `pointerdown` y no `click`: con `click`, tocar
+  // otro botón de la cabecera lo activaría con el menú todavía abierto encima.
   useEffect(() => {
     if (!abierto) return
     const fuera = (e: PointerEvent) => {
@@ -116,13 +90,7 @@ function SelectorDeVista({ vista, vistas, onVista }: {
 }
 
 interface CalendarHeaderProps {
-  /**
-   * Qué estás mirando, escrito: el mes, la semana o el día.
-   *
-   * Lo calcula `CalendarView`, que es quien sabe la vista. Antes se sacaba aquí
-   * del mes y siempre ponía "Agosto 2026", también mirando una semana: las
-   * flechas parecían de mes y no había forma de saber en qué semana estabas.
-   */
+  /** Qué estás mirando, escrito: el mes, la semana o el día. Lo calcula `CalendarView`, que es quien sabe la vista. */
   titulo: string
   vista: VistaCalendario
   onVista: (vista: VistaCalendario) => void
@@ -134,15 +102,9 @@ interface CalendarHeaderProps {
   onNext: () => void
   /** La búsqueda global de Agenda no cambia de resultados al pasar de mes. */
   navegacionPausada: boolean
-  /**
-   * Volver al presente. Solo se pinta cuando hace falta, y de eso decide
-   * `fueraDeHoy`.
-   */
+  /** Volver al presente. Solo se pinta cuando hace falta (`fueraDeHoy`). */
   onHoy: () => void
-  /**
-   * Si lo que se está mirando **no contiene hoy**. Lo sabe `CalendarView`, que es
-   * quien conoce la vista: en Mes es el mes, en Semana la semana y en Día el día.
-   */
+  /** Si lo que se está mirando **no contiene hoy**: lo sabe `CalendarView`, que conoce la vista. */
   fueraDeHoy: boolean
   onAdd: () => void
 }
@@ -165,27 +127,17 @@ export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev,
 
   return (
     <div className="px-4 pt-3 lg:px-0 lg:pt-0">
-      {/* Una sola fila para las dos versiones: el título con sus flechas y, a la
-          derecha, el selector y el `+`. El plegable del mes se fue al entrar la
-          vista Mes en móvil (26-08-2026): eran dos maneras de pedir lo mismo. */}
-      {/* El hueco entre grupos es más corto en móvil (13-09-2026): a 390 px esta
-          fila lleva cinco cosas, y con el botón "Hoy" puesto los tres huecos de
-          8 px salían del único sitio que puede ceder, que es el título. Los 12 px
-          que se ahorran son los que hacen que quepa "Ago 2026" entero. En
-          escritorio sobra el ancho y el hueco se queda como estaba. */}
+      {/* Una sola fila para las dos versiones: el título con sus flechas y, a la derecha,
+          el selector y el `+`. */}
+      {/* El hueco entre grupos es más corto en móvil: a 390 px la fila lleva cinco cosas
+          y, con el botón "Hoy", los tres huecos de 8 px salían del único sitio que puede
+          ceder, el título. Los 12 px que se ahorran hacen que quepa "Ago 2026" entero. */}
       <div className="flex items-center justify-between gap-1 lg:gap-2">
         {/**
-          * **Las flechas no se mueven de sitio** (28-08-2026). El grupo ocupa el
-          * ancho libre y el título se estira dentro, así que la izquierda y la
-          * derecha caen siempre en el mismo píxel. Antes el grupo se encogía a
-          * lo que midiera el texto, y como el texto cambia en cada paso —"Lunes,
-          * 1 de septiembre" y luego "Martes, 2 de septiembre", o el mes y la
-          * semana, que no miden igual— la flecha de siguiente se desplazaba a
-          * cada toque: había que volver a buscarla para dar el paso siguiente.
-          *
-          * En escritorio el grupo se topa a 24 rem para no dejar la flecha en
-          * mitad de una pantalla de 1440 px. Ahí caben todos los títulos que
-          * escribe `CalendarView`, así que el ancho es fijo también.
+          * **Las flechas no se mueven de sitio**: el grupo ocupa el ancho libre y el título
+          * se estira dentro, así que izquierda y derecha caen siempre en el mismo píxel
+          * (si el grupo midiera lo que el texto, la flecha de siguiente se desplazaría a
+          * cada toque). En escritorio se topa a 24 rem; ahí caben todos los títulos.
           */}
         <div className="flex min-w-0 flex-1 items-center gap-0.5 lg:max-w-sm">
           {anterior}
@@ -194,21 +146,10 @@ export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev,
         </div>
 
         {/**
-          * **Volver a hoy** (05-09-2026). No había ninguna: te ibas tres meses
-          * adelante con las flechas o con el dedo y solo se volvía dando tres
-          * pasos atrás, contando. Es lo primero que echa en falta cualquiera que
-          * haya usado un calendario, y aquí se notaba más porque el desliz hace
-          * muy barato alejarse.
-          *
-          * **Solo aparece cuando sirve de algo**: mirando el mes de hoy no hay
-          * nada que deshacer y un botón que no hace nada es ruido en una fila que
-          * ya va justa a 390 px. Que aparezca es además la señal de que te has ido
-          * lejos, que es información que antes no daba nadie.
-          *
-          * Va pegado a las flechas y no junto al `+`: es navegación, del mismo
-          * grupo que ellas. Y entra ocupando su sitio, no encima de nada: el resto
-          * de la fila se corre, y el título ya venía preparado para encogerse
-          * porque es `min-w-0 truncate`.
+          * **Volver a hoy**: solo aparece cuando sirve de algo (un botón que no hace nada
+          * es ruido en una fila que ya va justa a 390 px) y su aparición avisa de que te
+          * has ido lejos. Va pegado a las flechas porque es navegación; entra ocupando su
+          * sitio y el título se encoge (`min-w-0 truncate`).
           */}
         {fueraDeHoy && (
           <button
@@ -220,8 +161,7 @@ export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev,
           </button>
         )}
 
-        {/* En escritorio el selector va en esta misma fila, a la derecha, que es
-            donde estaba y donde cabe: tres pestañas y sitio de sobra. */}
+        {/* En escritorio el selector va en esta misma fila, a la derecha: tres pestañas y sitio de sobra. */}
         <div className="ml-auto hidden gap-1 rounded-2xl bg-surface p-1 lg:flex">
           {vistas.map(valor => (
             <button

@@ -39,40 +39,16 @@ function Fila({ href, label, icon: Icon, separada, onIr }: {
 /**
  * "Más": la última pastilla de la barra de abajo, y todo lo que no cabe en ella.
  *
- * Lleva Finanzas, Notas, Cumpleaños, Documentos, Ajustes y cerrar sesión. Es lo que ocupaba el círculo de la
- * cuenta en la esquina de `TopBar` hasta el 28-08-2026, y viene de una cuenta
- * sencilla: en móvil había **dos** sitios donde tocar para salir de las cinco
- * pantallas de siempre —la barra de abajo y un icono arriba a la derecha—, y el
- * de arriba no decía a dónde llevaba. Ahora se navega por un solo borde de la
- * pantalla, el de abajo, que es el que alcanza el pulgar.
+ * Lleva las secciones que no caben en la barra, Ajustes y cerrar sesión. En
+ * escritorio no se usa: `SideNav` las enseña todas.
  *
- * Documentos baja aquí porque es la sección a la que menos se entra —el DNI y el
- * libro de familia se miran dos veces al año— y su sitio en la barra es el que
- * necesitaba "Más". Notas y Finanzas llegan el 31-08-2026 y se ponen delante, por lo
- * mismo y por orden: la clave del wifi se consulta cuando viene alguien y el gasto
- * del mes se mira una vez por semana. En escritorio no
- * cambia nada: `SideNav` tiene columna de sobra y las enseña con las otras cinco,
- * y la cuenta al pie.
- *
- * Ajustes entró aquí el mismo 28-08-2026 con sus cinco secciones sueltas
- * (Familia, Casa, Cuenta, Sincronización, Legal), una por fila, para que cada
- * una entrara directa a su pestaña. Duró también un día: cinco filas de Ajustes
- * mezcladas con Documentos y Cerrar sesión hacían el menú largo y confuso —no
- * se distinguía "una pantalla de la app" de "una pestaña dentro de otra
- * pantalla" a simple vista. Desde entonces es una sola fila que lleva a
- * `/settings`, que abre en Familia (`pestañaDesdeUrl`); elegir pestaña ya es
- * cosa de `SettingsView`, no de este menú.
- *
- * El menú son **tres tarjetas y no una lista**, porque las tres filas no son la
- * misma cosa: arriba las secciones de la casa —sitios donde está lo que se busca—,
- * luego Ajustes, que no es una sección sino cómo se configura la app, y al final
- * Cerrar sesión, que ni siquiera es un sitio al que ir: es salir. Ajustes bajó a
- * su propia tarjeta el 01-09-2026, cuando iba pegado a Documentos y se leía como
- * una sección más de la familia.
+ * Son **tres tarjetas y no una lista** porque no son lo mismo: las secciones de
+ * la casa, Ajustes (cómo se configura la app, no una sección) y cerrar sesión
+ * (salir, no ir a un sitio). Ajustes es una sola fila que lleva a `/settings`;
+ * elegir pestaña es cosa de `SettingsView`.
  *
  * El botón lo pinta quien lo usa (`children`), que es `BottomNav`: así la
- * pastilla es exactamente igual que las cinco de al lado sin que sus clases
- * vivan en dos archivos.
+ * pastilla es igual que las de al lado sin que sus clases vivan en dos archivos.
  */
 export function MoreMenu({ className, children }: { className?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -81,13 +57,8 @@ export function MoreMenu({ className, children }: { className?: string; children
 
   async function cerrarSesion() {
     await signOut()
-    // A la portada y no al login: quien sale de casa no está intentando entrar.
-    // Al login se llega desde una invitación o un correo de recuperación, no al
-    // terminar. Sin `router.replace`: recargar de verdad tira además el estado
-    // que quedara en memoria.
-    // La regla de Next pide `router.push` para rutas internas, y aquí es justo lo
-    // que no se quiere: con la sesión cerrada, los datos de la familia no pueden
-    // quedarse en la memoria de la pestaña.
+    // A la portada y no al login. Recarga de verdad (no `router.push`) para que
+    // los datos de la familia no se queden en la memoria de la pestaña.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = '/'
   }
@@ -96,11 +67,8 @@ export function MoreMenu({ className, children }: { className?: string; children
     <BottomSheet open={open} title={t.navegacion.mas} onClose={() => setOpen(false)} historial={false}>
       <div className="space-y-4 px-5 pt-1 pb-8">
         <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
-          {/* Enlaces de verdad y no botones: llevan a otra pantalla, así que se
-              pueden abrir en otra pestaña y el navegador dice a dónde van. Salen
-              de `SECCIONES_EN_MAS` y no de una lista propia: eran los dos sitios
-              donde apuntar lo mismo, y con Documentos solo ya habían divergido
-              una vez. */}
+          {/* Enlaces y no botones (se abren en otra pestaña). Salen de
+              `SECCIONES_EN_MAS` para no apuntar lo mismo en dos sitios. */}
           {SECCIONES_EN_MAS.map(({ href, clave, icon: Icon }, i) => (
             <Fila key={href} href={href} label={t.secciones[clave]} icon={Icon} separada={i > 0} onIr={() => setOpen(false)} />
           ))}
@@ -110,8 +78,7 @@ export function MoreMenu({ className, children }: { className?: string; children
           <Fila href={ROUTES.settings} label={t.secciones.ajustes} icon={Settings} onIr={() => setOpen(false)} />
         </div>
 
-        {/* En demo no hay sesión que cerrar: la app entera funciona sin cuenta,
-            así que ofrecerlo llevaría al login desde ningún sitio. */}
+        {/* En demo no hay sesión que cerrar. */}
         {!IS_DEMO_MODE && (
           <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
             <button
@@ -140,14 +107,9 @@ export function MoreMenu({ className, children }: { className?: string; children
         {children}
       </button>
 
-      {/* El sheet se pinta en el `body` y no aquí dentro. `BottomNav` es
-          `fixed z-50` y por tanto **crea contexto de apilamiento**: dentro de
-          ella, el `z-[60]` del sheet no compite con el `z-50` de la propia
-          barra, que se pintaría encima y taparía la última fila del menú. Es
-          exactamente el mismo motivo por el que el menú de la cuenta salía en
-          portal desde `TopBar`. El `lg:hidden` va porque el sheet ya no cuelga
-          de la barra: sin él seguiría en el árbol en escritorio, donde esta
-          navegación no se pinta. */}
+      {/* El sheet se pinta en el `body`: `BottomNav` es `fixed z-50` y crea
+          contexto de apilamiento, así que dentro de ella la barra taparía la
+          última fila. El `lg:hidden` lo oculta en escritorio, donde no hay barra. */}
       {enElNavegador && createPortal(<div className="lg:hidden">{sheet}</div>, document.body)}
     </>
   )

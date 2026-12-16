@@ -8,6 +8,7 @@ import { IS_DEMO_MODE } from './supabase/client'
 import { debeCerrarseElMesPasado } from './budgets'
 import { mensajeDeError } from './errores'
 import { crearCoordinador } from './sincronizacion'
+import { crearRestauraciones } from './restauraciones'
 import { CargandoFarpi, ErrorDeArranque } from '@/components/layout/CargandoFarpi'
 import { useT } from './i18n/contexto'
 import { textosDelNavegador } from './i18n'
@@ -65,10 +66,7 @@ interface StoreValue {
   avisoSincronizacion: string | null
   /** Descarta el error mostrado, al cerrarlo el usuario o al reintentar. */
   clearError: () => void
-  /**
-   * Qué acaba de pasar, si se puede deshacer. `null` si no hay nada que
-   * deshacer. La UI lo enseña un momento junto al botón de deshacer.
-   */
+  /** Qué acaba de pasar, si se puede deshacer; `null` si nada. */
   undoLabel: string | null
   undo: () => Promise<void>
   clearUndo: () => void
@@ -82,9 +80,8 @@ interface StoreValue {
   family: Family
   members: FamilyMember[]
   /**
-   * Tu propia fila entre los miembros, para el menú de cuenta: es lo que le da
-   * nombre y color. `null` mientras carga, si no hay sesión o si quien mira
-   * todavía no figura en esta familia.
+   * Tu propia fila entre los miembros, para el menú de cuenta. `null` mientras
+   * carga, sin sesión o si aún no figuras en esta familia.
    */
   currentMember: FamilyMember | null
   invites: FamilyInvite[]
@@ -96,23 +93,16 @@ interface StoreValue {
   meals: MealPlan[]
   notes: Note[]
   fixedEntries: FixedEntry[]
-  /**
-   * Los meses en que un fijo valió otra cosa. Solo hay fila donde se salió de lo
-   * normal; el resto de los meses valen lo que diga `fixedEntries`.
-   */
+  /** Los meses en que un fijo valió otra cosa: solo hay fila donde se salió de lo normal. */
   fixedOverrides: FixedEntryOverride[]
   budgets: Budget[]
   expenses: Expense[]
   quotes: Quote[]
-  /**
-   * Los meses ya cerrados, con la plantilla que tenían. Solo lectura: quien los
-   * escribe es el cierre automático, no ninguna pantalla.
-   */
+  /** Los meses ya cerrados, con su plantilla. Solo lectura: los escribe el cierre automático. */
   monthPlans: MonthPlan[]
   /**
-   * Cerrar el mes a mano antes de tiempo, y deshacerlo. Lo segundo **solo vale
-   * para el mes en curso**: un mes terminado no se reabre nunca. Lo que sí se
-   * puede con un mes pasado es dejarlo a cero, que vacía su plan sin borrarlo.
+   * Cerrar el mes a mano antes de tiempo, y deshacerlo. Reabrir **solo vale para el
+   * mes en curso**; un mes pasado solo se puede dejar a cero (`emptyMonth`).
    */
   closeMonthNow: (month: string) => Promise<boolean>
   reopenMonth: (month: string) => Promise<boolean>
@@ -165,10 +155,7 @@ interface StoreValue {
   updateFixedEntry: (id: string, draft: FixedEntryDraft) => Promise<boolean>
   /** Se lleva con él sus ajustes de mes, como el `on delete cascade` de la base. */
   deleteFixedEntry: (id: string) => Promise<boolean>
-  /**
-   * Ajustar lo que un fijo vale **en un mes suelto**, sin tocar la referencia.
-   * Es lo que deja decir «la limpieza son 120, pero en septiembre fueron 150».
-   */
+  /** Ajustar lo que un fijo vale **en un mes suelto**, sin tocar la referencia. */
   setFixedOverride: (fixedEntryId: string, month: string, draft: FixedOverrideDraft) => Promise<boolean>
   /** Quitar el ajuste: ese mes vuelve a valer lo que diga la plantilla. */
   clearFixedOverride: (fixedEntryId: string, month: string) => Promise<boolean>
@@ -178,10 +165,8 @@ interface StoreValue {
   deleteBudget: (id: string) => Promise<boolean>
   createExpense: (draft: ExpenseDraft) => Promise<boolean>
   /**
-   * Una tanda entera, la que sale de revisar un extracto. Devuelve **cuántas
-   * entraron de verdad**, que no es cuántas se mandaron: lo que ya estaba
-   * apuntado de otra importación se queda fuera por la restricción de la base, y
-   * la pantalla tiene que poder decirlo.
+   * Una tanda entera (revisar un extracto). Devuelve **cuántas entraron de verdad**:
+   * lo ya apuntado de otra importación se queda fuera por la restricción de la base.
    */
   createExpenses: (drafts: ExpenseDraft[]) => Promise<number | null>
   updateExpense: (id: string, draft: ExpenseDraft) => Promise<boolean>
@@ -199,10 +184,8 @@ interface StoreValue {
   getDocumentUrl: (document: Document) => Promise<string>
   /**
    * Si quien mira tiene su almacenamiento conectado. `null` mientras no se ha
-   * preguntado, que es casi siempre: **no entra en `reload()` a propósito**. La
-   * mayoría de la familia nunca sube un documento y no hay por qué gastarle una
-   * petición en cada carga de Inicio; lo pide quien lo necesita —el sheet de
-   * documentos y Ajustes— cuando lo necesita.
+   * preguntado: **no entra en `reload()` a propósito**, lo piden el sheet de
+   * documentos y Ajustes cuando lo necesitan.
    */
   storageConnection: StorageConnection | null
   reloadStorageConnection: () => Promise<void>
@@ -255,11 +238,9 @@ export type Porcion =
   | 'budgets' | 'expenses' | 'quotes' | 'monthPlans' | 'documents' | 'currentUserId'
 
 /**
- * Lo que se vuelve a pedir solo, sin que nadie escriba nada: lo que se coordina
- * entre dos personas en el día a día. La compra que añade la pareja mientras se
- * está en el súper, la tarea que se marca, la comida que se cambia. Finanzas,
- * Documentos y Ajustes se quedan fuera: se tocan de tarde en tarde y traerlas
- * cada minuto sería gastar consultas para nada.
+ * Lo que se vuelve a pedir solo, sin que nadie escriba: lo que se coordina entre dos
+ * personas en el día a día. Finanzas, Documentos y Ajustes se quedan fuera: se tocan
+ * de tarde en tarde.
  */
 const PORCIONES_DEL_DIA: Porcion[] = ['events', 'tasks', 'lists', 'listItems', 'meals', 'notes']
 
@@ -291,14 +272,10 @@ const EMPTY_SLICES = {
 /**
  * Cierra el mes pasado si todavía no lo estaba, y devuelve los planes buenos.
  *
- * **Si hay que cerrarlo o no lo decide `debeCerrarseElMesPasado`**, que vive en
- * `budgets.ts` con su test desde el 14-09-2026: son dos reglas —que no esté ya
- * cerrado y que la familia existiera— y aquí no se podían probar. Lo que se queda
- * aquí es el viaje a la base, que es lo único que esta función sabe hacer.
- *
- * Y **si falla, no pasa nada**: se devuelven los planes que ya había. No poder
- * cerrar agosto no puede dejar Finanzas en blanco, y sobre todo no puede escribir
- * en consola: `e2e/runtime.spec.ts` tumba la suite ante cualquier `console.error`.
+ * Si hay que cerrarlo lo decide `debeCerrarseElMesPasado`; aquí solo queda el viaje
+ * a la base. **Si falla, no pasa nada**: se devuelven los planes que había, y sin
+ * escribir en consola (`e2e/runtime.spec.ts` tumba la suite ante cualquier
+ * `console.error`).
  */
 async function cerrarMesPasadoSiFalta(
   repos: Repos,
@@ -357,18 +334,10 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
   /**
-   * Cómo se trae cada porción de datos. Una función por porción, cada una se
-   * pide sola y cada una devuelve lo que ha traído además de guardarlo.
-   *
-   * Existe para que una escritura no tenga que recargar la casa entera. Antes
-   * había un solo `Promise.all` de dieciocho consultas y **toda** escritura
-   * pasaba por él: marcar la leche en la lista de la compra volvía a descargar
-   * los eventos, las comidas, los gastos y los documentos. Con una familia y un
-   * año de datos eso son cientos de filas por cada tic de un círculo.
-   *
-   * Devuelven el valor y no solo lo guardan porque el cierre del mes pasado
-   * necesita leer dos de ellas —la familia y los planes— y los `setState` de
-   * React no se pueden leer justo después de llamarlos.
+   * Cómo se trae cada porción de datos: una función por porción, que devuelve lo
+   * traído además de guardarlo (el cierre del mes pasado necesita leer la familia y
+   * los planes, y un `setState` no se puede leer justo después). Existe para que una
+   * escritura no recargue la casa entera.
    */
   const cargadores = useMemo(() => {
     function cargar<T>(porcion: Porcion, obtener: () => Promise<T>, aplicar: (valor: T) => void) {
@@ -406,13 +375,9 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
   }, [repos, familyId, coordinador])
 
   /**
-   * Recargar solo unas porciones, después de una escritura que se sabe qué toca.
-   *
-   * **No toca `isLoading`** a propósito: eso es "estamos cargando la familia" y
-   * lo mira la pantalla de arranque. Lo que hay aquí es una escritura ya
-   * terminada, y para eso está `isSaving`, que `runMutationWith` ya lleva. Y
-   * **no cierra el mes pasado**: eso es cosa de la carga inicial, que es cuando
-   * se abre la app.
+   * Recargar solo unas porciones, tras una escritura que se sabe qué toca. **No toca
+   * `isLoading`** (es de la pantalla de arranque; para escribir está `isSaving`) y
+   * **no cierra el mes pasado** (eso es de la carga inicial).
    */
   const recargarPorciones = useCallback(async (porciones: Porcion[]) => {
     await Promise.all(porciones.map(async p => {
@@ -420,8 +385,7 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       sinActualizar.delete(p)
     }))
     if (sinActualizar.size === 0) setAvisoSincronizacion(null)
-    // Igual que en la carga completa: el mock vive en memoria y sin esto
-    // recargar la página tira lo que acabas de escribir.
+    // Igual que en la carga completa: el mock vive en memoria.
     if (IS_DEMO_MODE) store.persistAll()
   }, [cargadores, sinActualizar])
 
@@ -442,29 +406,16 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         ),
       ])
 
-      // El cierre del mes pasado, que es lo que le da historia a Finanzas.
-      //
-      // Va aquí y no en un botón porque un «cerrar el mes» sería exactamente la
-      // tarea administrativa que esta app existe para no pedir. Y va aquí además
-      // del cron: el cron puede fallar o llegar tarde, y abrir la app el día 1 es
-      // lo que hace de verdad todo el mundo. Las dos llamadas son idempotentes.
-      //
-      // Solo se intenta cuando **falta**, así que en el uso normal no cuesta ni un
-      // viaje: los otros 30 días del mes el plan ya está.
-      //
-      // No cuenta como error de la app si falla, igual que la conexión de Drive:
-      // no poder cerrar agosto no puede dejar la pantalla en blanco. Y **sin
-      // registrar nada en consola**, que `e2e/runtime.spec.ts` tumba la suite ante
-      // cualquier `console.error`.
+      // El cierre del mes pasado, que da historia a Finanzas. Va aquí y no en un botón,
+      // y además del cron, que puede fallar o llegar tarde (las dos llamadas son
+      // idempotentes). Solo se intenta cuando falta. Si falla no es error de la app ni
+      // se registra en consola (`e2e/runtime.spec.ts`).
       const planes = await cerrarMesPasadoSiFalta(repos, familyId, familia, planesLeidos)
-      // Solo si el cierre ha cambiado algo: `cerrarMesPasadoSiFalta` devuelve los
-      // mismos planes que le entran cuando no había nada que cerrar, que es lo que
-      // pasa 30 días de cada 31.
+      // Solo si el cierre ha cambiado algo: si no había nada que cerrar devuelve los mismos planes.
       if (planes !== planesLeidos) setMonthPlans(planes)
 
-      // El mock vive en memoria, así que sin esto recargar la página tira lo
-      // que acabas de escribir. Es el simétrico del `loadFromStorage()` de más
-      // arriba, y lo hace también `recargarPorciones`.
+      // El mock vive en memoria: sin esto recargar la página tira lo escrito. Simétrico
+      // del `loadFromStorage()` de arriba.
       if (IS_DEMO_MODE) store.persistAll()
     } catch (err) {
       setError(err instanceof Error ? mensajeDeError(err.message) : mensajes().errorCargando)
@@ -484,23 +435,14 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
   }, [cargarTodo, familiasIniciales])
 
   /**
-   * **Ver lo que cambian los demás.** Los datos se traían una vez al abrir la app y
-   * solo se volvían a pedir al escribir uno mismo: lo que la otra persona añadía
-   * a la lista de la compra no se veía hasta recargar. No hay tiempo real
-   * (Supabase Realtime sería otra pieza que mantener y otra RLS que validar);
-   * basta con volver a pedir lo del día a día al volver a la app, al recuperar la
-   * conexión y cada minuto mientras está a la vista.
+   * **Ver lo que cambian los demás**: se vuelve a pedir lo del día a día al volver a
+   * la app, al recuperar la conexión y cada minuto mientras está a la vista (no hay
+   * tiempo real, a propósito).
    *
-   * Reglas para que no estorbe: no corre con la app en segundo plano, **no corre
-   * mientras se guarda** (una lectura que salió antes de una escritura no puede
-   * pisar lo que esa escritura acaba de recargar), no toca `isLoading` (no hay
-   * pantalla de carga que enseñar) y **no dice nada si falla**, ni en pantalla
-   * ni en consola: no poder refrescar no es un error de nadie, y el siguiente
-   * intento lo arregla.
-   *
-   * En modo demo no hay otra persona, pero sí puede haber otra pestaña: lo que
-   * ella escribe queda en `localStorage`, y se vuelve a leer de ahí antes de
-   * pedir. Es también lo que permite probarlo sin servidor.
+   * No corre en segundo plano ni **mientras se guarda** (una lectura anterior a una
+   * escritura no puede pisarla), no toca `isLoading` y **no dice nada si falla**, ni
+   * en pantalla ni en consola. En modo demo se relee `localStorage` antes de pedir,
+   * por si otra pestaña escribió.
    */
   useEffect(() => {
     if (isLoading) return
@@ -523,11 +465,9 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
   }, [isLoading, recargarPorciones, coordinador, sinActualizar])
 
   /**
-   * Preguntar por la conexión de almacenamiento. Si falla no se cuenta como
-   * error de la app: no poder saber si hay Drive conectado no rompe ninguna
-   * pantalla, solo hace que se ofrezca conectarlo. Y sobre todo, **no se
-   * registra en consola**: `e2e/runtime.spec.ts` tumba la suite ante cualquier
-   * `console.error`.
+   * Preguntar por la conexión de almacenamiento. Si falla no es error de la app (solo
+   * se ofrece conectar) y **no se registra en consola**: `e2e/runtime.spec.ts` tumba
+   * la suite ante cualquier `console.error`.
    */
   const reloadStorageConnection = useCallback(async () => {
     try {
@@ -537,10 +477,8 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
     }
   }, [repos])
 
-  // Las franjas ocultas dejan de verse en todas las pantallas a la vez, y por eso
-  // se filtra aquí y no en cada vista: Inicio y la pestaña "Hoy" de Comidas leen
-  // las dos de `todayMeals`, y una tercera pantalla que llegue lo hereda gratis.
-  // Lo apuntado en una franja oculta sigue en `meals`, sin borrar.
+  // Las franjas ocultas se filtran aquí y no en cada vista, para que todas las
+  // pantallas coincidan. Lo apuntado en una franja oculta sigue en `meals`.
   const mealSlots = useMemo(() => normalizeMealSlots(family?.meal_slots), [family])
   const todayMeals = useMemo(
     () => filterMealsBySlots(selectTodayMeals(meals), mealSlots),
@@ -554,14 +492,10 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
   const pendingItems = useMemo(() => selectPendingItems(allListItems, lists), [allListItems, lists])
 
   /**
-   * Toda escritura pasa por aquí: marca que hay algo en curso, recarga al
-   * terminar y deja el fallo en `error` para que la UI pueda contarlo. Antes se
-   * relanzaba y nadie lo recogía, así que un fallo de red se quedaba en
-   * silencio.
-   *
-   * Devuelve lo que devolviera la acción, o `fallback` si falló la escritura, porque hay
-   * escrituras cuyo resultado necesita la vista: crear un evento la lleva a su
-   * fecha. Un fallo de lectura posterior conserva ese resultado: se avisa y se
+   * Toda escritura pasa por aquí: marca que hay algo en curso, recarga al terminar y
+   * deja el fallo en `error`. Devuelve lo que devolviera la acción, o `fallback` si
+   * falló la escritura (crear un evento necesita su resultado para llevar la vista a
+   * su fecha). Un fallo de lectura posterior conserva ese resultado: se avisa y se
    * reintenta solo la lectura. Las demás escrituras usan `runMutation`.
    */
   const runMutationWith = useCallback(async <T,>(
@@ -597,83 +531,10 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
     [runMutationWith],
   )
 
-  /**
-   * Devolver una tarea a como estaba antes de marcarla. No basta con
-   * desmarcarla: si se repite, marcarla no la completa sino que le empuja la
-   * fecha a la siguiente vez. En vez de repetir aquí esa bifurcación, se mira
-   * qué cambió de verdad y se revierte solo eso.
-   */
-  const restaurarTarea = useCallback(async (previo: Task): Promise<void> => {
-    await runMutation(async () => {
-      const actual = (await repos.tasks.getTasks(familyId)).find(t => t.id === previo.id)
-      if (!actual) return
-      if (actual.completed !== previo.completed) {
-        await repos.tasks.toggleTask(previo.id)
-      }
-      if (actual.due_date !== previo.due_date) {
-        await repos.tasks.updateTask(previo.id, {
-          title: previo.title,
-          notes: previo.notes ?? '',
-          priority: previo.priority,
-          due_date: previo.due_date ?? '',
-          recurrence: previo.recurrence,
-          recurrence_end: previo.recurrence_end ?? '',
-          child_id: previo.child_id,
-          member_id: previo.member_id,
-        })
-      }
-    })
-  }, [repos, familyId, runMutation])
-
-  /**
-   * Devolver lo que se acaba de eliminar. No se puede volver a insertar la misma
-   * fila (el contrato de los repos solo sabe crear), así que se **crea otra igual**
-   * con los datos que tenía: mismo texto, misma fecha, misma persona. Cambia el
-   * id y, en un ítem, el sitio en la lista (vuelve al final); nadie apunta a
-   * ninguno de los dos.
-   */
-  const restaurarTareaEliminada = useCallback(async (previa: Task): Promise<void> => {
-    await runMutation(async () => {
-      const nueva = await repos.tasks.createTask(familyId, {
-        title: previa.title,
-        notes: previa.notes ?? '',
-        priority: previa.priority,
-        due_date: previa.due_date ?? '',
-        recurrence: previa.recurrence,
-        recurrence_end: previa.recurrence_end ?? '',
-        child_id: previa.child_id,
-        member_id: previa.member_id,
-      })
-      if (previa.completed) await repos.tasks.toggleTask(nueva.id)
-    }, ['tasks'])
-  }, [repos, familyId, runMutation])
-
-  const restaurarNotaEliminada = useCallback(async (previa: Note): Promise<void> => {
-    await runMutation(async () => {
-      await repos.notes.createNote(familyId, {
-        title: previa.title,
-        body: previa.body ?? '',
-        emoji: previa.emoji ?? '📝',
-        pinned: previa.pinned,
-      })
-    }, ['notes'])
-  }, [repos, familyId, runMutation])
-
-  const restaurarItemEliminado = useCallback(async (previo: ListItem): Promise<void> => {
-    await runMutation(async () => {
-      const nuevo = await repos.listItems.createListItem(previo.list_id, familyId, { text: previo.text })
-      if (previo.quantity !== nuevo.quantity) await repos.listItems.setListItemQuantity(nuevo.id, previo.quantity)
-      if (previo.completed) await repos.listItems.toggleListItem(nuevo.id)
-    }, ['listItems'])
-  }, [repos, familyId, runMutation])
-
-  /** Como `restaurarTarea`: se mira cómo está ahora y se toca solo si hace falta, por si otra persona lo ha cambiado. */
-  const restaurarMarcaDeItem = useCallback(async (previo: ListItem): Promise<void> => {
-    await runMutation(async () => {
-      const actual = (await repos.listItems.getListItems(familyId)).find(i => i.id === previo.id)
-      if (actual && actual.completed !== previo.completed) await repos.listItems.toggleListItem(previo.id)
-    }, ['listItems'])
-  }, [repos, familyId, runMutation])
+  const restauraciones = useMemo(
+    () => crearRestauraciones(repos, familyId, runMutation),
+    [repos, familyId, runMutation],
+  )
 
   const value = useMemo<StoreValue | null>(() => {
     if (!family) return null
@@ -717,8 +578,8 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       todayMeals,
       pendingTasks,
       pendingItems,
-      // Cambiar de familia remonta el provider: estas escrituras no recargan
-      // los datos de la familia que se acaba de dejar.
+      // Cambiar de familia remonta el provider: estas escrituras no recargan los
+      // datos de la que se deja.
       createFamily: (name: string) => runMutation(async () => {
         const created = await repos.family.createFamily(name)
         switchFamily(created.id)
@@ -729,14 +590,10 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         await repos.family.deleteFamily(familyId)
         switchFamily(otra.id)
       }, []),
-      // El nombre de la familia se ve en dos sitios: la pantalla de Ajustes y el
-      // selector de familias de la cabecera, que se pinta con `families`. Con una
-      // sola porción, el selector seguiría diciendo el nombre viejo.
+      // El nombre se ve en Ajustes y en el selector de la cabecera (`families`).
       updateFamilyName: (name: string) =>
         runMutation(() => repos.family.setFamilyName(familyId, name), ['family', 'families']),
-      // Las franjas viven en la fila de la familia. Lo apuntado en una franja que se
-      // apaga no se borra, solo deja de pintarse —`todayMeals` lo filtra en
-      // memoria—, así que `meals` no hace falta.
+      // `todayMeals` filtra en memoria lo de una franja apagada, así que `meals` no hace falta.
       updateMealSlots: (slots: MealSlot[]) =>
         runMutation(() => repos.family.setFamilyMealSlots(familyId, slots), ['family']),
       inviteMember: (email: string) => runMutation(() => repos.invites.createInvite(familyId, email), ['invites']),
@@ -745,21 +602,16 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       updateMemberRole: (id: string, role: 'admin' | 'member') =>
         runMutation(() => repos.members.updateMemberRole(id, role), ['members']),
       // **Sin porciones, recarga completa, y es a propósito.** Echar a alguien deja su
-      // `member_id` a `null` en eventos, tareas, documentos, fijos, gastos y
-      // presupuestos: media base cambia de golpe. Declarar la lista aquí sería
-      // copiar a mano los `on delete set null` del esquema, y el día que crezca una
-      // tabla más no vendría nadie a actualizarla.
+      // `member_id` a `null` en media base; declarar la lista copiaría a mano los
+      // `on delete set null` del esquema.
       removeMember: (id: string) => runMutation(() => repos.members.removeMember(id)),
       cancelInvite: (id: string) => runMutation(() => repos.invites.cancelInvite(id), ['invites']),
       createKid: (draft: ChildDraft) => runMutation(() => repos.children.createKid(familyId, draft), ['kids']),
       updateKid: (id: string, draft: ChildDraft) => runMutation(() => repos.children.updateKid(id, draft), ['kids']),
-      // Recarga completa por lo mismo que `removeMember`: borrar un hijo pone su
-      // `child_id` a `null` en todo lo que se le hubiera asignado.
+      // Recarga completa por lo mismo que `removeMember`: borrar un hijo pone su `child_id` a `null`.
       deleteKid: (id: string) => runMutation(() => repos.children.deleteKid(id)),
-      // Los eventos devuelven lo creado —la vista salta a esa fecha—, y por eso
-      // pasan por `runMutationWith` y no por `runMutation`. El tipo va escrito a
-      // mano porque la inferencia no puede sacarlo del valor de respaldo: `null`
-      // y `[]` no dicen de qué son.
+      // Los eventos devuelven lo creado (la vista salta a esa fecha), por eso usan
+      // `runMutationWith`, con el tipo a mano: `null` y `[]` no dicen de qué son.
       createEvent: (draft: EventDraft) =>
         runMutationWith<Event | null>(
           () => repos.events.createEvent(familyId, draft),
@@ -781,9 +633,8 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
           mensajes().noSeCreoSerie,
           ['events'],
         ),
-      // Un cumpleaños o un «cada año» son una fila por año: editar una sola dejaba
-      // el nombre o el día viejo en las otras veinte. Si el evento es de una serie
-      // anual, se edita la serie entera; una semanal sigue siendo una ocurrencia.
+      // Un cumpleaños o un «cada año» son una fila por año: si es de una serie anual
+      // se edita la serie entera; una semanal sigue siendo una ocurrencia.
       updateEvent: (id: string, draft: EventDraft) => {
         const grupo = allEvents.find(e => e.id === id)?.recurrence_group_id
         const serieAnual = !!grupo && isYearlySeries(allEvents.filter(e => e.recurrence_group_id === grupo).map(e => e.start_at))
@@ -813,23 +664,21 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         const hecho = await runMutationWith<boolean>(
           async () => { await repos.tasks.deleteTask(id); return true }, false, mensajes().noSeGuardo, ['tasks'],
         )
-        if (hecho && previa) setUndoAction({ label: mensajes().tareaEliminada, run: () => restaurarTareaEliminada(previa) })
+        if (hecho && previa) setUndoAction({ label: mensajes().tareaEliminada, run: () => restauraciones.tareaEliminada(previa) })
         return hecho
       },
-      // Marcar una tarea es lo más fácil de hacer sin querer: es un círculo que
-      // se toca al pasar el dedo por la lista. Se guarda cómo estaba antes para
-      // poder devolverla, que hasta ahora no había manera si se repetía.
+      // Se guarda cómo estaba antes para poder devolverla: marcar es lo más fácil de
+      // hacer sin querer.
       toggleTask: async (id: string) => {
         const previo = tasks.find(t => t.id === id)
         const hecho = await runMutation(() => repos.tasks.toggleTask(id), ['tasks'])
-        if (hecho && previo) setUndoAction({ label: mensajes().hecho, run: () => restaurarTarea(previo) })
+        if (hecho && previo) setUndoAction({ label: mensajes().hecho, run: () => restauraciones.tarea(previo) })
         return hecho
       },
       createList: (draft: ListDraft) => runMutation(() => repos.lists.createList(familyId, draft), ['lists']),
       updateList: (id: string, draft: ListDraft) => runMutation(() => repos.lists.updateList(id, draft), ['lists']),
-      // Borrar una cesta se lleva sus ítems por cascada. Aquí sí se declaran las dos
-      // en vez de caer a la recarga completa, porque son dos tablas contadas y
-      // conocidas: la cascada de un hijo o de un miembro son seis y abiertas.
+      // Borrar una cesta se lleva sus ítems por cascada: son dos tablas contadas, a
+      // diferencia de la cascada de un hijo o un miembro (seis y abiertas).
       deleteList: (id: string) => runMutation(() => repos.lists.deleteList(id), ['lists', 'listItems']),
       createListItem: (listId: string, draft: ListItemDraft) =>
         runMutation(() => repos.listItems.createListItem(listId, familyId, draft), ['listItems']),
@@ -840,19 +689,17 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         const hecho = await runMutationWith<boolean>(
           async () => { await repos.listItems.deleteListItem(id); return true }, false, mensajes().noSeGuardo, ['listItems'],
         )
-        if (hecho && previo) setUndoAction({ label: mensajes().itemEliminado, run: () => restaurarItemEliminado(previo) })
+        if (hecho && previo) setUndoAction({ label: mensajes().itemEliminado, run: () => restauraciones.itemEliminado(previo) })
         return hecho
       },
-      // El gesto más repetido de la app entera: un círculo que se toca en el súper,
-      // con el móvil en una mano y el carro en la otra. Es el que más gana con esto.
-      // Con «Hecho · Deshacer», como una tarea: es lo que se toca sin querer al pasar
-      // el pulgar por la lista, y marcar por error no tenía marcha atrás.
+      // El gesto más repetido de la app (el súper, con el móvil en una mano): con
+      // «Hecho · Deshacer», como una tarea, porque se toca sin querer.
       toggleListItem: async (id: string) => {
         const previo = allListItems.find(i => i.id === id)
         const hecho = await runMutationWith<boolean>(
           async () => { await repos.listItems.toggleListItem(id); return true }, false, mensajes().noSeGuardo, ['listItems'],
         )
-        if (hecho && previo) setUndoAction({ label: mensajes().hecho, run: () => restaurarMarcaDeItem(previo) })
+        if (hecho && previo) setUndoAction({ label: mensajes().hecho, run: () => restauraciones.marcaDeItem(previo) })
         return hecho
       },
       reabrirItemDeLista: (id: string, listaId: string) =>
@@ -871,19 +718,17 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         const hecho = await runMutationWith<boolean>(
           async () => { await repos.notes.deleteNote(id); return true }, false, mensajes().noSeGuardo, ['notes'],
         )
-        if (hecho && previa) setUndoAction({ label: mensajes().notaEliminada, run: () => restaurarNotaEliminada(previa) })
+        if (hecho && previa) setUndoAction({ label: mensajes().notaEliminada, run: () => restauraciones.notaEliminada(previa) })
         return hecho
       },
-      // Los fijos y las partidas no tocan lo apuntado, y por eso no recargan ni
-      // `expenses` ni `monthPlans`: la plantilla de un mes en curso se calcula en
-      // memoria (`plantillaDelMes`) y la de un mes cerrado está congelada.
+      // Fijos y partidas no tocan lo apuntado: no recargan `expenses` ni `monthPlans`
+      // (la plantilla del mes en curso se calcula en memoria y la de un mes cerrado
+      // está congelada).
       createFixedEntry: (draft: FixedEntryDraft) =>
         runMutation(() => repos.fixedEntries.createFixedEntry(familyId, draft), ['fixedEntries']),
       updateFixedEntry: (id: string, draft: FixedEntryDraft) =>
         runMutation(() => repos.fixedEntries.updateFixedEntry(id, draft), ['fixedEntries']),
-      // Dos porciones y no una: el fijo se lleva por delante sus ajustes de mes
-      // (`on delete cascade`), y sin declararlos la pantalla seguiría con un
-      // ajuste huérfano en memoria.
+      // Dos porciones: el fijo se lleva sus ajustes de mes (`on delete cascade`).
       deleteFixedEntry: (id: string) =>
         runMutation(() => repos.fixedEntries.deleteFixedEntry(id), ['fixedEntries', 'fixedOverrides']),
       setFixedOverride: (fixedEntryId: string, month: string, draft: FixedOverrideDraft) =>
@@ -898,12 +743,9 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         ),
       createBudget: (draft: BudgetDraft) => runMutation(() => repos.budgets.createBudget(familyId, draft), ['budgets']),
       updateBudget: (id: string, draft: BudgetDraft) => runMutation(() => repos.budgets.updateBudget(id, draft), ['budgets']),
-      // Borrar una partida deja sus gastos **sin partida**, no los borra: la fila de
-      // cada gasto cambia. Y cambia una tercera cosa que no se ve venir: las líneas
-      // de los meses ya cerrados llevan `budget_id` con `on delete set null`, así
-      // que también se les queda a `null`. Sin recargar `monthPlans`, una línea
-      // congelada seguiría diciendo que es de la partida X mientras sus gastos ya
-      // no lo dicen, y las dos sumas de un mes cerrado dejarían de cuadrar
+      // Borrar una partida deja sus gastos **sin partida** y pone a `null` el `budget_id`
+      // de las líneas de los meses cerrados (`on delete set null`): sin recargar
+      // `monthPlans`, las dos sumas de un mes cerrado dejarían de cuadrar
       // (`resumenPartidas` cruza `partida.budgetId` con `expense.budget_id`).
       deleteBudget: (id: string) =>
         runMutation(() => repos.budgets.deleteBudget(id), ['budgets', 'expenses', 'monthPlans']),
@@ -984,11 +826,7 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
     runMutation,
     runMutationWith,
     undoAction,
-    restaurarTarea,
-    restaurarTareaEliminada,
-    restaurarNotaEliminada,
-    restaurarItemEliminado,
-    restaurarMarcaDeItem,
+    restauraciones,
     storageConnection,
     reloadStorageConnection,
   ])

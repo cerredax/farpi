@@ -1612,7 +1612,7 @@ no se veía hasta recargar. El `StoreProvider` vuelve a pedir en silencio **solo
 cada minuto mientras está a la vista (`PORCIONES_DEL_DIA`). No corre en segundo plano ni mientras
 se guarda, y **no avisa si falla**: no poder refrescar no es un error de nadie. Se descartó
 Supabase Realtime: otra pieza que mantener y otra policy que validar para una casa de dos o tres
-personas que no necesita el segundo exacto. Finanzas, Documentos y Ajustes no se refrescan solos.
+personas que no necesita el segundo exacto. Finanzas, Documentos y Ajustes se refrescan solos solo mientras se está en su pantalla (`lib/refresco.ts`).
 En modo demo relee `localStorage` antes de pedir, así que dos pestañas se ven entre sí, que es
 también como se prueba.
 

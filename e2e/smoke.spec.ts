@@ -201,6 +201,27 @@ test('lo que apunta otra persona aparece sin recargar la pantalla', async ({ pag
   await expect(page.getByText('Llamar al fontanero')).toBeVisible()
 })
 
+// Finanzas, Documentos y Ajustes se refrescan solos solo mientras se está en ellos:
+// dos adultos apuntando gastos a la vez tienen que verse sin recargar.
+test('un gasto que apunta otra persona aparece en Finanzas sin recargar', async ({ page, context }) => {
+  await page.clock.install()
+  await page.goto('/finances')
+  await page.getByRole('button', { name: 'Nuevo apunte', exact: true }).waitFor()
+
+  const otra = await context.newPage()
+  await otra.goto('/finances')
+  await otra.getByRole('button', { name: 'Nuevo apunte', exact: true }).click()
+  const alta = otra.getByRole('dialog', { name: 'Nuevo apunte', exact: true })
+  await otra.locator('#expense-amount').fill('25')
+  await otra.locator('#expense-description').fill('Cena en grupo')
+  await alta.getByRole('button', { name: 'Apuntar gasto', exact: true }).click()
+  await expect(alta).toHaveAttribute('inert', '')
+
+  await expect(page.getByText('Cena en grupo')).toHaveCount(0)
+  await page.clock.fastForward(65_000)
+  await expect(page.getByText('Cena en grupo').first()).toBeVisible()
+})
+
 // «¿Qué me toca a mí?»: con tareas de más de una persona, una fila de chips filtra
 // por quién las tiene. En los datos de demo hay de Carlos (que es quien está
 // dentro), de María, de Cris y de toda la casa.

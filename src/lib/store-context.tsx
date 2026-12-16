@@ -9,6 +9,7 @@ import { debeCerrarseElMesPasado } from './budgets'
 import { mensajeDeError } from './errores'
 import { crearCoordinador } from './sincronizacion'
 import { crearRestauraciones } from './restauraciones'
+import { porcionesDeLaPantalla } from './refresco'
 import { CargandoFarpi, ErrorDeArranque } from '@/components/layout/CargandoFarpi'
 import { useT } from './i18n/contexto'
 import { textosDelNavegador } from './i18n'
@@ -239,8 +240,7 @@ export type Porcion =
 
 /**
  * Lo que se vuelve a pedir solo, sin que nadie escriba: lo que se coordina entre dos
- * personas en el día a día. Finanzas, Documentos y Ajustes se quedan fuera: se tocan
- * de tarde en tarde.
+ * personas en el día a día.
  */
 const PORCIONES_DEL_DIA: Porcion[] = ['events', 'tasks', 'lists', 'listItems', 'meals', 'notes']
 
@@ -452,7 +452,7 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       if (Date.now() - ultimo < ESPERA_ENTRE_REFRESCOS) return
       ultimo = Date.now()
       if (IS_DEMO_MODE) store.loadFromStorage()
-      recargarPorciones([...new Set([...PORCIONES_DEL_DIA, ...sinActualizar])]).catch(() => {})
+      recargarPorciones([...new Set([...PORCIONES_DEL_DIA, ...porcionesDeLaPantalla(window.location.pathname), ...sinActualizar])]).catch(() => {})
     }
     const intervalo = window.setInterval(refrescar, CADA_CUANTO_SE_REFRESCA)
     document.addEventListener('visibilitychange', refrescar)

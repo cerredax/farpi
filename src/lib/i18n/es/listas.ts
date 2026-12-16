@@ -67,7 +67,7 @@ export const listas = {
   dictado: {
     dictarCompra: 'Dictar compra',
     dictarProductos: 'Dictar productos',
-    buscarEnTodas: 'Di varios productos. Si alguno es nuevo, puedes elegir a qué lista añadirlo.',
+    buscarEnTodas: 'Di los productos como al hablar: «Leche, pan y también huevos». Para los nuevos, puedes elegir una lista.',
     productoEnLista: (producto: string, lista: string) => `${producto} en ${lista}`,
     omitirProducto: 'Omitir este producto',
     listaParaNuevo: (producto: string) => `Lista para «${producto}»`,
@@ -78,6 +78,9 @@ export const listas = {
     productos: 'Productos',
     ejemploProductos: 'Ej. leche, pan y huevos',
     revisarProductos: 'Revisar productos',
+    corregirProductos: 'Corregir lo dictado',
+    productoPorLinea: 'Escribe un producto por línea',
+    aplicarCorreccion: 'Aplicar corrección',
     escribirProductos: 'Escribe varios productos juntos o usa el micrófono del teclado.',
     revisar: (lista: string) => `Revisa lo dictado para «${lista}»`,
     listaNoDisponible: 'La lista ya no está disponible.',

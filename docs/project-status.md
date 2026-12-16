@@ -73,7 +73,10 @@ recomendado».
   **Dictado por voz** (`useDictado`, `src/lib/dictado.ts`): un micrófono en la barra de apuntar de
   cada lista, en el sheet de Inicio y en el formulario de un plan. En una lista, los fragmentos
   separados por pausas se reúnen en una sola propuesta. «Leche pan huevos» sale como tres ítems
-  **que se enseñan antes de guardar**, aunque la transcripción llegue sin comas. Van a la lista que se dijo
+  **que se enseñan antes de guardar**, aunque la transcripción llegue sin comas. Las expresiones
+  «y», «también» y «y también» separan productos, y los nombres compuestos del catálogo se conservan.
+  Un nombre nuevo entre productos reconocibles no impide separar los demás. En la revisión se puede corregir la
+  propuesta escribiendo un producto por línea. Los productos van a la lista que se dijo
   al final de la frase (si no se dijo ninguna, a la actual). «Dictar compra» en Inicio abre
   directamente el micrófono cuando hay una lista Compra y el navegador admite dictado.
   En la pantalla general, «Dictar productos» busca cada nombre en todos los catálogos

@@ -9,6 +9,7 @@ import { useDictado } from '@/hooks/useDictado'
 import { productosEnTodasLasListas, separarItems } from '@/lib/dictado'
 import { useT } from '@/lib/i18n/contexto'
 import { useStore } from '@/lib/store-context'
+import { CorregirDictado } from './CorregirDictado'
 
 interface FilaDictada {
   texto: string
@@ -30,6 +31,14 @@ export function DictadoDeListas() {
 
   function preparar(frase: string) {
     setFilas(separarItems(frase, catalogo.map(item => item.text)).map(texto => ({ texto })))
+  }
+
+  function corregir(nombres: string[]) {
+    if (enviando.current) return
+    setFilas(actual => {
+      const porNombre = new Map(actual.map(fila => [fila.texto, fila]))
+      return nombres.map(texto => porNombre.get(texto) ?? { texto })
+    })
   }
 
   const dictado = useDictado(preparar, 'lista')
@@ -110,6 +119,10 @@ export function DictadoDeListas() {
         )}
       >
         <div className="space-y-3 px-5 pb-4">
+          {propuesta.length > 0 && (
+            <CorregirDictado key={filas.map(fila => fila.texto).join('\n')}
+              productos={filas.map(fila => fila.texto)} guardando={guardando} onCorregir={corregir} />
+          )}
           {propuesta.length === 0 ? (
             <>
               <p className="text-sm text-muted">{t.buscarEnTodas}</p>

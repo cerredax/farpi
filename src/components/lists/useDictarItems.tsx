@@ -6,6 +6,7 @@ import { useDictado } from '@/hooks/useDictado'
 import { destinoDeLista, productosParaDictado, separarItems } from '@/lib/dictado'
 import { useT } from '@/lib/i18n/contexto'
 import { useStore } from '@/lib/store-context'
+import { CorregirDictado } from './CorregirDictado'
 
 interface ProductoDictado {
   texto: string
@@ -53,6 +54,15 @@ export function useDictarItems(listaPorDefecto?: string, onGuardado?: () => void
     })
   }
 
+  function corregir(nombres: string[]) {
+    if (enviando.current) return
+    setPropuesta(actual => {
+      if (!actual) return null
+      const porNombre = new Map(actual.items.map(fila => [fila.texto, fila]))
+      return { ...actual, items: nombres.map(texto => porNombre.get(texto) ?? { texto }) }
+    })
+  }
+
   async function confirmar() {
     if (!propuesta || !resuelta || enviando.current) return
     enviando.current = true
@@ -82,7 +92,7 @@ export function useDictarItems(listaPorDefecto?: string, onGuardado?: () => void
     setPropuesta(null)
   }
 
-  return { dictado, propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, confirmar, guardando, descartar }
+  return { dictado, propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, corregir, confirmar, guardando, descartar }
 }
 
 export function PropuestaDeItems({ dictado, conAcciones = true }: {
@@ -90,7 +100,7 @@ export function PropuestaDeItems({ dictado, conAcciones = true }: {
   conAcciones?: boolean
 }) {
   const t = useT().listas.dictado
-  const { propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, guardando } = dictado
+  const { propuesta, lista, catalogo, items, resuelta, porAñadir, elegir, corregir, guardando } = dictado
   if (!propuesta) return null
 
   return (
@@ -99,6 +109,8 @@ export function PropuestaDeItems({ dictado, conAcciones = true }: {
         {!lista ? t.listaNoDisponible : !resuelta ? t.revisar(lista.name)
           : porAñadir > 0 ? t.seAnadiran(porAñadir, lista.name) : t.todoPendiente(lista.name)}
       </p>
+      <CorregirDictado key={propuesta.items.map(fila => fila.texto).join('\n')}
+        productos={propuesta.items.map(fila => fila.texto)} guardando={guardando} onCorregir={corregir} />
       <ul className="space-y-2 text-sm text-ink">
         {items.map(({ texto, item, nuevo, exacto, parecidos }) => (
           <li key={texto} className="min-w-0">

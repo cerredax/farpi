@@ -63,7 +63,7 @@ export const listas: typeof es = {
   dictado: {
     dictarCompra: 'Dictate shopping list',
     dictarProductos: 'Dictate products',
-    buscarEnTodas: 'Say several products. For new products, you can choose which list to add them to.',
+    buscarEnTodas: 'Say the products as you normally would: “Milk, bread and also eggs”. For new products, you can choose a list.',
     productoEnLista: (producto: string, lista: string) => `${producto} in ${lista}`,
     omitirProducto: 'Skip this product',
     listaParaNuevo: (producto: string) => `List for “${producto}”`,
@@ -74,6 +74,9 @@ export const listas: typeof es = {
     productos: 'Products',
     ejemploProductos: 'E.g. milk, bread and eggs',
     revisarProductos: 'Review products',
+    corregirProductos: 'Edit dictated products',
+    productoPorLinea: 'Enter one product per line',
+    aplicarCorreccion: 'Apply changes',
     escribirProductos: 'Type several products together or use your keyboard microphone.',
     revisar: (lista: string) => `Review what you dictated for "${lista}"`,
     listaNoDisponible: 'The list is no longer available.',

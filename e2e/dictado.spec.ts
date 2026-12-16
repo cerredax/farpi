@@ -111,6 +111,31 @@ test('un dictado parcialmente guardado conserva solo los ítems pendientes al re
   await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toHaveCount(0)
 })
 
+test('una transcripción larga permite separar y guardar los productos sin perder los nuevos', async ({ page }) => {
+  await conVoz(page, 'necesito arroz kombucha huevos papel de cocina ah y también flor de saúco boquerones')
+  await page.goto('/lists')
+  await page.getByText('Farmacia', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Dictar con la voz' }).click()
+  await expect(page.getByText('Se añadirán 5 a «Farmacia»:')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Corregir lo dictado' }).click()
+  const correccion = page.getByRole('textbox', { name: 'Escribe un producto por línea' })
+  const original = 'Arroz\nKombucha\nHuevos\nPapel de cocina\nFlor de saúco boquerones'
+  await expect(correccion).toHaveValue(original)
+  await correccion.fill(original.replace('saúco boquerones', 'saúco\nBoquerones'))
+  await page.getByRole('button', { name: 'Aplicar corrección' }).click()
+  await page.getByRole('button', { name: 'Añadir 6', exact: true }).click()
+
+  await expect(page.getByRole('button', { name: 'Boquerones', exact: true })).toBeVisible()
+  await page.reload()
+  const nombres = await page.evaluate((): string[] => {
+    const items: ListItem[] = JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').listItems ?? []
+    return items.filter(item => item.list_id === 'l2').map(item => item.text)
+  })
+  expect(nombres).toEqual(expect.arrayContaining(['Arroz', 'Kombucha', 'Huevos', 'Papel de cocina', 'Flor de saúco', 'Boquerones']))
+  expect(nombres).not.toContain('Flor de saúco boquerones')
+})
+
 test('un dictado general recupera productos de varias listas y permite añadir uno nuevo', async ({ page }) => {
   const pan = { ...db.listItems[0], id: 'pan', list_id: 'l1', text: 'Pan de molde', completed: true, quantity: 2 }
   const gasas = { ...pan, id: 'gasas', list_id: 'l2', text: 'Gasas estériles' }
@@ -120,7 +145,7 @@ test('un dictado general recupera productos de varias listas y permite añadir u
     const clave = 'farpi_store_v1'
     if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 19, listItems: productos }))
   }, [pan, gasas, alcoholCompra, alcoholFarmacia])
-  await conVoz(page, ['pan de molde gasas esteriles', 'alcohol', 'mandarinas y miel'])
+  await conVoz(page, ['pan de molde y también gasas esteriles', 'también alcohol', 'ah y también mandarinas y miel'])
   await page.goto('/lists')
   await page.getByRole('button', { name: 'Dictar productos', exact: true }).click()
   const dialogo = page.getByRole('dialog', { name: 'Dictar productos' })

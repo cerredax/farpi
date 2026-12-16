@@ -37,11 +37,18 @@ const PETICION_AL_PRINCIPIO =
 const DESTINO_AL_FINAL =
   /\s+(?:a|en|to|on)\s+(?:la|el|the|my|our)?\s*(?:lista|compra|cesta|list|shopping(?:\s+list)?|basket)(?:\s+de\s+la\s+compra)?\s*[.!?]*$/i
 
-const CONJUNCION = /(\s+(?:y|e|and)\s+)/i
+const SEPARADOR_ORAL = /^(?:y|e|tambien|and|also)$/
+const ENLACE_DE_NOMBRE = /^(?:de|del|con|sin|en|para|al|of|with|without|in|for)$/
+const ARTICULO = /^(?:el|la|los|las|un|una|unos|unas|the|a|an)$/
+const VARIANTE = /^(?:entera|entero|semidesnatada|desnatada|integral|molido|molida|rallado|rallada|fresco|fresca|camperos|camperas|congelado|congelada|cocido|cocida|seco|seca|natural|organico|organica|whole|fresh|frozen|ground|skimmed)$/
 const PRODUCTOS_HABITUALES = [
   'aceite', 'agua', 'arroz', 'azúcar', 'café', 'cereales', 'detergente', 'galletas',
   'harina', 'huevos', 'leche', 'manzanas', 'naranjas', 'pan', 'pasta', 'patatas',
   'plátanos', 'pollo', 'queso', 'sal', 'tomates', 'yogur', 'yogures', 'zanahorias',
+  'aguacates', 'atún', 'avena', 'cebollas', 'chocolate', 'fresas', 'garbanzos', 'jamón',
+  'lechuga', 'lentejas', 'limones', 'mandarinas', 'mantequilla', 'miel', 'nueces',
+  'pepinos', 'peras', 'pimientos', 'salmón', 'uvas', 'vinagre', 'zumo',
+  'aceite de oliva', 'pan de molde', 'papel de cocina', 'papel higiénico',
   'apples', 'bread', 'cheese', 'eggs', 'flour', 'milk', 'potatoes', 'rice', 'water', 'yogurt',
 ]
 
@@ -49,44 +56,101 @@ function claveDeProducto(texto: string): string {
   return normalizaParaBuscar(texto.trim().replace(/\s+/g, ' '))
 }
 
-/** Las comas marcan una separación explícita. Una «y» puede ser parte de un nombre. */
-function separarGrupo(grupo: string, conocidos: Set<string>): string[] {
-  const fragmentos = grupo.split(CONJUNCION)
-  const items: string[] = []
-  for (let inicio = 0; inicio < fragmentos.length;) {
-    let fin = inicio
-    let candidato = fragmentos[inicio]
-    for (let i = inicio + 2; i < fragmentos.length; i += 2) {
-      candidato += fragmentos[i - 1] + fragmentos[i]
-      if (conocidos.has(claveDeProducto(candidato))) fin = i
-    }
-    items.push(fragmentos.slice(inicio, fin + 1).join(''))
-    inicio = fin + 2
+function indexarNombres(productosConocidos: string[]): Map<string, string[][]> {
+  const nombres = new Set([...productosConocidos, ...PRODUCTOS_HABITUALES].map(claveDeProducto))
+  const porInicio = new Map<string, string[][]>()
+  for (const nombre of nombres) {
+    if (!nombre) continue
+    const palabras = nombre.split(' ')
+    const inicio = palabras[0]
+    const candidatos = porInicio.get(inicio) ?? []
+    candidatos.push(palabras)
+    porInicio.set(inicio, candidatos)
   }
+  for (const candidatos of porInicio.values()) candidatos.sort((a, b) => b.length - a.length)
+  return porInicio
+}
+
+/** Localiza productos completos y aprovecha las expresiones que separan una enumeración. */
+function reconocerProductos(trozo: string, conocidos: Map<string, string[][]>): string[] {
+  const palabras = trozo.split(' ')
+  const normalizadas = palabras.map(claveDeProducto)
+  const items: string[] = []
+  let pendiente = 0
+  let puedeCompletar = false
+
+  function recogerHasta(fin: number) {
+    if (pendiente >= fin) return
+    let inicioNuevo = pendiente
+    if (puedeCompletar) {
+      while (inicioNuevo < fin && VARIANTE.test(normalizadas[inicioNuevo])) inicioNuevo++
+      if (inicioNuevo < fin && ENLACE_DE_NOMBRE.test(normalizadas[inicioNuevo])) inicioNuevo = fin
+      if (inicioNuevo > pendiente) items[items.length - 1] += ` ${palabras.slice(pendiente, inicioNuevo).join(' ')}`
+    }
+    if (inicioNuevo < fin) items.push(palabras.slice(inicioNuevo, fin).join(' '))
+  }
+
+  for (let inicio = 0; inicio < palabras.length;) {
+    const anterior = normalizadas[inicio - 1] ?? ''
+    const complemento = ENLACE_DE_NOMBRE.test(anterior) ||
+      (ARTICULO.test(anterior) && ENLACE_DE_NOMBRE.test(normalizadas[inicio - 2] ?? ''))
+    const palabra = normalizadas[inicio]
+    const producto = !complemento && conocidos.get(palabra)?.find(candidato =>
+      candidato.every((parte, desplazamiento) => parte === normalizadas[inicio + desplazamiento]),
+    )
+
+    if (producto) {
+      const fin = inicio + producto.length
+      recogerHasta(inicio)
+      items.push(palabras.slice(inicio, fin).join(' '))
+      pendiente = inicio = fin
+      puedeCompletar = true
+    } else if (SEPARADOR_ORAL.test(palabra) || (palabra === 'ah' && SEPARADOR_ORAL.test(normalizadas[inicio + 1] ?? ''))) {
+      recogerHasta(inicio)
+      inicio++
+      while (inicio < palabras.length && SEPARADOR_ORAL.test(normalizadas[inicio])) inicio++
+      const peticion = PETICION_AL_PRINCIPIO.exec(palabras.slice(inicio).join(' '))
+      if (peticion) inicio += peticion[0].trim().split(' ').length
+      pendiente = inicio
+      puedeCompletar = false
+    } else {
+      inicio++
+    }
+  }
+  recogerHasta(palabras.length)
   return items
 }
 
-/** Sin separadores, solo divide si puede reconocer el grupo entero. */
-function reconocerProductos(trozo: string, conocidos: Set<string>, maxPalabras: number): string[] {
-  const palabras = trozo.split(' ')
-  const siguiente = new Map<number, number>([[palabras.length, palabras.length]])
-  for (let inicio = palabras.length - 1; inicio >= 0; inicio--) {
-    for (let fin = Math.min(inicio + maxPalabras, palabras.length); fin > inicio; fin--) {
-      if (siguiente.has(fin) && conocidos.has(claveDeProducto(palabras.slice(inicio, fin).join(' ')))) {
-        siguiente.set(inicio, fin)
-        break
+/** Una pausa antes de «sin lactosa» o «integral» puede venir del transcriptor. */
+function tramosDictados(frase: string): string[] {
+  return frase.split(/[;!?]+|(?<!\d)[.,]|[.,](?!\d)/).flatMap(tramo => {
+    const grupos: string[] = []
+    for (const fragmento of tramo.split(/[\r\n]+/)) {
+      const limpio = fragmento.trim().replace(/\s+/g, ' ')
+      if (!limpio || /^(?:ah|por favor)$/i.test(limpio)) continue
+      const primera = claveDeProducto(limpio.split(' ')[0])
+      if (grupos.length > 0 && (ENLACE_DE_NOMBRE.test(primera) || VARIANTE.test(primera))) {
+        grupos[grupos.length - 1] += ` ${limpio}`
+      } else {
+        grupos.push(limpio)
       }
     }
-  }
-  if (!siguiente.has(0)) return [trozo]
+    return grupos
+  })
+}
 
-  const items = []
-  for (let inicio = 0; inicio < palabras.length;) {
-    const fin = siguiente.get(inicio)!
-    items.push(palabras.slice(inicio, fin).join(' '))
-    inicio = fin
+/** Una edición manual define los límites de los nombres, uno por línea. */
+export function nombresDictados(lineas: string[]): string[] {
+  const vistos = new Set<string>()
+  const nombres: string[] = []
+  for (const linea of lineas) {
+    const nombre = linea.trim().replace(/\s+/g, ' ')
+    const clave = claveDeProducto(nombre)
+    if (!clave || vistos.has(clave)) continue
+    vistos.add(clave)
+    nombres.push(conMayuscula(nombre))
   }
-  return items
+  return nombres
 }
 
 /**
@@ -96,32 +160,15 @@ function reconocerProductos(trozo: string, conocidos: Set<string>, maxPalabras: 
  * «Sal y pimienta» se conserva entero si ese producto ya está en la lista.
  */
 export function separarItems(frase: string, productosConocidos: string[] = []): string[] {
-  let resto = frase.trim()
+  let resto = frase.trim().replace(/[,\s]+por favor[.!?]*$/i, '')
   resto = resto.replace(DESTINO_AL_FINAL, '')
   // Solo se quita la petición si queda algo detrás: «compra» a secas es un ítem.
   resto = resto.replace(PETICION_AL_PRINCIPIO, '')
   resto = resto.replace(/[¡¿]/g, '')
 
-  const vistos = new Set<string>()
-  const conocidos = new Set(productosConocidos.map(claveDeProducto))
-  const reconocibles = new Set([...conocidos, ...PRODUCTOS_HABITUALES.map(claveDeProducto)])
-  const maxPalabras = Math.max(...Array.from(reconocibles, nombre => nombre.split(' ').length))
-  const items: string[] = []
-  const grupos = resto.split(/[;!?\r\n]+|(?<!\d)[.,]|[.,](?!\d)/)
-  for (const grupo of grupos) {
-    const limpio = grupo.trim().replace(/^(?:y|e|and)(?:\s+|$)/i, '').replace(/\s+(?:y|e|and)$/i, '')
-    for (const trozo of separarGrupo(limpio, conocidos)) {
-      const texto = trozo.replace(/\s+/g, ' ').trim()
-      if (!texto) continue
-      for (const producto of reconocerProductos(texto, reconocibles, maxPalabras)) {
-        const clave = claveDeProducto(producto)
-        if (vistos.has(clave)) continue
-        vistos.add(clave)
-        items.push(conMayuscula(producto))
-      }
-    }
-  }
-  return items
+  const reconocibles = indexarNombres(productosConocidos)
+  return nombresDictados(tramosDictados(resto)
+    .flatMap(grupo => reconocerProductos(grupo.replace(PETICION_AL_PRINCIPIO, ''), reconocibles)))
 }
 
 function coincidenciasDeProducto(texto: string, items: ListItem[]) {

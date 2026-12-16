@@ -22,6 +22,27 @@ test.describe('separarItems', () => {
       .toEqual(['Cinta americana', 'Tornillos de 2.5 mm', 'Brocas'])
   })
 
+  test('un producto nuevo no impide separar los demás en una transcripción larga', () => {
+    expect(separarItems('leche entera kombucha huevos papel de cocina pan de molde mandarinas queso'))
+      .toEqual(['Leche entera', 'Kombucha', 'Huevos', 'Papel de cocina', 'Pan de molde', 'Mandarinas', 'Queso'])
+    expect(separarItems('arroz cereales con miel pan café y leche huevos', ['Café y leche']))
+      .toEqual(['Arroz', 'Cereales con miel', 'Pan', 'Café y leche', 'Huevos'])
+  })
+
+  test('entiende «también» y «y también» incluso con productos nuevos y sin comas', () => {
+    expect(separarItems('necesito sirope de arce y tambien tahini también apunta miso por favor'))
+      .toEqual(['Sirope de arce', 'Tahini', 'Miso'])
+    expect(separarItems('tahini también y también')).toEqual(['Tahini'])
+    expect(separarItems('add tahini and also miso')).toEqual(['Tahini', 'Miso'])
+  })
+
+  test('conserva un nombre compuesto conocido y reúne su complemento tras una pausa', () => {
+    expect(separarItems('café y leche y también pan\nintegral. Ah, y también leche\nsin lactosa', ['Café y leche']))
+      .toEqual(['Café y leche', 'Pan integral', 'Leche sin lactosa'])
+    expect(separarItems('pan\nintegral y huevos. Por favor, añade queso\ny también arroz.'))
+      .toEqual(['Pan integral', 'Huevos', 'Queso', 'Arroz'])
+  })
+
   test('quita la fórmula de pedir y el destino', () => {
     expect(separarItems('Añade leche, pan y huevos a la compra')).toEqual(['Leche', 'Pan', 'Huevos'])
     expect(separarItems('apunta papel de cocina en la lista de la compra')).toEqual(['Papel de cocina'])

@@ -35,7 +35,7 @@ const DATOS_ESTRUCTURADOS = [
     '@type': 'MobileApplication',
     name: 'Farpi',
     operatingSystem: 'Android',
-    applicationCategory: 'LifestyleApplication',
+    applicationCategory: 'ProductivityApplication',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
     url: PLAY_STORE_URL,
     description: DESCRIPCION,

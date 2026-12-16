@@ -320,3 +320,6 @@ export function useFinanzasState() {
     deleteFixedEntry, deleteExpense, deleteExpenses, deleteBudget, deleteQuote, setQuoteStatus,
   }
 }
+
+/** Lo que devuelve el hook, para las piezas que reciben el estado entero. */
+export type EstadoFinanzas = ReturnType<typeof useFinanzasState>

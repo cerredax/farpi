@@ -83,6 +83,7 @@ export const comun: typeof es = {
     noSeGuardoDocumento: 'The document could not be saved',
     hecho: 'Done',
     tareaEliminada: 'Task deleted',
+    eventoEliminado: 'Event deleted',
     notaEliminada: 'Note deleted',
     itemEliminado: 'Deleted',
   },

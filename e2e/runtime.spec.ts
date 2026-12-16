@@ -617,6 +617,24 @@ test('una tarea eliminada se puede recuperar', async ({ page }) => {
   await expect(edicion.getByRole('button', { name: 'Semanal', exact: true })).toHaveClass(/bg-primary-strong/)
 })
 
+test('un evento eliminado se puede recuperar', async ({ page }) => {
+  await page.goto('/calendar')
+  await page.waitForTimeout(700)
+  await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
+  await page.locator('#event-title').fill('Revisión del coche')
+  await page.getByRole('button', { name: 'Apuntar', exact: true }).click()
+  await page.getByRole('button', { name: /Revisión del coche/ }).first().click()
+
+  const edicion = page.getByRole('dialog', { name: 'Editar lo apuntado' })
+  await edicion.getByRole('button', { name: 'Eliminar' }).click()
+  await edicion.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByRole('button', { name: /Revisión del coche/ })).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Evento eliminado')
+
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.getByRole('button', { name: /Revisión del coche/ }).first()).toBeVisible()
+})
+
 test('una nota eliminada se puede recuperar con su contenido', async ({ page }) => {
   await page.goto('/notes')
   await page.waitForTimeout(700)

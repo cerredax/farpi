@@ -96,6 +96,7 @@ export const comun = {
     hecho: 'Hecho',
     /** Los «Eliminada · Deshacer»: lo que se puede devolver a como estaba. */
     tareaEliminada: 'Tarea eliminada',
+    eventoEliminado: 'Evento eliminado',
     notaEliminada: 'Nota eliminada',
     itemEliminado: 'Eliminado',
   },

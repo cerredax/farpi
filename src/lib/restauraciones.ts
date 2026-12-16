@@ -1,8 +1,9 @@
 import type { Repos } from './repos/types'
-import type { ListItem, Note, Task } from '@/types'
+import { borradorDeEvento } from './events'
+import type { Event, ListItem, Note, Task } from '@/types'
 
 /** Lo que `runMutation` del store sabe hacer: escribir, recargar y decir si se guardó. */
-type Mutacion = (accion: () => Promise<unknown>, porciones?: ('tasks' | 'notes' | 'listItems')[]) => Promise<boolean>
+type Mutacion = (accion: () => Promise<unknown>, porciones?: ('tasks' | 'notes' | 'listItems' | 'events')[]) => Promise<boolean>
 
 /**
  * Las acciones del «Deshacer»: devolver algo a como estaba.
@@ -56,6 +57,13 @@ export function crearRestauraciones(repos: Repos, familyId: string, runMutation:
         })
         if (previa.completed) await repos.tasks.toggleTask(nueva.id)
       }, ['tasks'])
+    },
+
+    /** Solo un evento suelto: una ocurrencia de una serie no se puede volver a atar a ella. */
+    async eventoEliminado(previo: Event): Promise<void> {
+      await runMutation(async () => {
+        await repos.events.createEvent(familyId, borradorDeEvento(previo))
+      }, ['events'])
     },
 
     async notaEliminada(previa: Note): Promise<void> {

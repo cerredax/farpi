@@ -3,9 +3,9 @@
 import { useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { ANOS_DE_CUMPLE } from '@/lib/constants'
-import { extractDate, extractTime, parseLocalDate } from '@/lib/date-utils'
+import { parseLocalDate } from '@/lib/date-utils'
 import { buildWeeklyDates, joinWeekdayNames, maxWeeklyEndDate, weekdayOf } from '@/lib/recurrence'
-import { antelacionDelAviso, daysBetween, eventTitleOr, isRangeKind } from '@/lib/events'
+import { antelacionDelAviso, borradorDeEvento, daysBetween, eventTitleOr, isRangeKind } from '@/lib/events'
 import { validateEventDraft } from '@/lib/validators'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -55,20 +55,7 @@ export function initDraft(
   defaultKind?: EventDraft['kind'],
 ): EventDraft {
   if (mode === 'edit' && initial) {
-    return {
-      title: initial.title,
-      description: initial.description ?? '',
-      date: extractDate(initial.start_at),
-      all_day: initial.all_day,
-      start_time: initial.all_day ? '' : extractTime(initial.start_at),
-      end_time: initial.end_at && !initial.all_day ? extractTime(initial.end_at) : '',
-      child_id: initial.child_id,
-      member_id: initial.member_id,
-      kind: initial.kind,
-      end_date: isRangeKind(initial.kind) && initial.end_at ? extractDate(initial.end_at) : '',
-      birth_year: initial.birth_year ? String(initial.birth_year) : '',
-      remind_before_minutes: initial.remind_before_minutes ?? null,
-    }
+    return borradorDeEvento(initial)
   }
   /**
    * `defaultTime` es la franja que se ha pulsado en el eje de horas (vista Día o

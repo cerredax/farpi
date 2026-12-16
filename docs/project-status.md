@@ -436,7 +436,8 @@ Ninguno está decidido; en este orden de lo que más se nota:
 - **Avisos**: no se avisa de lo que añade otro miembro, ni hay aviso
   por tarea.
 - **Refrescar solas Finanzas, Documentos y Ajustes** (hoy solo `PORCIONES_DEL_DIA`).
-- **Deshacer un evento eliminado**.
+- **Deshacer el borrado de una serie** (una ocurrencia o la serie entera): un evento suelto ya se
+  puede deshacer, pero `createEvent` no sabe volver a atar una ocurrencia a su grupo.
 - **Repetición mensual de eventos**, una serie de verdad sin fin y avisar al editar de que el
   evento es de una serie.
 - **Comidas**: pasar los ingredientes a la lista de la compra y copiar una semana entera.

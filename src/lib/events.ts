@@ -1,7 +1,7 @@
 import { endOfWeek } from 'date-fns'
-import { extractDate } from './date-utils'
+import { extractDate, extractTime } from './date-utils'
 import { ANTELACIONES_DE_AVISO, DURACION_SIN_HORA_FIN } from './constants'
-import type { Event, EventKind, FamilyMember } from '@/types'
+import type { Event, EventDraft, EventKind, FamilyMember } from '@/types'
 
 /**
  * Si un evento cubre un día (un evento puede ocupar un rango). Se trabaja con
@@ -12,6 +12,24 @@ export function eventCoversDay(event: Event, day: Date | string): boolean {
   const inicio = extractDate(event.start_at)
   const fin = event.end_at ? extractDate(event.end_at) : inicio
   return dia >= inicio && dia <= fin
+}
+
+/** El borrador que reconstruye un evento ya guardado: sirve para editarlo y para volver a crearlo. */
+export function borradorDeEvento(event: Event): EventDraft {
+  return {
+    title: event.title,
+    description: event.description ?? '',
+    date: extractDate(event.start_at),
+    all_day: event.all_day,
+    start_time: event.all_day ? '' : extractTime(event.start_at),
+    end_time: event.end_at && !event.all_day ? extractTime(event.end_at) : '',
+    child_id: event.child_id,
+    member_id: event.member_id,
+    kind: event.kind,
+    end_date: isRangeKind(event.kind) && event.end_at ? extractDate(event.end_at) : '',
+    birth_year: event.birth_year ? String(event.birth_year) : '',
+    remind_before_minutes: event.remind_before_minutes ?? null,
+  }
 }
 
 function localDay(date: Date): string {

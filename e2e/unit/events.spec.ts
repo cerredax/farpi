@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { initDraft } from '@/components/calendar/useEventSheet'
-import { agruparPlanesPorDia, antelacionDelAviso, daysBetween, eventoYaPasado, eventCoversDay, eventTitleOr, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, isAbsence, isHoliday, isPersonAvailableOnDay, isPersonOffOnDay, isPlan, isRangeKind, isRestDay, isVacation, partirPlanesProximos, planYaPasado, siguientePlan, topeDeFranjas, vacationEdges, vacationLength } from '@/lib/events'
+import { agruparPlanesPorDia, antelacionDelAviso, borradorDeEvento, daysBetween, eventoYaPasado, eventCoversDay, eventTitleOr, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, isAbsence, isHoliday, isPersonAvailableOnDay, isPersonOffOnDay, isPlan, isRangeKind, isRestDay, isVacation, partirPlanesProximos, planYaPasado, siguientePlan, topeDeFranjas, vacationEdges, vacationLength } from '@/lib/events'
 import { marcasDelDia } from '@/components/calendar/DayActivity'
 import type { FamilyMember } from '@/types'
 import { event } from './fixtures'
@@ -652,5 +652,41 @@ test.describe('marcasDelDia y lo que ya ha pasado', () => {
   test('las vacaciones no cuentan como marca, pasadas o no', () => {
     const marcas = marcasDelDia([event({ kind: 'vacaciones', all_day: true, start_at: '2026-09-01T00:00:00', end_at: '2026-09-03T23:59:00' })], [], miembros, [], ahora)
     expect(marcas).toEqual([])
+  })
+})
+
+
+// El «Deshacer» de un evento eliminado lo vuelve a crear desde este borrador, y el
+// formulario de edición lo abre con el mismo: lo que se guardó tiene que volver
+// entero, sin perder la hora, el aviso ni a quién iba.
+test.describe('borradorDeEvento', () => {
+  test('un plan con hora, aviso y persona vuelve con todo lo suyo', () => {
+    const e = event({
+      title: 'Dentista', description: 'Revisión', start_at: '2026-08-10T17:30:00', end_at: '2026-08-10T18:15:00',
+      member_id: 'm1', remind_before_minutes: 30,
+    })
+    expect(borradorDeEvento(e)).toEqual({
+      title: 'Dentista', description: 'Revisión', date: '2026-08-10', all_day: false,
+      start_time: '17:30', end_time: '18:15', child_id: null, member_id: 'm1', kind: 'evento',
+      end_date: '', birth_year: '', remind_before_minutes: 30,
+    })
+  })
+
+  test('unas vacaciones conservan el último día y no llevan horas', () => {
+    const v = event({ kind: 'vacaciones', all_day: true, start_at: '2026-08-10T00:00:00', end_at: '2026-08-16T23:59:00' })
+    const b = borradorDeEvento(v)
+    expect(b.end_date).toBe('2026-08-16')
+    expect(b.start_time).toBe('')
+    expect(b.end_time).toBe('')
+  })
+
+  test('un cumpleaños conserva el año de nacimiento', () => {
+    const c = event({ kind: 'cumple', all_day: true, start_at: '2026-03-02T00:00:00', birth_year: 2015 })
+    expect(borradorDeEvento(c).birth_year).toBe('2015')
+  })
+
+  test('es lo mismo que abre el formulario de edición', () => {
+    const e = event({ start_at: '2026-08-10T09:00:00', remind_before_minutes: 60 })
+    expect(initDraft('edit', e, undefined)).toEqual(borradorDeEvento(e))
   })
 })

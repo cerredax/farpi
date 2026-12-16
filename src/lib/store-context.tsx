@@ -643,7 +643,14 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
           ['events'],
         )
       },
-      deleteEvent: (id: string) => runMutation(() => repos.events.deleteEvent(id), ['events']),
+      deleteEvent: async (id: string) => {
+        const previo = allEvents.find(e => e.id === id)
+        const hecho = await runMutation(() => repos.events.deleteEvent(id), ['events'])
+        if (hecho && previo && !previo.recurrence_group_id) {
+          setUndoAction({ label: mensajes().eventoEliminado, run: () => restauraciones.eventoEliminado(previo) })
+        }
+        return hecho
+      },
       deleteEventSeries: (groupId: string) => runMutation(() => repos.events.deleteEventSeries(groupId), ['events']),
       createTask: (draft: TaskDraft) =>
         runMutationWith<boolean>(

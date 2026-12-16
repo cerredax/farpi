@@ -355,8 +355,10 @@ En orden. Lo de abajo explica cada punto.
    1,1 mil peticiones permitidas y pico de 305 por hora en toda la web, frente al tope de 100 por
    minuto y por IP). Falta pasarla a 429, con los comandos de `docs/produccion.md`; es un cambio
    en producción y queda a la espera del visto bueno del propietario.
-5. **El botón atrás de Android**: en una TWA sale de la app, y el código no tiene URL ni `popstate`
-   en los formularios. Probarlo en un aparato antes de subir a Play.
+5. **El botón atrás de Android**: cada `BottomSheet` abierto añade una entrada de historial
+   (`lib/historial-sheets.ts`) y «atrás» lo cierra en vez de salir de la app; `e2e/smoke.spec.ts` lo
+   cubre en Chromium. Falta probarlo en una TWA real antes de subir a Play. «Más» queda fuera
+   a propósito (`historial={false}`): sus filas navegan y chocarían con la ruta nueva.
 6. **Google Play**, siguiendo `docs/play-store.md`: Console muestra la última versión de
    producción publicada al 100 % (17-10-2026), con otros cambios listos para enviar a revisión.
    La distribución sigue configurada solo para España.

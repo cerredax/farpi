@@ -93,7 +93,7 @@ export function MoreMenu({ className, children }: { className?: string; children
   }
 
   const sheet = (
-    <BottomSheet open={open} title={t.navegacion.mas} onClose={() => setOpen(false)}>
+    <BottomSheet open={open} title={t.navegacion.mas} onClose={() => setOpen(false)} historial={false}>
       <div className="space-y-4 px-5 pt-1 pb-8">
         <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
           {/* Enlaces de verdad y no botones: llevan a otra pantalla, así que se

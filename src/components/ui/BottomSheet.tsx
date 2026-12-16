@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useId, useRef } from 'react'
 import { X } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
+import { registrarSheetAbierto } from '@/lib/historial-sheets'
 
 interface BottomSheetProps {
   open: boolean
@@ -13,6 +14,12 @@ interface BottomSheetProps {
   footer?: React.ReactNode
   /** Acciones extra en el header, a la izquierda del botón de cerrar. */
   headerActions?: React.ReactNode
+  /**
+   * Si el botón atrás del sistema lo cierra (por defecto, sí). Solo se apaga en
+   * un sheet cuyo contenido navega: la entrada de historial que añade chocaría
+   * con la de la ruta nueva.
+   */
+  historial?: boolean
 }
 
 /**
@@ -27,9 +34,10 @@ if (typeof document !== 'undefined') {
   }, true)
 }
 
-export function BottomSheet({ open, title, onClose, children, footer, headerActions }: BottomSheetProps) {
+export function BottomSheet({ open, title, onClose, children, footer, headerActions, historial = true }: BottomSheetProps) {
   const t = useT()
   const titleId = useId()
+  const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const cerrar = useEffectEvent(onClose)
 
@@ -102,6 +110,12 @@ export function BottomSheet({ open, title, onClose, children, footer, headerActi
       }
     }
   }, [open])
+
+  // «Atrás» cierra el sheet (ver `lib/historial-sheets.ts`).
+  useEffect(() => {
+    if (!open || !historial) return
+    return registrarSheetAbierto(id, cerrar)
+  }, [open, historial, id])
 
   return (
     <>

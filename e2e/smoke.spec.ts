@@ -104,6 +104,29 @@ test('el sheet de tareas abre como diálogo con campos etiquetados', async ({ pa
   await expect(dialog).toHaveAttribute('inert', '')
 })
 
+// El botón atrás del sistema cierra el sheet y no saca de la pantalla: en una TWA de
+// Android, sin esto, «atrás» tiraba de la app con un formulario a medio escribir.
+test('el botón atrás cierra el sheet abierto y se queda en la pantalla', async ({ page }) => {
+  await page.goto('/home')
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Nueva tarea' })
+  await expect(dialog).toBeVisible()
+
+  await page.goBack()
+  await expect(dialog).toHaveAttribute('inert', '')
+  await expect(page).toHaveURL(/\/tasks$/)
+
+  // Cerrarlo con la X no deja una entrada de más: el siguiente atrás ya sale de /tasks.
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(dialog).toHaveAttribute('inert', '')
+  await page.waitForTimeout(300)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/home$/)
+})
+
 // El sheet de tareas se cierra cuando la tarea **ya se ha guardado**. Se cerraba al
 // pulsar, y con la red caída lo escrito se perdía: el aviso salía con el sheet
 // cerrado y había que volver a teclearla. El fallo se fuerza haciendo que el mock

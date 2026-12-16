@@ -76,7 +76,7 @@ El mock debe comportarse lo más parecido posible a Supabase:
 - Invitaciones separadas de miembros reales.
 - Lo que en la base hace una clave ajena, el mock lo imita a mano: el `on delete cascade` de
   una familia y el `on delete set null` de una partida o de una persona, en `store/family.ts`
-  y en `budgets.ts`.
+  y en `budgets/`.
 
 ## Supabase
 
@@ -840,7 +840,7 @@ la peligrosa de verdad, porque no tiene ninguna guarda de fecha.
   hueco de un mes por el que se colaba justo lo que venía a evitar: agosto se cerró el 1 de
   septiembre copiando unas nóminas y unos recibos creados ese mismo día 1, y acabó diciendo que
   entraron 3.130 € que nadie vio. `close_month_copy` filtra por `created_at` contra el primer
-  instante del mes siguiente (`existiaEnElMes` en `budgets.ts` hace lo mismo en el mock), y **si
+  instante del mes siguiente (`existiaEnElMes` en `budgets/plantilla.ts` hace lo mismo en el mock), y **si
   había plantilla pero nada de ella estuvo en ese mes, no cierra**: el mes se queda en
   `sin-plan`, que suma cero y lo dice.
 - **El cierre a mano existe, y es un atajo, no una tarea.** Como el mes en curso es espejo, no se
@@ -1336,7 +1336,7 @@ dentro de un componente ni de una ruta**. Y si se toca, su test en `e2e/unit/` c
   `recurrence.ts`, `assignees.ts` (a quién se asigna algo), `events.ts` (qué días ocupa un
   evento y quién no está), `meal-slots.ts`, `agenda.ts` (los tramos de la agenda),
   `timeline.ts` (dónde cae cada evento en el eje de horas y cómo se reparten los que
-  coinciden), `budgets.ts`, `quotes.ts` —aparte de `budgets.ts` para que un archivo no tenga
+  coinciden), `budgets/`, `quotes.ts` —aparte de `budgets/` para que un archivo no tenga
   dentro los dos significados de «presupuesto»—, `finanzas.ts` (el dinero en céntimos y cómo se
   escribe), `birthdays.ts`, `reminders.ts`, `errores.ts` (el fallo de Postgres dicho en
   castellano), `export.ts`, `peticiones.ts`, `push.ts`, `family-config.ts` y `text.ts`.

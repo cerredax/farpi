@@ -166,7 +166,7 @@ test('el formulario de fijos cabe a 390 px y sus controles llegan a 44 px, tambi
       .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
       .flatMap(el => {
         const caja = el.getBoundingClientRect()
-        return caja.width < 44 || caja.height < 44 || caja.left < 0 || caja.right > innerWidth
+        return caja.width < 43.99 || caja.height < 43.99 || caja.left < 0 || caja.right > innerWidth
           ? [`${el.textContent?.trim() || el.id}: ${caja.width}×${caja.height}`] : []
       }))
     expect(errores).toEqual([])

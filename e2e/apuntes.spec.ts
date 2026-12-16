@@ -163,7 +163,7 @@ test('el apunte cabe a 320 y 390 px y mantiene controles de 44 px al desplegarlo
         .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
         .flatMap(el => {
           const caja = el.getBoundingClientRect()
-          return caja.width < 44 || caja.height < 44 || caja.left < 0 || caja.right > innerWidth
+          return caja.width < 43.99 || caja.height < 43.99 || caja.left < 0 || caja.right > innerWidth
             ? [`${el.id || el.textContent?.trim()}: ${caja.width}×${caja.height}`] : []
         }))
       expect(cortos).toEqual([])

@@ -1,5 +1,6 @@
+import { centsToInput } from './finanzas'
 import { normalizaParaBuscar } from './text'
-import type { Quote } from '@/types'
+import type { Quote, QuoteDraft } from '@/types'
 
 /**
  * Los presupuestos que te pasan de fuera: el fontanero, el dentista, la reforma
@@ -89,4 +90,16 @@ export function titulosDePresupuestos(quotes: Quote[]): string[] {
     if (!vistos.has(clave)) vistos.set(clave, q.title.trim())
   }
   return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es'))
+}
+
+/** El borrador que reconstruye un presupuesto pedido: sirve para editarlo y para volver a crearlo. */
+export function borradorDePedido(pedido: Quote): QuoteDraft {
+  return {
+    title: pedido.title,
+    provider: pedido.provider,
+    amount: centsToInput(pedido.amount_cents),
+    status: pedido.status,
+    valid_until: pedido.valid_until ?? '',
+    notes: pedido.notes ?? '',
+  }
 }

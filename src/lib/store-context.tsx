@@ -717,7 +717,12 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       copyMealDay: (sourceDate: string, targetDate: string, repeatUntil?: string) =>
         runMutation(() => repos.meals.copyMealDay(familyId, sourceDate, targetDate, repeatUntil), ['meals']),
       updateMeal: (id: string, draft: MealDraft) => runMutation(() => repos.meals.updateMeal(id, draft), ['meals']),
-      deleteMeal: (id: string) => runMutation(() => repos.meals.deleteMeal(id), ['meals']),
+      deleteMeal: async (id: string) => {
+        const previa = meals.find(m => m.id === id)
+        const hecho = await runMutation(() => repos.meals.deleteMeal(id), ['meals'])
+        if (hecho && previa) setUndoAction({ label: mensajes().comidaEliminada, run: () => restauraciones.comidaEliminada(previa) })
+        return hecho
+      },
       createNote: (draft: NoteDraft) => runMutation(() => repos.notes.createNote(familyId, draft), ['notes']),
       updateNote: (id: string, draft: NoteDraft) => runMutation(() => repos.notes.updateNote(id, draft), ['notes']),
       deleteNote: async (id: string) => {
@@ -764,11 +769,21 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         ['expenses'],
       ),
       updateExpense: (id: string, draft: ExpenseDraft) => runMutation(() => repos.expenses.updateExpense(id, draft), ['expenses']),
-      deleteExpense: (id: string) => runMutation(() => repos.expenses.deleteExpense(id), ['expenses']),
+      deleteExpense: async (id: string) => {
+        const previo = expenses.find(e => e.id === id)
+        const hecho = await runMutation(() => repos.expenses.deleteExpense(id), ['expenses'])
+        if (hecho && previo) setUndoAction({ label: mensajes().apunteEliminado, run: () => restauraciones.apunteEliminado(previo) })
+        return hecho
+      },
       deleteExpenses: (ids: string[]) => runMutation(() => repos.expenses.deleteExpenses(ids), ['expenses']),
       createQuote: (draft: QuoteDraft) => runMutation(() => repos.quotes.createQuote(familyId, draft), ['quotes']),
       updateQuote: (id: string, draft: QuoteDraft) => runMutation(() => repos.quotes.updateQuote(id, draft), ['quotes']),
-      deleteQuote: (id: string) => runMutation(() => repos.quotes.deleteQuote(id), ['quotes']),
+      deleteQuote: async (id: string) => {
+        const previo = quotes.find(q => q.id === id)
+        const hecho = await runMutation(() => repos.quotes.deleteQuote(id), ['quotes'])
+        if (hecho && previo) setUndoAction({ label: mensajes().pedidoEliminado, run: () => restauraciones.pedidoEliminado(previo) })
+        return hecho
+      },
       setQuoteStatus: (id: string, status: QuoteStatus) =>
         runMutation(() => repos.quotes.setQuoteStatus(id, status), ['quotes']),
       closeMonthNow: (month: string) => runMutation(() => repos.monthPlans.closeMonthNow(familyId, month), ['monthPlans']),

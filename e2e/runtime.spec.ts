@@ -617,6 +617,24 @@ test('un evento eliminado se puede recuperar', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Revisión del coche/ }).first()).toBeVisible()
 })
 
+test('una comida eliminada se puede recuperar', async ({ page }) => {
+  await page.goto('/meals')
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Añadir comida' }).first().click()
+  const alta = page.getByRole('dialog', { name: 'Añadir comida' })
+  await page.locator('#meal-name').fill('Croquetas de prueba')
+  await alta.getByRole('button', { name: 'Guardar comida' }).click()
+  await expect(page.getByText('Croquetas de prueba').first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Editar Croquetas de prueba' }).click()
+  await page.getByRole('dialog', { name: 'Editar comida' }).getByRole('button', { name: 'Eliminar comida' }).click()
+  await expect(page.getByText('Croquetas de prueba')).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Comida eliminada')
+
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.getByText('Croquetas de prueba').first()).toBeVisible()
+})
+
 test('una nota eliminada se puede recuperar con su contenido', async ({ page }) => {
   await page.goto('/notes')
   await page.waitForTimeout(700)

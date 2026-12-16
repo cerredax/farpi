@@ -7,7 +7,7 @@ import { SheetFooter } from '@/components/ui/SheetFooter'
 import { Suggestions } from '@/components/ui/Suggestions'
 import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
 import { QUOTE_STATUSES } from '@/lib/constants'
-import { centsToInput } from '@/lib/finanzas'
+import { borradorDePedido } from '@/lib/quotes'
 import { useT } from '@/lib/i18n/contexto'
 import { validateQuoteDraft } from '@/lib/validators'
 import type { Quote, QuoteDraft } from '@/types'
@@ -24,14 +24,7 @@ interface QuoteSheetProps {
 
 function initDraft(initial: Quote | null | undefined): QuoteDraft {
   if (initial) {
-    return {
-      title: initial.title,
-      provider: initial.provider,
-      amount: centsToInput(initial.amount_cents),
-      status: initial.status,
-      valid_until: initial.valid_until ?? '',
-      notes: initial.notes ?? '',
-    }
+    return borradorDePedido(initial)
   }
   return { title: '', provider: '', amount: '', status: 'pedido', valid_until: '', notes: '' }
 }
@@ -55,7 +48,7 @@ export function QuoteSheet({ open, initial, titulos, onClose, onSave, onDelete }
     initialDraft: () => initDraft(initial),
     validate: validateQuoteDraft,
   })
-  const { confirming, handleDelete } = useSheetDelete({ initial, onDelete, onClose })
+  const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })
 
   const handleSubmit = submitHandler(valid => onSave(valid), onClose)
 
@@ -71,7 +64,7 @@ export function QuoteSheet({ open, initial, titulos, onClose, onSave, onDelete }
           submitLabel={initial ? textos.guardar : textos.apuntar}
           error={formError}
           onDelete={initial
-            ? { confirming, onClick: handleDelete, idleLabel: textos.eliminar, confirmLabel: textos.confirmarEliminacion }
+            ? { onClick: handleDelete, idleLabel: textos.eliminar }
             : undefined}
         />
       }

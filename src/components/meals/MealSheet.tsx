@@ -7,6 +7,7 @@ import { Suggestions } from '@/components/ui/Suggestions'
 import { PLATOS_SUGERIDOS } from '@/lib/constants'
 import { getLocalDateString } from '@/lib/date-utils'
 import { editableMealSlots, mealSlotHasCourses } from '@/lib/meal-slots'
+import { borradorDeComida } from '@/lib/meals'
 import { selectSuggestions } from '@/lib/selectors'
 import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
 import { validateMealDraft } from '@/lib/validators'
@@ -50,14 +51,7 @@ function initDraft(
   defaultSlot?: MealSlot,
 ): MealDraft {
   if (mode === 'edit' && initial) {
-    return {
-      date: initial.date,
-      slot: initial.slot,
-      name: initial.name,
-      second_course: initial.second_course ?? '',
-      dessert: initial.dessert ?? '',
-      notes: initial.notes ?? '',
-    }
+    return borradorDeComida(initial)
   }
   return {
     date: defaultDate ?? getLocalDateString(),
@@ -103,7 +97,7 @@ export function MealSheet({
     initialDraft: () => initDraft(mode, initial, franjas.map(f => f.key), defaultDate, defaultSlot),
     validate: validateMealDraft,
   })
-  const { confirming, handleDelete } = useSheetDelete({ initial, onDelete, onClose })
+  const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })
   const diccionario = useT()
   const t = diccionario.comidas.mealSheet
 
@@ -142,7 +136,7 @@ export function MealSheet({
           submitLabel={mode === 'create' ? t.guardarComida : t.guardarCambios}
           error={formError}
           onDelete={mode === 'edit'
-            ? { confirming, onClick: handleDelete, idleLabel: t.eliminarComida, confirmLabel: t.confirmarEliminacion }
+            ? { onClick: handleDelete, idleLabel: t.eliminarComida }
             : undefined}
         />
       }

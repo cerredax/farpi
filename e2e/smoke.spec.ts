@@ -222,6 +222,47 @@ test('un gasto que apunta otra persona aparece en Finanzas sin recargar', async 
   await expect(page.getByText('Cena en grupo').first()).toBeVisible()
 })
 
+// Un apunte de Finanzas se borra de un toque y se recupera con su importe y su concepto.
+test('un apunte eliminado se puede recuperar con su importe', async ({ page }) => {
+  await page.goto('/finances')
+  await page.getByRole('button', { name: 'Nuevo apunte', exact: true }).click()
+  const alta = page.getByRole('dialog', { name: 'Nuevo apunte', exact: true })
+  await page.locator('#expense-amount').fill('12,34')
+  await page.locator('#expense-description').fill('Gasto efímero')
+  await alta.getByRole('button', { name: 'Apuntar gasto', exact: true }).click()
+  await expect(alta).toHaveAttribute('inert', '')
+
+  await page.getByText('Gasto efímero').first().click()
+  await page.getByRole('dialog', { name: 'Editar apunte' }).getByRole('button', { name: 'Eliminar' }).click()
+  await expect(page.getByText('Gasto efímero')).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Apunte eliminado')
+
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.getByText('Gasto efímero').first()).toBeVisible()
+  await expect(page.getByText('12,34').first()).toBeVisible()
+})
+
+// Y un presupuesto pedido, con su estado.
+test('un presupuesto pedido eliminado se puede recuperar', async ({ page }) => {
+  await page.goto('/finances')
+  await page.getByRole('tab', { name: 'Presupuestos' }).click()
+  await page.getByRole('button', { name: 'Nuevo presupuesto pedido' }).click()
+  const alta = page.getByRole('dialog', { name: 'Nuevo presupuesto' })
+  await page.locator('#quote-title').fill('Reforma del trastero')
+  await page.locator('#quote-provider').fill('Carpintería Ruiz')
+  await page.locator('#quote-amount').fill('850')
+  await alta.getByRole('button', { name: 'Apuntar presupuesto' }).click()
+  await expect(page.getByText('Reforma del trastero').first()).toBeVisible()
+
+  await page.getByText('Carpintería Ruiz').first().click()
+  await page.getByRole('dialog', { name: 'Editar presupuesto' }).getByRole('button', { name: 'Eliminar presupuesto' }).click()
+  await expect(page.getByText('Reforma del trastero')).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Presupuesto eliminado')
+
+  await page.getByRole('button', { name: 'Deshacer', exact: true }).click()
+  await expect(page.getByText('Reforma del trastero').first()).toBeVisible()
+})
+
 // «¿Qué me toca a mí?»: con tareas de más de una persona, una fila de chips filtra
 // por quién las tiene. En los datos de demo hay de Carlos (que es quien está
 // dentro), de María, de Cris y de toda la casa.

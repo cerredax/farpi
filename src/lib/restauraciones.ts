@@ -1,9 +1,13 @@
 import type { Repos } from './repos/types'
+import { borradorDeApunte } from './budgets'
 import { borradorDeEvento } from './events'
-import type { Event, ListItem, Note, Task } from '@/types'
+import { textosDelNavegador } from './i18n'
+import { borradorDeComida } from './meals'
+import { borradorDePedido } from './quotes'
+import type { Event, Expense, ListItem, MealPlan, Note, Quote, Task } from '@/types'
 
 /** Lo que `runMutation` del store sabe hacer: escribir, recargar y decir si se guardó. */
-type Mutacion = (accion: () => Promise<unknown>, porciones?: ('tasks' | 'notes' | 'listItems' | 'events')[]) => Promise<boolean>
+type Mutacion = (accion: () => Promise<unknown>, porciones?: ('tasks' | 'notes' | 'listItems' | 'events' | 'meals' | 'expenses' | 'quotes')[]) => Promise<boolean>
 
 /**
  * Las acciones del «Deshacer»: devolver algo a como estaba.
@@ -64,6 +68,33 @@ export function crearRestauraciones(repos: Repos, familyId: string, runMutation:
       await runMutation(async () => {
         await repos.events.createEvent(familyId, borradorDeEvento(previo))
       }, ['events'])
+    },
+
+    /**
+     * Una comida es única por día y franja: si mientras tanto alguien ha apuntado otra
+     * en ese hueco, no se pisa —se dice—, porque el repo la sobrescribiría.
+     */
+    async comidaEliminada(previa: MealPlan): Promise<void> {
+      await runMutation(async () => {
+        const hoy = await repos.meals.getMeals(familyId)
+        if (hoy.some(m => m.date === previa.date && m.slot === previa.slot)) {
+          throw new Error(textosDelNavegador().comun.store.comidaOcupada)
+        }
+        await repos.meals.createMeal(familyId, borradorDeComida(previa))
+      }, ['meals'])
+    },
+
+    /** Con su huella del banco, si la tenía: el hueco que dejó el borrado es el suyo. */
+    async apunteEliminado(previo: Expense): Promise<void> {
+      await runMutation(async () => {
+        await repos.expenses.createExpense(familyId, { ...borradorDeApunte(previo), import_ref: previo.import_ref })
+      }, ['expenses'])
+    },
+
+    async pedidoEliminado(previo: Quote): Promise<void> {
+      await runMutation(async () => {
+        await repos.quotes.createQuote(familyId, borradorDePedido(previo))
+      }, ['quotes'])
     },
 
     async notaEliminada(previa: Note): Promise<void> {

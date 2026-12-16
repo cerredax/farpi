@@ -6,7 +6,7 @@
  */
 
 export { mesDe, mesVecino, mesCorto, mesesNavegables, diasDelMes, debeCerrarseElMesPasado } from './meses'
-export { apuntesDelMes, soloGastos, soloIngresos, sumaDe, agrupaApuntesPorDia, agrupaApuntesPorMes, buscaApuntes, descripcionesFrecuentes, conceptosRepetidos, partidasOrdenadas, partidasPorUso } from './apuntes'
+export { borradorDeApunte, apuntesDelMes, soloGastos, soloIngresos, sumaDe, agrupaApuntesPorDia, agrupaApuntesPorMes, buscaApuntes, descripcionesFrecuentes, conceptosRepetidos, partidasOrdenadas, partidasPorUso } from './apuntes'
 export type { GrupoDeApuntes, ApunteSugerido, ConceptoRepetido } from './apuntes'
 export { fijosDe, sumaDeFijos, ajusteDelMes, existiaEnElMes, plantillaDelMes, sumaDeLineas } from './plantilla'
 export type { FijoDelMes, PartidaDelMes, OrigenDelMes, PlantillaDelMes } from './plantilla'

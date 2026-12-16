@@ -56,7 +56,9 @@ demo persiste en `localStorage` y sirve de fallback y de entorno de la suite e2e
   final de su lista. Solo se ofrece si la operación salió bien: un «Deshacer» colgando de un
   borrado que falló duplicaría el elemento. Un evento suelto eliminado también se
   puede deshacer (`restauraciones.eventoEliminado`, con `borradorDeEvento`); **el de una serie no**:
-  `createEvent` no sabe volver a atar una ocurrencia a su grupo, y la perdería. El aviso dura 8 s.
+  `createEvent` no sabe volver a atar una ocurrencia a su grupo, y la perdería. Lo mismo vale para
+  una **comida**, un **apunte** y un **presupuesto pedido** (`comidaEliminada`, `apunteEliminado`,
+  `pedidoEliminado`, con `borradorDeComida`, `borradorDeApunte` y `borradorDePedido`). El aviso dura 8 s.
 - El hook experimental `src/hooks/useFamily.ts` y los stubs sueltos de `src/lib/repos/*`
   (salvo `types.ts`) se eliminaron por obsoletos.
 
@@ -1432,18 +1434,21 @@ estaba al final, detrás de dos rejillas de chips, ocupando el sitio unas notas 
 escriben. Lo que cuesta el cambio, y se acepta: la etiqueta pasa a «Empieza el» cuando la tarea
 se repite, y eso queda dos campos por encima de donde se toca la repetición.
 
-**Borrar una tarea, una nota, un ítem o un evento suelto es un toque, y la red es el «Deshacer».**
+**Borrar una tarea, una nota, un ítem, un evento suelto, una comida, un apunte o un presupuesto
+pedido es un toque, y la red es el «Deshacer».**
 Hasta el 16-12-2026 pedían además confirmación (el doble toque de `DeleteButton`, con la
 papelera de la fila que crecía hasta decir «Borrar» y se desarmaba sola a los 4 s). Con el
 «Deshacer» de 8 s detrás, ese paso era protección doble y obligaba a tocar dos veces —y a abrir
 el ítem antes— para algo que se puede devolver. `useSheetDelete` lo recibe como `alToque`. La
 papelera de la tarea sigue en el borde derecho de la tarjeta, donde aterriza el pulgar, y un
 toque sin querer se arregla con el aviso, no con un paso previo. **Solo vale para lo que el store
-sabe deshacer**: un evento de una serie no (ver arriba) y conserva su confirmación.
+sabe deshacer**: un evento de una serie no (ver arriba) y conserva su confirmación. Una comida
+restaurada no pisa el hueco si otra persona lo ha rellenado mientras tanto (el repo la
+sobrescribiría): lo dice y no la recupera. Un apunte vuelve con su huella del banco.
 
-**El resto del borrado normal sigue siendo el doble toque de `DeleteButton`** (comida, gasto, fijo,
-presupuesto pedido, documento): «Eliminar» pasa a «Confirmar» y el segundo toque cierra el sheet.
-Cuando alguno de ellos tenga su «Deshacer», pasará a un toque con `alToque`.
+**Siguen con el doble toque de `DeleteButton`**: el fijo y el documento. Un fijo se lleva con él
+sus ajustes de mes (`on delete cascade`), que no se pueden volver a crear con `createFixedEntry`, y
+un documento es un papel importante. «Eliminar» pasa a «Confirmar» y el segundo toque cierra el sheet.
 
 **Cuatro borrados se salen de ahí y preguntan en el sheet**: eliminar una lista, una partida, una
 persona y una familia. El criterio es el mismo —*el doble toque vale para lo que se ve*—: estos

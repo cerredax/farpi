@@ -50,7 +50,6 @@ export const comidas = {
     guardarComida: 'Guardar comida',
     guardarCambios: 'Guardar cambios',
     eliminarComida: 'Eliminar comida',
-    confirmarEliminacion: 'Confirmar eliminación',
     fecha: 'Fecha',
     franja: 'Franja',
     yaTienePlato: 'Este horario ya tiene plato (se reemplazará)',

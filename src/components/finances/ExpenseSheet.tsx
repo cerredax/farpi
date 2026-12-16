@@ -13,9 +13,8 @@ import { Suggestions } from '@/components/ui/Suggestions'
 import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
 import { useStore } from '@/lib/store-context'
 import { resolveAssignee } from '@/lib/assignees'
-import { descripcionesFrecuentes, partidasPorUso } from '@/lib/budgets'
+import { borradorDeApunte, descripcionesFrecuentes, partidasPorUso } from '@/lib/budgets'
 import { getLocalDateString, parseLocalDate } from '@/lib/date-utils'
-import { centsToInput } from '@/lib/finanzas'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import { validateExpenseDraft } from '@/lib/validators'
@@ -49,15 +48,7 @@ function initDraft(
   fechaPorDefecto: string,
 ): ExpenseDraft {
   if (initial) {
-    return {
-      kind: initial.kind,
-      amount: centsToInput(initial.amount_cents),
-      date: initial.date,
-      description: initial.description ?? '',
-      budget_id: initial.budget_id,
-      child_id: initial.child_id,
-      member_id: initial.member_id,
-    }
+    return borradorDeApunte(initial)
   }
   // Nace como gasto: es lo que se apunta noventa y nueve veces de cada cien. Lo
   // que entra de verdad todos los meses son los fijos, no esto.
@@ -117,7 +108,7 @@ export function ExpenseSheet({ open, initial, empezado, fechaPorDefecto, budgets
     initialDraft: () => initDraft(initial, empezado, fechaPorDefecto),
     validate: validateExpenseDraft,
   })
-  const { confirming, handleDelete } = useSheetDelete({ initial, onDelete, onClose })
+  const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })
 
   const esIngreso = draft.kind === 'ingreso'
 
@@ -152,7 +143,7 @@ export function ExpenseSheet({ open, initial, empezado, fechaPorDefecto, budgets
           submitLabel={initial ? textos.guardar : esIngreso ? textos.apuntarIngreso : textos.apuntarGasto}
           error={formError}
           onDelete={initial
-            ? { confirming, onClick: handleDelete, idleLabel: textos.eliminar, confirmLabel: textos.confirmarEliminacion }
+            ? { onClick: handleDelete, idleLabel: textos.eliminar }
             : undefined}
         />
       }

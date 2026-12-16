@@ -1,6 +1,7 @@
 /** Los apuntes del día a día: filtrar por mes, sumar, agrupar, buscar y sugerir. */
+import { centsToInput } from '../finanzas'
 import { normalizaParaBuscar } from '../text'
-import type { Budget, Expense, MovementKind } from '@/types'
+import type { Budget, Expense, ExpenseDraft, MovementKind } from '@/types'
 import { mesDe } from './meses'
 
 /**
@@ -213,4 +214,20 @@ export function partidasPorUso(budgets: Budget[], expenses: Expense[]): Budget[]
   }
   if (usos.size === 0) return partidasOrdenadas(budgets)
   return partidasOrdenadas(budgets).sort((a, b) => (usos.get(b.id) ?? 0) - (usos.get(a.id) ?? 0))
+}
+
+/**
+ * El borrador que reconstruye un apunte guardado, sin su huella del banco: sirve para
+ * editarlo y, con la huella añadida, para volver a crearlo.
+ */
+export function borradorDeApunte(apunte: Expense): ExpenseDraft {
+  return {
+    kind: apunte.kind,
+    amount: centsToInput(apunte.amount_cents),
+    date: apunte.date,
+    description: apunte.description ?? '',
+    budget_id: apunte.budget_id,
+    child_id: apunte.child_id,
+    member_id: apunte.member_id,
+  }
 }

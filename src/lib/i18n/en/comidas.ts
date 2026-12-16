@@ -47,7 +47,6 @@ export const comidas: typeof es = {
     guardarComida: 'Save meal',
     guardarCambios: 'Save changes',
     eliminarComida: 'Delete meal',
-    confirmarEliminacion: 'Confirm deletion',
     fecha: 'Date',
     franja: 'Meal',
     yaTienePlato: 'This meal already has a dish (it will be replaced)',

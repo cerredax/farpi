@@ -47,7 +47,7 @@ export const HomeTasks = memo(function HomeTasks({ pendingTasks, onToggle }: Hom
             />
             <p className="flex-1 text-sm font-medium text-ink leading-snug">{task.title}</p>
             {task.due_date && (
-              <span className="text-[10px] font-semibold text-muted flex-shrink-0">
+              <span className="text-[11px] font-semibold text-muted flex-shrink-0">
                 {task.due_date.slice(5).replace('-', '/')}
               </span>
             )}

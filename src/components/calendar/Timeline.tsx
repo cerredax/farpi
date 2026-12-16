@@ -122,7 +122,7 @@ function EventBlock({ bloque, desde, kids, members, onEdit }: {
           por defecto (`DURACION_SIN_HORA_FIN`) y por tanto nunca llegaba al
           mínimo. Si el bloque es muy corto, el recorte lo hace `overflow-hidden`,
           que es mejor que decidir por él que no lo necesita. */}
-      <span className="block truncate text-[10px] font-semibold leading-tight text-muted">
+      <span className="block truncate text-[11px] font-semibold leading-tight text-muted">
         {hora} · {quien}
       </span>
     </button>
@@ -330,7 +330,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
           const hoy = isToday(day)
           return (
             <div key={day.toISOString()} className="flex flex-col items-center gap-0.5 py-2" style={{ gridColumn: i + 2, gridRow: 1 }}>
-              <span className={`text-[10px] font-bold uppercase tracking-widest ${hoy ? 'text-hoy-strong' : 'text-muted'}`}>
+              <span className={`text-[11px] font-bold uppercase tracking-widest ${hoy ? 'text-hoy-strong' : 'text-muted'}`}>
                 {capitalize(format(day, days.length === 1 ? 'EEEE' : 'EEE', { locale }))}
               </span>
               <span
@@ -355,7 +355,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
               en versalitas espaciadas partía en dos líneas y se comía el alto de
               la franja. */}
           <span
-            className={CANAL_FIJO + ' flex items-center justify-end whitespace-nowrap bg-white pr-2 text-[9px] font-bold text-muted'}
+            className={CANAL_FIJO + ' flex items-center justify-end whitespace-nowrap bg-white pr-2 text-[10px] font-bold text-muted'}
             style={ESTILO_CANAL}
           >
             {/* El fondo va en dos capas porque el de la franja es translúcido:
@@ -371,7 +371,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
               {festivos.map(event => holidayName(event) && (
                 <span
                   key={event.id}
-                  className="truncate px-1 text-[10px] font-bold uppercase tracking-wide text-muted"
+                  className="truncate px-1 text-[11px] font-bold uppercase tracking-wide text-muted"
                 >
                   {holidayName(event)}
                 </span>
@@ -381,7 +381,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
                 return (
                   <span
                     key={event.id}
-                    className="etiqueta-persona px-1 py-0.5 text-[10px]"
+                    className="etiqueta-persona px-1 py-0.5 text-[11px]"
                     style={{ backgroundColor: fondoDePersona(eventColor(event, members, kids)) }}
                   >
                     {isVacation(event) ? t.ausencia.vacaciones(quien) : t.ausencia.descanso(quien)}
@@ -396,7 +396,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
               {cumplesDelDia.map(event => (
                 <span
                   key={event.id}
-                  className="etiqueta-persona flex items-center gap-1 px-1 py-0.5 text-[10px]"
+                  className="etiqueta-persona flex items-center gap-1 px-1 py-0.5 text-[11px]"
                   data-pasado={eventoYaPasado(event, new Date()) ? 'true' : undefined}
                   style={{ backgroundColor: (eventoYaPasado(event, new Date()) ? fondoDePersonaApagado : fondoDePersona)(eventColor(event, members, kids)) }}
                 >
@@ -410,14 +410,14 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
                   type="button"
                   onClick={() => onEdit(event)}
                   data-pasado={eventoYaPasado(event, new Date()) ? 'true' : undefined}
-                  className={`truncate rounded px-1 py-0.5 text-left text-[10px] font-bold transition-shadow hover:shadow-sm ${eventoYaPasado(event, new Date()) ? 'text-muted' : 'text-ink'}`}
+                  className={`truncate rounded px-1 py-0.5 text-left text-[11px] font-bold transition-shadow hover:shadow-sm ${eventoYaPasado(event, new Date()) ? 'text-muted' : 'text-ink'}`}
                   style={{ backgroundColor: `${eventColor(event, members, kids)}${eventoYaPasado(event, new Date()) ? '1A' : '33'}` }}
                 >
                   {event.title}
                 </button>
               ))}
               {delDia.length > 0 && (
-                <span className="px-1 text-[10px] font-bold text-muted">
+                <span className="px-1 text-[11px] font-bold text-muted">
                   {t.tareas(delDia.length)}
                 </span>
               )}
@@ -446,7 +446,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
             {horas.map((hora, i) => (
               <span
                 key={hora}
-                className="absolute right-2 -translate-y-1/2 text-[10px] font-bold text-muted"
+                className="absolute right-2 -translate-y-1/2 text-[11px] font-bold text-muted"
                 style={{ top: enHoras(i) }}
               >
                 {String(hora).padStart(2, '0')}:00

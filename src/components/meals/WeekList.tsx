@@ -50,7 +50,7 @@ export function WeekList({ weekDays, slots, mealsByCell, onCreate, onEdit, onCop
             <div className={`flex items-center justify-between px-4 py-2.5 border-b border-hairline ${esHoy ? 'bg-primary-tint' : ''}`}>
               <p className={`text-sm font-extrabold ${esHoy ? 'text-primary-strong' : 'text-ink'}`}>
                 {capitalize(format(day, formatos.diaDeLista, { locale }))}
-                {esHoy && <span className="ml-2 text-[10px] font-bold uppercase tracking-widest text-primary-strong">{t.hoy}</span>}
+                {esHoy && <span className="ml-2 text-[11px] font-bold uppercase tracking-widest text-primary-strong">{t.hoy}</span>}
               </p>
               <button
                 type="button"
@@ -85,7 +85,7 @@ export function WeekList({ weekDays, slots, mealsByCell, onCreate, onEdit, onCop
                       >
                         <span className="w-6 flex-shrink-0 text-center text-base">{slot.emoji}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[10px] font-bold uppercase tracking-wide text-muted">{franjas[slot.key]}</span>
+                          <span className="block text-[11px] font-bold uppercase tracking-wide text-muted">{franjas[slot.key]}</span>
                           <span className="block truncate text-sm font-semibold text-ink">{primero}</span>
                           {siguientes.length > 0 && (
                             <span className="block truncate text-xs text-muted">{siguientes.join(' · ')}</span>

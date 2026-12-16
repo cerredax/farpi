@@ -207,12 +207,12 @@ function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onT
         <span className="text-sm font-black leading-none" aria-hidden>{format(day, 'd')}</span>
         <span
           aria-hidden
-          className={`mt-0.5 text-[9px] font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
+          className={`mt-0.5 text-[11px] font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
         >
           {format(day, 'EEE', { locale })}
         </span>
         {mostrarMes && (
-          <span aria-hidden className="mt-0.5 text-[9px] font-bold uppercase leading-none text-muted">
+          <span aria-hidden className="mt-0.5 text-[11px] font-bold uppercase leading-none text-muted">
             {format(day, 'MMM', { locale })}
           </span>
         )}

@@ -95,7 +95,7 @@ export function CopyMealSheet({ open, sourceDate, sourceMeals, onClose, onCopy }
                   <div key={meal.id} className="flex items-center gap-2 rounded-2xl bg-white/80 px-3 py-2">
                     <span className="text-base">{meta.emoji}</span>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-muted">{diccionario.comun.franjas[meal.slot]}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{diccionario.comun.franjas[meal.slot]}</p>
                       <p className="truncate text-sm font-semibold text-ink">{mealCourses(meal).join(' · ')}</p>
                     </div>
                   </div>

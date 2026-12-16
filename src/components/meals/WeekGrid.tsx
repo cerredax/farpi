@@ -58,7 +58,7 @@ export function WeekGrid({
         <div className="min-w-0">
           <div className={`grid border-b border-surface bg-canvas ${COLUMNAS}`}>
             <div className="sticky left-0 z-20 bg-canvas border-r border-surface px-4 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted">{t.franja}</p>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-muted">{t.franja}</p>
             </div>
             {weekDays.map(day => {
               const dayKey = format(day, 'yyyy-MM-dd')
@@ -71,7 +71,7 @@ export function WeekGrid({
                     todayColumn ? 'bg-primary-tint' : 'bg-canvas'
                   }`}
                 >
-                  <p className={`text-[10px] font-bold uppercase tracking-widest ${todayColumn ? 'text-primary-strong' : 'text-muted'}`}>
+                  <p className={`text-[11px] font-bold uppercase tracking-widest ${todayColumn ? 'text-primary-strong' : 'text-muted'}`}>
                     {capitalize(format(day, formatos.semanaCorta, { locale }))}
                   </p>
                   <p className="text-sm font-extrabold mt-0.5 text-ink">
@@ -81,7 +81,7 @@ export function WeekGrid({
                     type="button"
                     onClick={() => onCopyDay(dayKey)}
                     disabled={!hasMeals}
-                    className={`mx-auto mt-2 flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold transition-colors ${
+                    className={`mx-auto mt-2 flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
                       hasMeals
                         ? 'bg-white text-primary-strong shadow-sm hover:bg-primary-tint'
                         : 'bg-white/50 text-faint cursor-not-allowed'
@@ -131,7 +131,7 @@ export function WeekGrid({
                       >
                         <div className="h-full rounded-2xl border border-line bg-white/90 px-3 py-2 shadow-sm transition-colors group-hover:border-primary-strong group-hover:bg-white">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-primary-strong">
+                            <p className="text-[11px] font-bold uppercase tracking-widest text-primary-strong">
                               {slot.emoji} {franjas[slot.key]}
                             </p>
                             <Pencil size={11} className="text-muted group-hover:text-primary-strong transition-colors flex-shrink-0" />
@@ -178,7 +178,7 @@ export function WeekGrid({
                         >
                           <div className={`flex flex-col items-center gap-1 transition-opacity ${todayColumn ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}>
                             <Plus size={14} strokeWidth={2.5} />
-                            <span className="text-[10px] font-bold uppercase tracking-widest">{t.anadir}</span>
+                            <span className="text-[11px] font-bold uppercase tracking-widest">{t.anadir}</span>
                           </div>
                         </div>
                       </button>

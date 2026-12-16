@@ -70,7 +70,7 @@ export const TodayTasks = memo(function TodayTasks({ tasks, onToggle }: TodayTas
                   igual porque no cabe de otra forma. */}
               <p className="min-w-0 flex-1 text-sm font-semibold text-ink leading-snug lg:flex-initial">{task.title}</p>
               {vencida && task.due_date && (
-                <span className="flex-shrink-0 rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold text-danger-strong">
+                <span className="flex-shrink-0 rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger-strong">
                   {textos.atrasada(format(parseLocalDate(task.due_date), textos.formatoAtrasada, { locale }))}
                 </span>
               )}

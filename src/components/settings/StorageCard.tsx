@@ -117,7 +117,7 @@ export function StorageCard() {
           </button>
           {/* Desconectar no borra nada de nadie, y hay que decirlo: lo que se
               pierde no es el archivo, es que Farpi pueda enseñárselo a la familia. */}
-          <p className="text-[10px] leading-relaxed text-muted">
+          <p className="text-xs leading-relaxed text-muted">
             {a.noSeBorraNada}
           </p>
         </>

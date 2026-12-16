@@ -173,7 +173,7 @@ function DayChips({ festivos }: { festivos: Event[] }) {
       {festivos.slice(0, MAX_FESTIVOS).map(event => holidayName(event) && (
         <span
           key={event.id}
-          className="hidden w-full truncate px-1 text-[10px] font-bold uppercase leading-tight tracking-wide text-muted lg:block"
+          className="hidden w-full truncate px-1 text-[11px] font-bold uppercase leading-tight tracking-wide text-muted lg:block"
         >
           {holidayName(event)}
         </span>
@@ -494,7 +494,7 @@ export function DayCell({
              * El botón ocupa el ancho entero: una fila estrecha en la que hay que
              * acertar con el ratón es peor que una fila ancha.
              */
-            className="etiqueta-persona flex min-h-5 w-full min-w-0 items-baseline gap-0.5 px-1 text-left text-[10px] leading-tight transition-shadow hover:shadow-sm"
+            className="etiqueta-persona flex min-h-5 w-full min-w-0 items-baseline gap-0.5 px-1 text-left text-[11px] leading-tight transition-shadow hover:shadow-sm"
             style={{ backgroundColor: (eventoYaPasado(event, ahora) ? fondoDePersonaApagado : fondoDePersona)(eventColor(event, members, kids)) }}
           >
             {/**
@@ -535,13 +535,13 @@ export function DayCell({
             type="button"
             onClick={() => onSelect(day)}
             onDoubleClick={e => e.stopPropagation()}
-            className="min-h-4 rounded pl-2.5 text-left text-[10px] font-bold leading-tight text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong"
+            className="min-h-4 rounded pl-2.5 text-left text-[11px] font-bold leading-tight text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong"
           >
             {t.calendario.celda.mas(planes.length - MAX_TITULOS)}
           </button>
         )}
         {tasks.length > 0 && (
-          <span className="pl-2.5 text-[10px] font-bold leading-tight text-muted" aria-hidden>
+          <span className="pl-2.5 text-[11px] font-bold leading-tight text-muted" aria-hidden>
             {t.calendario.tareas(tasks.length)}
           </span>
         )}

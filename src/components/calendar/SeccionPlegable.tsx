@@ -65,7 +65,7 @@ export function SeccionPlegable({ titulo, cuantos, children }: SeccionPlegablePr
         >
           <span className="min-w-0 truncate">{titulo}</span>
           {cuantos !== undefined && (
-            <span className="flex-shrink-0 rounded-full bg-surface px-1.5 py-px text-[10px] tabular-nums">
+            <span className="flex-shrink-0 rounded-full bg-surface px-1.5 py-px text-[11px] tabular-nums">
               {cuantos}
             </span>
           )}

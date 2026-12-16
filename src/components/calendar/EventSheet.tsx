@@ -245,7 +245,7 @@ export function EventSheet({
               </Field>
             </div>
             <div className="flex flex-col items-center gap-1.5 pb-0.5">
-              <span className="text-[10px] font-bold text-muted uppercase tracking-widest whitespace-nowrap">{tc.todoElDia}</span>
+              <span className="text-[11px] font-bold text-muted uppercase tracking-widest whitespace-nowrap">{tc.todoElDia}</span>
               {/* El interruptor se ve igual —44×24— pero lo que se toca es el
                   botón entero, 44×44: es el único control de la app que no puede
                   engordar sin dejar de parecer un interruptor, así que el pill

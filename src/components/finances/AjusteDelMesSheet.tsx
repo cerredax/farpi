@@ -97,7 +97,7 @@ export function AjusteDelMesSheet({
             required
             className="field-input"
           />
-          <p className="text-[10px] leading-relaxed text-muted">
+          <p className="text-xs leading-relaxed text-muted">
             {referencia !== null
               ? textos.conReferencia(mesEnMinuscula, formatCents(referencia))
               : textos.sinReferencia(mesEnMinuscula, esIngreso)}

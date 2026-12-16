@@ -17,7 +17,7 @@ export function MealRow({ meal, onEdit }: { meal: MealPlan; onEdit: (meal: MealP
     <div className="flex items-center gap-3 px-4 py-3">
       <span className="text-xl w-8 text-center flex-shrink-0">{meta.emoji}</span>
       <div className="flex-1 min-w-0">
-        <span className="text-[10px] font-bold text-muted uppercase tracking-wide">{t.comun.franjas[meal.slot]}</span>
+        <span className="text-[11px] font-bold text-muted uppercase tracking-wide">{t.comun.franjas[meal.slot]}</span>
         <p className="font-semibold text-ink text-sm leading-snug">{primero}</p>
         {siguientes.map(plato => (
           <p key={plato} className="text-xs text-ink/70 leading-snug">{plato}</p>

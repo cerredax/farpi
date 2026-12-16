@@ -172,7 +172,7 @@ export function MealSheet({
                   className={`py-2.5 rounded-xl text-center transition-colors flex flex-col items-center gap-1 relative ${selected ? 'bg-primary-strong text-white' : 'bg-canvas text-muted hover:bg-surface'}`}
                 >
                   <span className="text-base">{slot.emoji}</span>
-                  <span className="text-[10px] font-bold">{diccionario.comun.franjas[slot.key]}</span>
+                  <span className="text-[11px] font-bold">{diccionario.comun.franjas[slot.key]}</span>
                   {occupied && (
                     <span className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${selected ? 'bg-white/70' : 'bg-accent-strong'}`} />
                   )}

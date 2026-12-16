@@ -16,7 +16,7 @@ export function BetaBadge() {
   const t = useT()
 
   return (
-    <span className="inline-flex flex-shrink-0 items-center rounded-full bg-accent-tint px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-accent-strong">
+    <span className="inline-flex flex-shrink-0 items-center rounded-full bg-accent-tint px-1.5 py-px text-[11px] font-bold uppercase tracking-wide text-accent-strong">
       {t.comun.beta}
     </span>
   )

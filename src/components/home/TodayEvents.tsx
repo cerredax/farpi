@@ -131,7 +131,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
                       justo en la tarjeta que más se mira. */}
                   {asignado && (
                     <span
-                      className="etiqueta-persona mt-1 inline-block max-w-[7rem] px-1.5 py-0.5 text-[10px]"
+                      className="etiqueta-persona mt-1 inline-block max-w-[7rem] px-1.5 py-0.5 text-[11px]"
                       style={{ backgroundColor: fondoDePersona(asignado.color) }}
                     >
                       {asignado.name}

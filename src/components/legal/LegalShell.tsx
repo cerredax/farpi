@@ -47,7 +47,7 @@ export function LegalShell({
 
         {secciones.length > 0 && (
           <nav aria-label="Secciones de esta página" className="mt-5 rounded-2xl border border-line bg-white px-4 py-3.5">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted">En esta página</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted">En esta página</p>
             <ul className="mt-2 flex flex-col gap-1.5">
               {secciones.map(heading => (
                 <li key={heading}>

@@ -77,7 +77,7 @@ export function DocCard({ doc, assigneeName, assigneeColor, onEdit }: DocCardPro
               llega al contraste. */}
           {assigneeName && (
             <span
-              className="etiqueta-persona max-w-[7rem] px-1.5 py-0.5 text-[10px]"
+              className="etiqueta-persona max-w-[7rem] px-1.5 py-0.5 text-[11px]"
               style={{ backgroundColor: fondoDePersona(assigneeColor ?? FAMILY_COLOR) }}
             >
               {assigneeName}
@@ -86,13 +86,13 @@ export function DocCard({ doc, assigneeName, assigneeColor, onEdit }: DocCardPro
           {/* Lo que caduca se dice aquí y no en un rincón: un papel caducado no
               avisa por su cuenta, vale hasta que un día no vale. */}
           {caducidad && doc.expires_on && (
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${CADUCIDAD_ESTILO[caducidad]}`}>
+            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${CADUCIDAD_ESTILO[caducidad]}`}>
               {caducidad === 'caducado'
                 ? t.documentos.tarjeta.caducoEl(fecha(doc.expires_on))
                 : t.documentos.tarjeta.caducaEl(fecha(doc.expires_on))}
             </span>
           )}
-          <span className="text-[10px] text-muted">
+          <span className="text-xs text-muted">
             {formatFileSize(doc.size_bytes)} · {fecha(doc.created_at)}
           </span>
         </div>

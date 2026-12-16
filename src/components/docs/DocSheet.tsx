@@ -260,8 +260,8 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
                   tope dejaba mintiendo a los dos. */}
               <input ref={fileRef} type="file" accept={VALID_MIME_TYPES.join(',')} className="hidden" onChange={handleFile} />
               {fileError
-                ? <p className="text-[10px] text-danger-strong font-semibold">{fileError}</p>
-                : <p className="text-[10px] text-muted">{t.tiposAdmitidos(MAX_DOC_SIZE / 1024 / 1024)}</p>
+                ? <p className="text-xs text-danger-strong font-semibold">{fileError}</p>
+                : <p className="text-xs text-muted">{t.tiposAdmitidos(MAX_DOC_SIZE / 1024 / 1024)}</p>
               }
             </>
           ) : (
@@ -293,7 +293,7 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
                   }
                 </button>
               )}
-              {openError && <p className="text-[10px] text-danger-strong font-semibold">{openError}</p>}
+              {openError && <p className="text-xs text-danger-strong font-semibold">{openError}</p>}
             </>
           )}
         </Field>

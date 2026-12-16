@@ -119,7 +119,7 @@ export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, memb
             // letras, que si no la columna arranca a media altura. Aquí se mira el
             // índice de columna y no una fecha —no hay ninguna—: son las dos
             // últimas de `DAY_LABELS`.
-            className={`flex h-7 items-center justify-center text-[10px] font-bold uppercase tracking-widest ${
+            className={`flex h-7 items-center justify-center text-[11px] font-bold uppercase tracking-widest ${
               i >= 5 ? 'dia-libre' : ''
             } ${columnaDeHoy === i ? 'text-muted lg:text-hoy-strong' : 'text-muted'}`}
           >

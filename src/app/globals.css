@@ -309,6 +309,18 @@ body {
   outline-offset: 2px;
 }
 
+/* Quien pide menos movimiento en el sistema no recibe deslizamientos ni
+   fundidos: el sheet y los estados aparecen sin animar. Se acortan en vez de
+   quitarse del todo para que `transitionend` siga disparándose. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Suavizar scrollbar en webkit */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }

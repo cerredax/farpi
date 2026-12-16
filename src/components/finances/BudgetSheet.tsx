@@ -144,7 +144,7 @@ export function BudgetSheet({ open, initial, onClose, onSave, onDelete }: Budget
               required
               className="field-input"
             />
-            <p className="text-[10px] leading-relaxed text-muted">
+            <p className="text-xs leading-relaxed text-muted">
               {textos.vale}
             </p>
           </Field>

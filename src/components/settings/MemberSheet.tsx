@@ -154,7 +154,7 @@ export function MemberSheet({ open, mode, initial, isOnlyAdmin = false, document
               {formError ? (
                 <p className="text-[11px] text-danger-strong font-medium">{formError}</p>
               ) : (
-                <p className="text-[10px] text-muted">
+                <p className="text-xs text-muted">
                   {m.enModoDemo}
                 </p>
               )}
@@ -175,7 +175,7 @@ export function MemberSheet({ open, mode, initial, isOnlyAdmin = false, document
               <div className="space-y-1.5 pt-2">
                 <label className="field-label">{m.color}</label>
                 <ColorPicker value={draft.color} onChange={color => patch({ color })} />
-                <p className="text-[10px] text-muted">
+                <p className="text-xs text-muted">
                   {m.colorExplicacion}
                 </p>
               </div>
@@ -202,7 +202,7 @@ export function MemberSheet({ open, mode, initial, isOnlyAdmin = false, document
                   </div>
                   {roleError
                     ? <p className="text-[11px] text-danger-strong font-medium">{roleError}</p>
-                    : <p className="text-[10px] text-muted">{m.rolExplicacion}</p>
+                    : <p className="text-xs text-muted">{m.rolExplicacion}</p>
                   }
                 </div>
               )}

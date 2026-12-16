@@ -94,7 +94,7 @@ export function TaskItem({ task, kids, members, onToggle, onEdit, onDelete }: Ta
                 era literalmente ilegible. */}
             {asignado && (
               <span
-                className="etiqueta-persona max-w-[7rem] px-1.5 py-0.5 text-[10px]"
+                className="etiqueta-persona max-w-[7rem] px-1.5 py-0.5 text-[11px]"
                 style={{ backgroundColor: fondoDePersona(asignado.color) }}
               >
                 {asignado.name}
@@ -104,11 +104,11 @@ export function TaskItem({ task, kids, members, onToggle, onEdit, onDelete }: Ta
               <p className="text-xs text-muted truncate max-w-[160px]">{task.notes}</p>
             )}
             {hechaPor && (
-              <span className="text-[10px] font-bold text-muted">{t.tareas.tarjeta.hechaPor(hechaPor)}</span>
+              <span className="text-xs font-bold text-muted">{t.tareas.tarjeta.hechaPor(hechaPor)}</span>
             )}
             {due && (
               <span
-                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full ${
                   due.overdue
                     ? 'bg-danger-soft text-danger-strong'
                     : due.today
@@ -120,7 +120,7 @@ export function TaskItem({ task, kids, members, onToggle, onEdit, onDelete }: Ta
               </span>
             )}
             {task.recurrence !== 'none' && (
-              <span className="flex items-center gap-0.5 text-[10px] font-bold text-primary-strong">
+              <span className="flex items-center gap-0.5 text-[11px] font-bold text-primary-strong">
                 <Repeat2 size={11} strokeWidth={2.5} />
                 {t.comun.recurrencias[task.recurrence]}
               </span>

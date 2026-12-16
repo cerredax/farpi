@@ -81,7 +81,7 @@ export function MembersList({ members, invites, kids, puedeGestionar, miMemberId
             <div className="flex items-center gap-2">
               <p className="font-semibold text-ink text-sm leading-tight truncate">{invite.email}</p>
               <span
-                className={`flex-shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                className={`flex-shrink-0 text-[11px] font-bold px-1.5 py-0.5 rounded-full ${
                   caducada ? 'bg-danger-soft text-danger-strong' : 'bg-sand/30 text-sand-strong'
                 }`}
               >

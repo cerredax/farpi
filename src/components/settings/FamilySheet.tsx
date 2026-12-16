@@ -91,13 +91,13 @@ export function FamilySheet({ open, family, contenido, puedeEliminar, hayDocumen
               required
               className="field-input"
             />
-            {formError && <p className="text-[10px] text-danger-strong font-semibold">{formError}</p>}
+            {formError && <p className="text-xs text-danger-strong font-semibold">{formError}</p>}
           </Field>
 
           {/* Y si no se puede, se dice por qué. La ausencia del botón sin más era
               justo lo que no se entendía. */}
           {!puedeEliminar && (
-            <p className="text-[10px] leading-relaxed text-muted">
+            <p className="text-xs leading-relaxed text-muted">
               {f.unicaFamilia}
             </p>
           )}

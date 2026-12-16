@@ -81,12 +81,12 @@ export function BackupCard() {
       {/* El recuento, a secas y como un albarán. Es lo que hace que una copia dé
           confianza: "descargar una copia" no dice si va vacía. Sin prosa alrededor,
           que la cabecera ya ha dicho qué lleva. */}
-      <p className="text-[10px] text-muted">{resumenDeExportacion(datos, c.resumen)}</p>
+      <p className="text-xs text-muted">{resumenDeExportacion(datos, c.resumen)}</p>
 
       {/* El archivo lleva DNI, informes médicos y fechas de nacimiento de los
           niños. No se cifra a propósito —una contraseña que se olvida convierte la
           copia en nada— así que al menos se dice dónde guardarlo. */}
-      <p className="text-[10px] leading-relaxed text-muted">
+      <p className="text-xs leading-relaxed text-muted">
         {c.sinCifrar}
       </p>
 

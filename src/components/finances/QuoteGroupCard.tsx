@@ -72,12 +72,12 @@ export function QuoteGroupCard({ grupo, hoy, onEdit, onStatus, onApuntar }: Quot
                   <p className={`flex items-center gap-1.5 truncate text-sm font-semibold ${descartado ? 'text-muted' : 'text-ink'}`}>
                     {quote.provider}
                     {quote.status === 'aceptado' && (
-                      <span className="flex-shrink-0 rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-bold text-primary-strong">
+                      <span className="flex-shrink-0 rounded-full bg-primary-tint px-1.5 py-0.5 text-[11px] font-bold text-primary-strong">
                         {t.comun.estadosDePresupuesto.aceptado.nombre}
                       </span>
                     )}
                     {quote.id === grupo.masBaratoId && (
-                      <span className="flex-shrink-0 rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-bold text-primary-strong">
+                      <span className="flex-shrink-0 rounded-full bg-primary-tint px-1.5 py-0.5 text-[11px] font-bold text-primary-strong">
                         {textos.masBarato}
                       </span>
                     )}

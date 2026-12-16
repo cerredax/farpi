@@ -28,9 +28,7 @@ export const tareas = {
     marcarCompletada: 'Marcar como completada',
     hechaPor: (nombre: string) => `Hecha por ${nombre}`,
     eliminar: 'Eliminar',
-    borrar: 'Borrar',
     eliminarLaTarea: (titulo: string) => `Eliminar la tarea ${titulo}`,
-    confirmarEliminar: (titulo: string) => `Confirmar que se elimina la tarea ${titulo}`,
   },
 
   sheet: {
@@ -40,7 +38,6 @@ export const tareas = {
     guardarCambios: 'Guardar cambios',
     guardando: 'Guardando…',
     eliminar: 'Eliminar tarea',
-    confirmarEliminacion: 'Confirmar eliminación',
     tarea: 'Tarea',
     tareaEjemplo: '¿Qué hay que hacer?',
     empiezaEl: 'Empieza el',

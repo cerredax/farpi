@@ -17,7 +17,6 @@ export const notas: typeof es = {
     crear: 'Create note',
     guardar: 'Save',
     eliminar: 'Delete note',
-    confirmarEliminacion: 'Confirm deletion',
     titulo: 'Title',
     tituloEjemplo: 'E.g. Home wifi',
     contenido: 'Content',

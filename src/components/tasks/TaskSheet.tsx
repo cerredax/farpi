@@ -55,7 +55,7 @@ export function TaskSheet({ open, mode, initial, kids, members, onClose, onCreat
     initialDraft: () => initDraft(mode, initial),
     validate: validateTaskDraft,
   })
-  const { confirming, handleDelete } = useSheetDelete({ initial, onDelete, onClose })
+  const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })
 
   const [guardando, setGuardando] = useState(false)
 
@@ -95,7 +95,7 @@ export function TaskSheet({ open, mode, initial, kids, members, onClose, onCreat
           disabled={guardando}
           error={formError}
           onDelete={mode === 'edit'
-            ? { confirming, onClick: handleDelete, idleLabel: t.eliminar, confirmLabel: t.confirmarEliminacion }
+            ? { onClick: handleDelete, idleLabel: t.eliminar }
             : undefined}
         />
       }

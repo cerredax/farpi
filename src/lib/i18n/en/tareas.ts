@@ -22,9 +22,7 @@ export const tareas: typeof es = {
     marcarCompletada: 'Mark as completed',
     hechaPor: (nombre: string) => `Done by ${nombre}`,
     eliminar: 'Delete',
-    borrar: 'Confirm',
     eliminarLaTarea: (titulo: string) => `Delete the task ${titulo}`,
-    confirmarEliminar: (titulo: string) => `Confirm deleting the task ${titulo}`,
   },
 
   sheet: {
@@ -34,7 +32,6 @@ export const tareas: typeof es = {
     guardarCambios: 'Save changes',
     guardando: 'Saving…',
     eliminar: 'Delete task',
-    confirmarEliminacion: 'Confirm deletion',
     tarea: 'Task',
     tareaEjemplo: 'What needs doing?',
     empiezaEl: 'Starts on',

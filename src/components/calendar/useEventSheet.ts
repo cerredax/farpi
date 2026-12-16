@@ -99,7 +99,7 @@ export function useEventSheet({
     validate: validateEventDraft,
     autoFocus: mode === 'create',
   })
-  const { confirming: confirmDelete, handleDelete } = useSheetDelete({ initial, onDelete, onClose })
+  const { confirming: confirmDelete, handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: !initial?.recurrence_group_id })
 
   const [seriesDeleteOpen, setSeriesDeleteOpen] = useState(false)
   const [recurrence, setRecurrence] = useState<EventRecurrence>('none')

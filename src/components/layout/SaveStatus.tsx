@@ -6,7 +6,7 @@ import { useStore } from '@/lib/store-context'
 import { useT } from '@/lib/i18n/contexto'
 
 /** Lo que dura el aviso de deshacer. Suficiente para caer en la cuenta. */
-const SEGUNDOS_PARA_DESHACER = 6
+const SEGUNDOS_PARA_DESHACER = 8
 
 /**
  * Lo que dura el "Guardado". Corto a propósito: es un acuse de recibo, no una

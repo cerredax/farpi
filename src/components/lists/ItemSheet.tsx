@@ -56,7 +56,7 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPo
     initialDraft: () => initDraft(mode, initial),
     validate: validateListItemDraft,
   })
-  const { confirming, handleDelete } = useSheetDelete({ initial, onDelete, onClose })
+  const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })
   const t = useT().listas.itemSheet
 
   const sugerencias = selectSuggestions(historial, draft.text)
@@ -88,7 +88,7 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPo
           submitLabel={mode === 'create' ? t.anadir : t.guardar}
           error={formError}
           onDelete={mode === 'edit'
-            ? { confirming, onClick: handleDelete, idleLabel: t.eliminarItem, confirmLabel: t.confirmar }
+            ? { onClick: handleDelete, idleLabel: t.eliminarItem }
             : undefined}
         />
       }

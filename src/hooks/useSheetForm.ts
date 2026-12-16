@@ -89,18 +89,26 @@ interface UseSheetDeleteOptions {
   initial: { id: string } | null | undefined
   onDelete: (id: string) => void
   onClose: () => void
+  /**
+   * Borra con un solo toque, sin pedir confirmación. Solo para lo que el store sabe
+   * deshacer (tarea, nota, ítem, evento suelto): ahí la red es el «Deshacer» que
+   * sale después, y un paso de «Confirmar» delante es protección doble.
+   */
+  alToque?: boolean
 }
 
-/** Borrado en dos pasos y cierre del sheet, común a todos los sheets editables. */
-export function useSheetDelete({ initial, onDelete, onClose }: UseSheetDeleteOptions) {
+/** Borrado y cierre del sheet, común a todos los sheets editables: en dos pasos, salvo `alToque`. */
+export function useSheetDelete({ initial, onDelete, onClose, alToque = false }: UseSheetDeleteOptions) {
   const { confirming, requestConfirm } = useConfirmAction()
 
   function handleDelete() {
     if (!initial) return
-    requestConfirm(() => {
+    const borrar = () => {
       onDelete(initial.id)
       onClose()
-    })
+    }
+    if (alToque) borrar()
+    else requestConfirm(borrar)
   }
 
   return { confirming, handleDelete }

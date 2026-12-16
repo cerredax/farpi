@@ -487,31 +487,17 @@ test('buscar enseña también las tareas ya hechas', async ({ page }) => {
   await expect(page.getByText('Cambiar las bombillas del pasillo')).toBeVisible()
 })
 
-// Borrar una tarea era un toque, sin vuelta atrás: la papelera vive en el borde
-// derecho de la tarjeta, que es donde aterriza el pulgar al pasar la pantalla, y
-// el `undo` del store solo cubre marcar. Ahora pide confirmación como los
-// sheets, y se desarma sola: una fila no se cierra, y una papelera armada para
-// siempre borraría al toque de dentro de un rato.
-test('borrar una tarea pide confirmación y se desarma sola', async ({ page }) => {
+// Borrar una tarea es un toque, sin paso de confirmación: la red es el «Deshacer» que
+// sale después (ver «una tarea eliminada se puede recuperar»). Un «Confirmar» delante
+// era protección doble y obligaba a tocar dos veces para algo que se puede devolver.
+test('borrar una tarea es un toque y avisa con «Deshacer»', async ({ page }) => {
   await page.goto('/tasks')
   await page.waitForTimeout(700)
 
-  const papelera = page.getByRole('button', { name: 'Eliminar la tarea Sacar la basura' })
-  const confirmar = page.getByRole('button', { name: 'Confirmar que se elimina la tarea Sacar la basura' })
-
-  // Un toque no borra: pide confirmación y la tarea sigue donde estaba.
-  await papelera.click()
-  await expect(confirmar).toBeVisible()
-  await expect(page.getByText('Sacar la basura')).toBeVisible()
-
-  // Y si nadie vuelve, se desarma. Se espera por el estado y no por reloj.
-  await expect(confirmar).toHaveCount(0, { timeout: 8000 })
-  await expect(page.getByText('Sacar la basura')).toBeVisible()
-
-  // Dos toques seguidos sí borran.
-  await papelera.click()
-  await confirmar.click()
+  await page.getByRole('button', { name: 'Eliminar la tarea Sacar la basura' }).click()
   await expect(page.getByText('Sacar la basura')).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Tarea eliminada')
+  await expect(page.getByRole('button', { name: 'Deshacer' })).toBeVisible()
 })
 
 // Las notas: el ciclo entero en la pantalla más simple de la app. Se prueba aquí
@@ -543,7 +529,6 @@ test('una nota nueva aparece en el índice, se edita y se borra', async ({ page 
   await page.getByRole('button', { name: /Alarma de casa y garaje/ }).click()
   const borrado = page.getByRole('dialog', { name: 'Editar nota' })
   await borrado.getByRole('button', { name: 'Eliminar nota' }).click()
-  await borrado.getByRole('button', { name: 'Confirmar eliminación' }).click()
   await expect(page.getByText('Alarma de casa y garaje')).toHaveCount(0)
 })
 
@@ -591,7 +576,6 @@ test('un ítem eliminado se puede recuperar con su cantidad', async ({ page }) =
 
   await page.getByText('Yogures').first().click()
   await page.getByRole('button', { name: 'Eliminar ítem' }).click()
-  await page.getByRole('button', { name: 'Confirmar', exact: true }).click()
   await expect(page.getByText('Yogures')).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('Eliminado')
 
@@ -605,7 +589,6 @@ test('una tarea eliminada se puede recuperar', async ({ page }) => {
   await page.waitForTimeout(700)
 
   await page.getByRole('button', { name: 'Eliminar la tarea Sacar la basura' }).click()
-  await page.getByRole('button', { name: 'Confirmar que se elimina la tarea Sacar la basura' }).click()
   await expect(page.getByText('Sacar la basura')).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('Tarea eliminada')
 
@@ -627,7 +610,6 @@ test('un evento eliminado se puede recuperar', async ({ page }) => {
 
   const edicion = page.getByRole('dialog', { name: 'Editar lo apuntado' })
   await edicion.getByRole('button', { name: 'Eliminar' }).click()
-  await edicion.getByRole('button', { name: 'Confirmar' }).click()
   await expect(page.getByRole('button', { name: /Revisión del coche/ })).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('Evento eliminado')
 
@@ -644,7 +626,6 @@ test('una nota eliminada se puede recuperar con su contenido', async ({ page }) 
   const contenido = await edicion.getByLabel(/Contenido/).inputValue()
   expect(contenido.length).toBeGreaterThan(0)
   await edicion.getByRole('button', { name: 'Eliminar nota' }).click()
-  await edicion.getByRole('button', { name: 'Confirmar eliminación' }).click()
   await expect(page.getByText('Contador de la luz')).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('Nota eliminada')
 

@@ -2,9 +2,7 @@ import { parseISO, isBefore, isToday, startOfDay, format } from 'date-fns'
 import type { Locale } from 'date-fns'
 import { Repeat2 } from 'lucide-react'
 import type { Child, FamilyMember, Task, TaskPriority } from '@/types'
-import { MS_CONFIRMAR_BORRADO } from '@/lib/constants'
 import { fondoDePersona, resolveAssignee } from '@/lib/assignees'
-import { useConfirmAction } from '@/hooks/useConfirmAction'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import { CircleCheck } from '@/components/ui/CircleCheck'
@@ -39,11 +37,9 @@ function formatDue(
 /**
  * Una tarea en la lista.
  *
- * **Borrar pide confirmación**, igual que en las filas de las listas y en los
- * sheets: la papelera vive en el borde derecho de la tarjeta, que es donde
- * aterriza el pulgar al pasar la pantalla, y borrar era un toque sin vuelta
- * atrás —el `undo` del store solo cubre marcar—. Se desarma sola pasados
- * `MS_CONFIRMAR_BORRADO`.
+ * **Borrar es un toque y se puede deshacer**: la papelera vive en el borde derecho
+ * de la tarjeta, donde aterriza el pulgar al pasar la pantalla, y la red es el
+ * «Deshacer» que el store ofrece después, no un paso de confirmación.
  */
 export function TaskItem({ task, kids, members, onToggle, onEdit, onDelete }: TaskItemProps) {
   const t = useT()
@@ -55,7 +51,6 @@ export function TaskItem({ task, kids, members, onToggle, onEdit, onDelete }: Ta
   const hechaPor = task.completed && task.completed_by
     ? members.find(m => m.user_id === task.completed_by)?.display_name ?? null
     : null
-  const { confirming, requestConfirm } = useConfirmAction(MS_CONFIRMAR_BORRADO)
 
   return (
     <div
@@ -134,12 +129,9 @@ export function TaskItem({ task, kids, members, onToggle, onEdit, onDelete }: Ta
       <div className="flex flex-shrink-0 items-center pr-1">
         <DeleteButton
           variant="inline"
-          confirming={confirming}
-          onClick={() => requestConfirm(() => onDelete(task.id))}
+          onClick={() => onDelete(task.id)}
           idleLabel={t.tareas.tarjeta.eliminar}
-          confirmLabel={t.tareas.tarjeta.borrar}
           ariaLabel={t.tareas.tarjeta.eliminarLaTarea(task.title)}
-          confirmAriaLabel={t.tareas.tarjeta.confirmarEliminar(task.title)}
         />
       </div>
     </div>

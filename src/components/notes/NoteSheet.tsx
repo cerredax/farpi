@@ -59,7 +59,7 @@ export function NoteSheet({ open, mode, initial, onClose, onSave, onDelete }: No
     initialDraft: () => initDraft(mode, initial),
     validate: validateNoteDraft,
   })
-  const { confirming, handleDelete } = useSheetDelete({ initial, onDelete, onClose })
+  const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })
 
   const handleSubmit = submitHandler(valid => onSave(valid), onClose)
 
@@ -94,7 +94,7 @@ export function NoteSheet({ open, mode, initial, onClose, onSave, onDelete }: No
           submitLabel={mode === 'create' ? t.crear : t.guardar}
           error={formError}
           onDelete={mode === 'edit'
-            ? { confirming, onClick: handleDelete, idleLabel: t.eliminar, confirmLabel: t.confirmarEliminacion }
+            ? { onClick: handleDelete, idleLabel: t.eliminar }
             : undefined}
         />
       }

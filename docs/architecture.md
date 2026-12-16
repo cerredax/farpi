@@ -54,8 +54,9 @@ demo persiste en `localStorage` y sirve de fallback y de entorno de la suite e2e
   `restaurarItemEliminado`). Lo eliminado no se reinserta —el contrato de los repos solo sabe
   crear— sino que **se crea otro igual** con los mismos datos: cambia el id y un ítem vuelve al
   final de su lista. Solo se ofrece si la operación salió bien: un «Deshacer» colgando de un
-  borrado que falló duplicaría el elemento. **Un evento eliminado no se puede deshacer**: su
-  borrador se arma desde fechas y horas, y una fila de una serie perdería su serie.
+  borrado que falló duplicaría el elemento. Un evento suelto eliminado también se
+  puede deshacer (`restauraciones.eventoEliminado`, con `borradorDeEvento`); **el de una serie no**:
+  `createEvent` no sabe volver a atar una ocurrencia a su grupo, y la perdería. El aviso dura 8 s.
 - El hook experimental `src/hooks/useFamily.ts` y los stubs sueltos de `src/lib/repos/*`
   (salvo `types.ts`) se eliminaron por obsoletos.
 
@@ -1359,7 +1360,7 @@ decidió:
   Lo que se comparte es el control, que estaba copiado en los cuatro sheets.
 - `CircleCheck` y `CirclePlus` — el círculo de marcar y su hermano de sumar, con las mismas
   medidas y área de toque.
-- `DeleteButton` — el borrado de la app, por doble toque.
+- `DeleteButton` — el borrado de la app: por doble toque, o de un toque (`alToque`) en lo que se puede deshacer.
 - `src/components/layout/SaveStatus.tsx` — el único sitio que cuenta qué pasa con los datos: si
   algo se está guardando, si ha fallado y si lo último se puede deshacer. Vive en el armazón,
   así que cubre todas las pantallas.
@@ -1431,16 +1432,18 @@ estaba al final, detrás de dos rejillas de chips, ocupando el sitio unas notas 
 escriben. Lo que cuesta el cambio, y se acepta: la etiqueta pasa a «Empieza el» cuando la tarea
 se repite, y eso queda dos campos por encima de donde se toca la repetición.
 
-**El borrado normal es el doble toque de `DeleteButton`**, también en una fila: la papelera de un
-ítem de la lista y la de una tarea eran las dos únicas puertas por las que se perdía algo de
-golpe, sin confirmación y sin deshacer, y están en los peores sitios posibles —pegada al `+` de
-las unidades, que es el botón que se pulsa a una mano en el súper, y en el borde derecho de la
-tarjeta, donde aterriza el pulgar—. En la variante `inline` **crece** al pedir confirmación hasta
-llevar la palabra «Borrar» dentro, en rojo relleno: que cambie de forma es lo que avisa, porque
-un icono que solo se pone rojo sin moverse se confunde con el estado normal de una papelera. Y
-**se desarma sola** a los `MS_CONFIRMAR_BORRADO` (4 s), para lo que `useConfirmAction` acepta un
-`resetMs` que los sheets no pasan: en un sheet no hace falta —al cerrarlo se lleva el estado—,
-pero una papelera armada para siempre borraría con el toque de dentro de un rato.
+**Borrar una tarea, una nota, un ítem o un evento suelto es un toque, y la red es el «Deshacer».**
+Hasta el 16-12-2026 pedían además confirmación (el doble toque de `DeleteButton`, con la
+papelera de la fila que crecía hasta decir «Borrar» y se desarmaba sola a los 4 s). Con el
+«Deshacer» de 8 s detrás, ese paso era protección doble y obligaba a tocar dos veces —y a abrir
+el ítem antes— para algo que se puede devolver. `useSheetDelete` lo recibe como `alToque`. La
+papelera de la tarea sigue en el borde derecho de la tarjeta, donde aterriza el pulgar, y un
+toque sin querer se arregla con el aviso, no con un paso previo. **Solo vale para lo que el store
+sabe deshacer**: un evento de una serie no (ver arriba) y conserva su confirmación.
+
+**El resto del borrado normal sigue siendo el doble toque de `DeleteButton`** (comida, gasto, fijo,
+presupuesto pedido, documento): «Eliminar» pasa a «Confirmar» y el segundo toque cierra el sheet.
+Cuando alguno de ellos tenga su «Deshacer», pasará a un toque con `alToque`.
 
 **Cuatro borrados se salen de ahí y preguntan en el sheet**: eliminar una lista, una partida, una
 persona y una familia. El criterio es el mismo —*el doble toque vale para lo que se ve*—: estos

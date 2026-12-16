@@ -174,13 +174,6 @@ export const TAREAS_PARA_PLEGAR = 3
  */
 export const MAX_UNIDADES = 99
 
-/**
- * Cuánto aguanta armada la confirmación de borrar una fila (un ítem, una tarea)
- * antes de desarmarse sola. En un sheet no hace falta: al cerrarlo se lleva el
- * estado.
- */
-export const MS_CONFIRMAR_BORRADO = 4000
-
 // ─── Agenda por horas ─────────────────────────────────────────────────────────
 
 /**

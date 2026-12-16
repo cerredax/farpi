@@ -18,7 +18,6 @@ export const notas = {
     crear: 'Crear nota',
     guardar: 'Guardar',
     eliminar: 'Eliminar nota',
-    confirmarEliminacion: 'Confirmar eliminación',
     titulo: 'Título',
     tituloEjemplo: 'Ej: Wifi de casa',
     contenido: 'Contenido',

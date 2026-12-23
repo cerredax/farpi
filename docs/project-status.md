@@ -319,9 +319,8 @@ recomendado».
 
 ### Validación Supabase
 
-Última pasada: **211/211** (15-10-2026), con las preferencias de avisos por
-dispositivo (`push_subscriptions.notify_*`). **Pendiente una pasada** tras aplicar el SQL de la
-ciudad del tiempo: la sección 8 ter del arnés está escrita y sin ejecutar. Las pasadas anteriores, una a una y con
+Sin pendientes. Última pasada: **226/226** (23-12-2026), con la ciudad del tiempo
+(`families.weather_*`). Las pasadas anteriores, una a una y con
 lo que cada comprobación protege, están en `docs/supabase-validation.md`, que es donde vive el
 detalle. Local y producción son el **mismo** proyecto Supabase. No se documentan URLs privadas,
 claves ni secretos en el repositorio.
@@ -342,12 +341,10 @@ En orden. Lo de abajo explica cada punto.
    Cuenta → Recordatorios para comprobar la confirmación de ese dispositivo. Después falta
    confirmar en el móvil un aviso programado: con los avisos activados, apuntar un plan
    que empiece dentro de 20 minutos con «15 minutos antes».
-0b. **Aplicar el SQL del tiempo en producción y probarlo.** Hasta que no se aplique, elegir ciudad
-   falla al guardar (leer funciona: sin columnas es «sin ciudad»). Es el delta de
-   `git diff supabase/schema.sql`: las tres columnas `weather_*` de `families` y el `check`
-   `families_tiempo_valido`, a pegar en el SQL Editor. Después: `node scripts/validate-rls.mjs`
-   (sección 8 ter), poner el resultado en `docs/supabase-validation.md` y, con
-   `npm run build && npm run start`, elegir una ciudad real y mirar que salen los chips.
+0b. **Probar el tiempo con una ciudad real.** El SQL (las tres columnas `weather_*` de `families`
+   y el `check`) ya está aplicado y el arnés de RLS en verde; lo que falta es lo que solo se ve con
+   sesión y datos reales. Con `npm run build && npm run start`: elegir una ciudad en Ajustes → Casa
+   y mirar que salen los chips (lista en `docs/testing-checklist.md`, «El tiempo»).
 1. **Smoke con una cuenta nueva en `www.farpi.app`** (`docs/produccion.md`, §5): registro con un
    correo nuevo, confirmación por email, crear familia, crear un evento, invitar a una segunda
    persona y cerrar sesión. La última pasada entera fue el 15-09-2026. El 19-10-2026 se probó

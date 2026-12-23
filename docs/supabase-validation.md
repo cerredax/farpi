@@ -4,7 +4,23 @@ Qué comprueba `scripts/validate-rls.mjs`, cómo lo comprueba y qué dio la últ
 relato de cada pasada —qué se rompió, qué se aprendió— está en el cuerpo del commit de ese
 día; aquí queda el recuento y lo que sigue vigilándose.
 
-## Última ejecución: 211/211 (15-10-2026, preferencias de avisos)
+## Última ejecución: 226/226 (23-12-2026, la ciudad del tiempo)
+
+**226/226 comprobaciones correctas**, las 211 anteriores más las 15 de la sección nueva (8 ter),
+con las tres columnas `weather_*` de `families` y el `check` `families_tiempo_valido`
+aplicados en la base real. Se aplicó el SQL antes de correrlo, así que no hubo un «antes» en
+rojo que contar. Los usuarios y familias del arnés se eliminaron al terminar: solo queda la
+familia real, con las tres columnas a nulo.
+
+Lo que se comprueba: que una familia nace sin ciudad; que el admin la pone y queda guardada;
+que el `check` rechaza una latitud o una longitud fuera de rango, un nombre vacío o de solo
+espacios, uno de más de 80 caracteres, un nombre sin coordenadas y unas coordenadas sin nombre
+(la regla de «las tres o ninguna»); que un miembro que no es admin **no** puede cambiarla y que
+tras los rechazos la ciudad sigue siendo la misma; que un ajeno **no** encuentra la ciudad de
+otra familia filtrando por sus coordenadas —que es lo que impide que `/api/tiempo` sea un proxy
+abierto— y un miembro sí; y que el admin puede quitarla.
+
+## Anterior: 211/211 (15-10-2026, preferencias de avisos)
 
 **211/211 comprobaciones correctas**, con las tres columnas `notify_*` aplicadas en la base
 real como booleanos obligatorios con valor inicial `true`. La API REST también reconoce las
@@ -209,6 +225,22 @@ RLS y ninguna policy, porque una cuenta que alguien puede borrar no cuenta nada.
 > comprobar, no porque dejaran de importar: lo que probaban —conocer el identificador de un
 > archivo no da acceso a él— se comprueba igual, con el `fileId` de Drive en vez de con la
 > ruta del bucket.
+
+### La ciudad del tiempo
+
+`families.weather_city`, `weather_lat` y `weather_lon`: las tres o ninguna. Las cambia solo un
+admin (la policy de `families`, la misma de las franjas de comida) y `/api/tiempo` las usa de
+llave para no servir la previsión de cualquier sitio.
+
+- [x] Una familia nueva nace sin ciudad.
+- [x] A (admin) la pone, y queda guardada.
+- [x] El `check` rechaza una latitud fuera de ±90 y una longitud fuera de ±180.
+- [x] El `check` rechaza un nombre vacío o de espacios y uno de más de 80 caracteres.
+- [x] El `check` rechaza un nombre sin coordenadas y unas coordenadas sin nombre.
+- [x] Un miembro que **no** es admin no puede cambiarla, y tras todos los rechazos sigue siendo
+      la de A.
+- [x] Un ajeno **no** la encuentra filtrando por sus coordenadas; un miembro de la casa sí.
+- [x] A puede quitarla: las tres nulas valen.
 
 ### Integridad
 

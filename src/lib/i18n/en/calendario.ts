@@ -233,7 +233,6 @@ export const calendario: typeof es = {
       `${estado}, high ${max}°, low ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}${ventana ? `, rain from ${ventana.desde} to ${ventana.hasta} h` : ''}`,
     lluvia: (porcentaje: number) => `${porcentaje} % rain`,
     tramo: (desde: number, hasta: number) => `${desde}–${hasta} h`,
-    lluviaEntre: (desde: number, hasta: number) => `Rain ${desde}–${hasta} h`,
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
       `At ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,
   },

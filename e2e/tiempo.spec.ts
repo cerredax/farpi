@@ -429,6 +429,60 @@ test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo 
   await sinDesbordar(page)
 })
 
+test('en la semana, cada hora de los tres primeros días en que llueve dice su porcentaje, dentro de su franja y sin estorbar', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Semana')
+
+  // Las horas de lluvia que debe haber: las de los tres primeros días (los que tienen horas) desde
+  // `LLUVIA_QUE_SE_DICE`, la misma regla que el mes. Las de 3 o 5 % de cada hora no salen.
+  const esperadas = PREVISION.slice(0, 3)
+    .flatMap(horasDeDemo)
+    .filter(h => h.lluvia !== null && h.lluvia >= LLUVIA_QUE_SE_DICE && h.hora >= 7 && h.hora < 22)
+  expect(esperadas.length, 'la demo tiene horas de lluvia que probar').toBeGreaterThan(0)
+  const clave = (h: { fecha: string; hora: number }) => `${h.fecha}T${String(h.hora).padStart(2, '0')}`
+  const etiquetas = page.locator('[data-eje] [data-lluvia-hora]')
+  await expect(etiquetas).toHaveCount(esperadas.length)
+
+  const medidas = await etiquetas.evaluateAll(lista => lista.map(el => {
+    const columna = el.parentElement!
+    const r = el.getBoundingClientRect()
+    const col = columna.getBoundingClientRect()
+    const hora = el.getAttribute('data-lluvia-hora')!.slice(-2)
+    // La franja de esa hora de ese día: su botón de «apuntar algo».
+    const franja = columna.querySelector(`button[aria-label$="a las ${hora}:00"]`)!.getBoundingClientRect()
+    return {
+      clave: el.getAttribute('data-lluvia-hora')!,
+      texto: (el as HTMLElement).innerText.replace(/\s+/g, ''),
+      aria: el.getAttribute('aria-hidden'),
+      sinPulsar: getComputedStyle(el).pointerEvents,
+      enSuFranja: r.top >= franja.top - 0.5 && r.bottom <= franja.bottom + 0.5,
+      enSuColumna: r.left >= col.left - 0.5 && r.right <= col.right + 0.5,
+    }
+  }))
+  expect(medidas.map(m => m.clave).sort()).toEqual(esperadas.map(clave).sort())
+  for (const m of medidas) {
+    const h = esperadas.find(e => clave(e) === m.clave)!
+    expect(m.texto, `${m.clave} dice su porcentaje`).toBe(String(h.lluvia))
+    expect(m.aria, `${m.clave} no se lee dos veces`).toBe('true')
+    expect(m.sinPulsar, `${m.clave} deja pasar el dedo a la franja`).toBe('none')
+    expect(m.enSuFranja, `${m.clave} dentro de su franja`).toBe(true)
+    expect(m.enSuColumna, `${m.clave} dentro de su columna`).toBe(true)
+  }
+  // Pulsar donde hay una etiqueta sigue abriendo el alta de esa hora (la etiqueta no se come el toque).
+  const primera = esperadas[0]
+  await page.locator(`[data-eje] [data-lluvia-hora="${clave(primera)}"]`).click({ force: true })
+  await expect(page.getByRole('dialog', { name: 'Apuntar en el calendario' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // En la vista Día ya van en el canal: las etiquetas de la semana no salen.
+  await elegirVista(page, 'Día')
+  await expect(page.locator('[data-eje] [data-tiempo-hora]').first()).toBeVisible()
+  await expect(page.locator('[data-lluvia-hora]')).toHaveCount(0)
+  await sinDesbordar(page)
+})
+
 /**
  * La lluvia del día en el mes (`data-lluvia-dia`): la gota y el porcentaje, **solo en los días con
  * lluvia que merece decirse** y sin tocar nada de la celda. Se mide cada celda: que quede dentro,
@@ -460,6 +514,12 @@ async function lluviaDelMes(page: Page) {
           const caja = texto.getBoundingClientRect()
           return choca(r, new DOMRect(caja.left, caja.top + caja.height * 0.26, caja.width, caja.height * 0.53))
         })(),
+        // Cuánto aire queda entre el pie de la lluvia y lo alto de las cifras (negativo: la pisa).
+        aireSobreLasCifras: (() => {
+          const caja = texto.getBoundingClientRect()
+          return caja.top + caja.height * 0.26 - r.bottom
+        })(),
+        aLaDerechaDelDibujo: r.left >= dibujo.right - 0.5,
         tapaDibujo: choca(r, dibujo),
         tapaPuntos: choca(r, puntos),
         tapaTitulos: titulos.some(t => choca(r, t)),
@@ -527,7 +587,19 @@ test('en el mes, cada celda con previsión lleva el resumen de su día, sin hace
     expect(l.tapaNumero, `${l.fecha} tapa el número`).toBe(false)
     expect(l.tapaDibujo, `${l.fecha} tapa el dibujo`).toBe(false)
     expect(l.tapaPuntos, `${l.fecha} tapa los puntos`).toBe(false)
+    // En el móvil, la lluvia va en la esquina de arriba a la derecha, en la fila del dibujo (que va a la
+    // izquierda) y con aire sobre las cifras: apilada bajo el dibujo, como estuvo, quedaba pegada a ellas.
+    expect(l.aLaDerechaDelDibujo, `${l.fecha} a la derecha del dibujo`).toBe(true)
+    expect(l.aireSobreLasCifras, `${l.fecha} aire sobre las cifras`).toBeGreaterThanOrEqual(4)
   }
+  // El peor caso, `100`, con su gota: es el que obligaba a quitarla. Se escribe en la primera celda y se mide.
+  await page.locator('.rejilla-mes [data-lluvia-dia]').first().evaluate(el => { el.childNodes[1].textContent = '100' })
+  const cien = (await lluviaDelMes(page))[0]
+  expect(cien.texto).toBe('100')
+  expect(cien.dentro, '100 dentro de su celda').toBe(true)
+  expect(cien.tapaDibujo, '100 tapa el dibujo').toBe(false)
+  expect(cien.tapaNumero, '100 tapa el número').toBe(false)
+  expect(cien.aLaDerechaDelDibujo, '100 a la derecha del dibujo').toBe(true)
   // Y un día seco no lleva nada: ni gota ni número.
   const seco = PREVISION.find(d => d.lluvia !== null && d.lluvia < LLUVIA_QUE_SE_DICE)!
   await expect(page.locator(`.rejilla-mes [data-lluvia-dia="${seco.fecha}"]`)).toHaveCount(0)

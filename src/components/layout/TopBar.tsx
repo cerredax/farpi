@@ -1,7 +1,11 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useT } from '@/lib/i18n/contexto'
+import { format } from 'date-fns'
+import { useIsClient } from '@/hooks/useIsClient'
+import { useIdioma, useT } from '@/lib/i18n/contexto'
+import { localeDeFechas } from '@/lib/i18n/fechas'
+import { capitalize } from '@/lib/text'
 import type { Diccionario } from '@/lib/i18n'
 
 const titles: Record<string, keyof Diccionario['secciones']> = {
@@ -15,6 +19,27 @@ const titles: Record<string, keyof Diccionario['secciones']> = {
   '/docs':      'documentos',
   '/birthdays': 'cumpleanos',
   '/settings':  'ajustes',
+}
+
+/**
+ * La fecha de hoy, que es lo que pone la cabecera **en Inicio** donde las demás
+ * pantallas ponen su nombre. El nombre queda para quien escucha (`sr-only`): el
+ * encabezado dice «Inicio: Miércoles, 17 de junio» y a la vista, solo el día.
+ *
+ * Solo en el navegador: /home se prerenderiza, así que el HTML servido llevaría el día
+ * del build. Hasta que hidrata la cabecera se queda sin texto visible (mide lo mismo,
+ * es `h-14`) y no escribe otro título que luego cambie.
+ */
+function FechaDeHoy({ seccion }: { seccion: string }) {
+  const t = useT()
+  const locale = localeDeFechas(useIdioma())
+  const ahora = useIsClient() ? new Date() : null
+  return (
+    <>
+      <span className="sr-only">{ahora ? `${seccion}: ` : seccion}</span>
+      {ahora && capitalize(format(ahora, t.inicio.formatoFecha, { locale }))}
+    </>
+  )
 }
 
 export function TopBar() {
@@ -39,17 +64,21 @@ export function TopBar() {
   // una pantalla es saber en cuál estás, y en Inicio era la única que no lo
   // decía. "Farpi" se queda como respaldo por si aparece una ruta sin nombre.
   //
-  // Lo que se fue de aquí en su día, y no vuelve: el saludo con la fecha debajo.
-  // Vive en la tarjeta del día, donde se lee grande y cerca de lo que hay que
-  // hacer; tenerlo en los dos sitios era decir la misma hora dos veces en la
-  // misma pantalla.
+  // **Desde el 23-12-2026 la cabecera de Inicio dice la fecha de hoy** («Miércoles, 17
+  // de junio») y no «Inicio», por petición expresa: en un título es un dato sutil que
+  // se lee sin ocupar sitio en la tarjeta, y dónde estás ya lo dice la barra de abajo,
+  // con su pestaña marcada. El nombre sigue en el encabezado para quien escucha.
+  // Lo que **no** vuelve es el saludo: vive en la tarjeta del día, donde se lee grande
+  // y cerca de lo que hay que hacer; en los dos sitios era decir la misma hora dos veces.
 
   return (
     // `lg:pl-56` deja libre el ancho de `SideNav`, que se pinta encima de esta
     // esquina. La columna estrecha de móvil (`max-w-lg`) se suelta en escritorio.
     <header className="fixed top-0 left-0 right-0 z-50 bg-canvas border-b border-line lg:pl-56">
       <div className="flex items-center h-14 max-w-lg mx-auto px-4 lg:max-w-none lg:px-8">
-        <h1 className="font-extrabold tracking-tight text-primary-strong text-lg">{title ?? 'Farpi'}</h1>
+        <h1 className="font-extrabold tracking-tight text-primary-strong text-lg">
+          {base === '/home' && title ? <FechaDeHoy seccion={title} /> : (title ?? 'Farpi')}
+        </h1>
       </div>
     </header>
   )

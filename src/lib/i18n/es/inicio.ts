@@ -6,7 +6,7 @@ export const inicio = {
     tarde: 'Buenas tardes',
     noche: 'Buenas noches',
   },
-  /** La fecha de debajo del saludo. */
+  /** La fecha de la cabecera de la app, que en Inicio la dice donde las demás pantallas dicen su nombre. */
   formatoFecha: "EEEE, d 'de' MMMM",
   /** Un día vacío con la casa al día. */
   calmaTotal: 'Hoy pinta tranquilo. La casa respira un poco.',

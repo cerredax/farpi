@@ -2061,8 +2061,16 @@ decisiones, cada una con su porqué:
     La línea del día en Día hace lo mismo (`57 % de lluvia · de 16 a 19 h`). La ventana va **de la
     primera hora lluviosa (≥ 40 %, `LLUVIA_POR_HORAS`) a la última, solo entre las 7:00 y las
     22:00**: si llueve en dos momentos sale más larga que la verdad, pero nunca dice que no llueve
-    cuando llueve. El detalle está en Día. Inicio sigue diciendo `Lluvia 16–19 h` sin porcentaje:
-    es una línea de 390 px y ahí no cabe más.
+    cuando llueve. El detalle está en Día.
+  - **Semana: y además la lluvia de cada hora, dentro de las columnas** (`data-lluvia-hora`,
+    23-12-2026, «en la agenda semanal no veo desglosado el porcentaje por horas»). En los tres
+    primeros días, una gota con el porcentaje en la esquina de arriba a la derecha de cada franja.
+    **Solo las horas desde el 20 %** (`LLUVIA_QUE_SE_DICE`, la regla del mes): se probó con las de
+    todas las horas y la columna era una fila de «3, 4, 5…» que tapaba el 57 que se buscaba; Día,
+    que tiene un canal para decirlas, sigue diciendo todas. Va **debajo de los bloques** (los de los
+    planes son translúcidos, así que se ve a través) y con `pointer-events-none`: pulsar donde hay
+    una etiqueta sigue abriendo el alta de esa hora. Sin `aria-label`: son hasta ~45 etiquetas y el
+    día ya dice su tramo en la cabecera; quien quiera hora a hora, la vista Día las lee una a una.
   - **Qué icono lleva cada número** (23-12-2026). **La lluvia lleva siempre una gota** (`Droplet`,
     rellena, una sola: tres `Droplets` a 6–10 px son una mancha), porque un `57 %` suelto no dice de
     qué es. **La temperatura lleva un termómetro solo donde hay palabras y sitio**: la cabecera de
@@ -2074,20 +2082,23 @@ decisiones, cada una con su porqué:
     estado y mide que sigue dentro).
   - **Mes: el dibujo del día en cada celda, y la máxima desde `lg`.** Va **fuera del flujo**
     (`absolute`): no hace crecer la celda, que en móvil mide ~55 px. En móvil, el dibujo solo y en
-    la esquina de arriba a la derecha; en escritorio, a la izquierda del número con la máxima a la
-    derecha. Se probó abajo a la derecha en móvil y **tapaba el tercer punto de actividad**, de ahí
-    la esquina de arriba (`e2e/tiempo.spec.ts` comprueba que no pisa puntos ni número en las
+    la esquina de arriba a la izquierda (la de arriba a la derecha es de la lluvia, ver abajo); en
+    escritorio, a la izquierda del número con la máxima a la derecha. Se probó abajo a la derecha en
+    móvil y **tapaba el tercer punto de actividad**, de ahí la esquina de arriba (`e2e/tiempo.spec.ts` comprueba que no pisa puntos ni número en las
     dieciséis celdas). El nombre del botón lleva el tiempo escrito: dentro de un botón el
     `aria-label` de un hijo no se lee.
   - **Mes: la lluvia del día, con su gota, si merece decirse** (`LluviaDelDia`, `data-lluvia-dia`;
     23-12-2026). Es una pieza aparte del chip y también `absolute`, **solo desde el 20 %**
     (`LLUVIA_QUE_SE_DICE`: por debajo es ruido, y en el mes no hay horas que lo maticen). No cabe al
     lado: la celda mide ~51 px en el móvil y ~109 en escritorio con el número en medio. En
-    **escritorio** va justo bajo la máxima, con el signo (`💧57%`). En el **móvil**, bajo el dibujo,
-    sin signo (la gota ya dice qué es) y a 9 px, en una pila arriba a la derecha que obliga a subir
-    el dibujo 8 px (`top-2.5` → `top-0.5`); más abajo quedaba pegada a las cifras y se leía
-    «1757». Con `100` pierde la gota en el móvil, que si no tocaría el número. Va en negrita y de
-    marca desde el 40 % y apagada entre el 20 y el 39. `e2e/tiempo.spec.ts` mide las celdas (dentro,
+    **escritorio** va justo bajo la máxima, con el signo (`💧57%`). En el **móvil**, **en la
+    esquina de arriba a la derecha, en la misma fila que el dibujo** (que va a la izquierda) y por
+    encima de las cifras, sin signo (la gota ya dice qué es) y a 9 px. Se probó antes apilada bajo
+    el dibujo, en la misma esquina: pegada a las cifras se leía «1757», subida un poco seguía
+    «amontonada» y a un `100` había que quitarle la gota para que no tocara el número
+    (23-12-2026, «se ve un poco mal»). En su fila no hay nada contra lo que chocar y el `100`
+    conserva la gota (el test lo escribe y lo mide). Va en negrita y de marca desde el 40 % y
+    apagada entre el 20 y el 39. `e2e/tiempo.spec.ts` mide las celdas (dentro,
     sin pisar dibujo, puntos, títulos ni la **tinta** del número: la caja de su línea trae aire de
     interlineado y la rozaba sin tocar un píxel pintado).
 - **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
@@ -2131,8 +2142,8 @@ decisiones, cada una con su porqué:
   `TiempoDeLaHora` y `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
   no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
   en cada petición).
-- **Sale en Inicio** (cabecera de la tarjeta del día, una línea: `☁️ 18°/14° · Lluvia 16–19 h`) y
-  **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
+- **Sale en Inicio** (en el renglón bajo el saludo de la tarjeta del día, una línea:
+  `🌧️ 🌡18°/14° · 💧57 % · de 16 a 19 h`) y **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
   pidió.
 
 ### Inicio
@@ -2151,12 +2162,28 @@ hidratar**: `/home` se prerenderiza y el HTML servido llevaría la hora del buil
 etiqueta "Ahora" en la fila: puede faltar hora y media para el dentista, y además añade un
 elemento a una tarjeta que ya lleva cuatro bloques.
 
-**La cabecera de la tarjeta dice tres cosas que antes había que buscar** (23-12-2026): el tiempo
-de hoy, cuál es el siguiente plan y cuánto falta, y un `+` para apuntar.
+**La fecha va en la cabecera de la app, no en la tarjeta** (23-12-2026, a petición de la familia:
+«quedaría sutil»). `TopBar` pone en Inicio, donde las demás pantallas ponen su nombre, «Miércoles,
+17 de junio»; el encabezado sigue llamándose «Inicio: Miércoles, 17 de junio» para quien escucha
+(`sr-only`). Dónde estás ya lo dice la pestaña marcada de la barra de abajo. Solo se pinta tras
+hidratar (el HTML servido llevaría el día del build) y la tarjeta ya no la repite: es la
+reversión **deliberada** de lo que decía el comentario de `TopBar` (el saludo con la fecha debajo en
+dos sitios era decir la hora dos veces); el saludo sigue solo en la tarjeta.
 
-- **El tiempo** es `ChipTiempo forma="hoy"`: el dibujo, `18°/14°` y, si llueve, cuándo —sin la
-  palabra del estado, que ya dicen el dibujo y el `aria-label`—. Sin ciudad, o con el proveedor
-  caído, **no sale nada** y la fila no cambia de alto: mide lo que el `+`.
+**La tarjeta dice tres cosas que antes había que buscar** (23-12-2026): el tiempo de hoy, cuál es el
+siguiente plan y cuánto falta, y un `+` para apuntar.
+
+- **El tiempo** es `ChipTiempo forma="hoy"` dentro de `TiempoDeHoy`, **en el renglón que dejó la
+  fecha, bajo el saludo**: el dibujo, `🌡18°/14°` y, si llueve, `💧57 %` y de cuándo a cuándo
+  (`de 16 a 19 h`) —sin la palabra del estado, que ya dicen el dibujo y el `aria-label`—. Con los
+  mismos iconos que Día y Semana. Antes iba en la fila del `+` y decía `Lluvia 16–19 h` **sin
+  porcentaje**, que no es lo que se pide en el resto de la app («no me gusta cómo sale el
+  porcentaje»). El porcentaje del día solo desde el 20 %: aquí el sitio es lo que falta y un
+  «3 %» no es algo que saber hoy. Va en grupos que saltan de línea y deja libre el rincón de la
+  casa (80 px). Sin ciudad, o con el proveedor caído, **no sale nada**; con ciudad reserva su renglón
+  desde el primer pintado, y el bloque del saludo conserva su alto mínimo (44 px) en los dos casos
+  para que la fila del `+` empiece por debajo de la casa: sin él el `+` la pisaba cuando no había
+  tiempo (`e2e/inicio.spec.ts` lo mide).
 - **«Siguiente»** usa `siguientePlan` y `cuantoFalta` (`lib/inicio.ts`). **En el móvil solo dice
   cuánto falta** («Siguiente · en 4 h 30 min»): el plan ya está resaltado justo debajo con su
   título y su hora, y a 390 px el renglón entero no cabía junto al `+` —el título salía «Reuni…»—.

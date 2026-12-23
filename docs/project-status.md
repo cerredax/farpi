@@ -26,7 +26,7 @@ recomendado».
 
 ### Pantallas
 
-- **Inicio**: la tarjeta del día (saludo, el tiempo de hoy, cuál es el siguiente plan y cuánto
+- **Inicio**: la tarjeta del día (saludo con el tiempo de hoy debajo, cuál es el siguiente plan y cuánto
   falta, un `+` para apuntar un plan, una tarea o algo de la compra, cumpleaños, planes, tareas y
   menú de hoy), el aviso de papeles que caducan y lo que viene en tres cajas: «Mañana», «Próximos
   días» (lo que queda de la semana, hasta el domingo) y «Próxima semana». **«Mañana» sube justo
@@ -42,7 +42,8 @@ recomendado».
   principal** —la que más tiene pendiente, la misma a la que apunta su `+`— y un pliegue que dice
   cuántas más hay y en qué otras listas; abierto, cada lista con lo suyo. Planes, tareas y menú
   son **una sola superficie con separadores** y, en escritorio, **tres columnas** (por debajo de
-  `lg`, apilados). La cabecera dice «Inicio».
+  `lg`, apilados). **La cabecera de la app dice la fecha de hoy** («Miércoles, 17 de junio»), donde
+  las demás pantallas dicen su nombre; el nombre queda para los lectores de pantalla.
   La barra móvil distingue la sección activa con un fondo tras el icono y `aria-current`.
 - **Calendario**: eventos, series (semanales, anuales y cada dos semanas, con o sin fecha de fin),
   vacaciones y descansos como franja, festivos y cumpleaños. Vistas Mes, Semana, Día y Agenda
@@ -75,7 +76,9 @@ recomendado».
     día y **cada celda del mes** (el dibujo en móvil, con la máxima en escritorio). 16 días de
     previsión: lo demás no lleva nada. **Hora a hora los tres primeros días**: en Día, bajo cada
     hora del eje con su porcentaje de lluvia; en Semana, el porcentaje del día y `de 16 a 19 h`
-    en la cabecera de cada día. Sin ciudad o con el
+    en la cabecera de cada día **y el de cada hora en que llueve (desde el 20 %) dentro de la
+    columna**; en Inicio, bajo el saludo (`🌧️ 🌡18°/14° · 💧57 % · de 16 a 19 h`), con la **fecha de
+    hoy en la cabecera de la app**. Sin ciudad o con el
     proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola (las
     horas también, con una llamada de prueba); sin probar contra Open-Meteo desde la app servida**
     (ver «Para retomar»).
@@ -254,13 +257,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1277 tests con el runner de Playwright** (único runner): **955 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **322 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1280 tests con el runner de Playwright** (único runner): **955 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **325 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, «Mañana» de noche,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1277 pruebas correctas y ninguna saltada** (23-12-2026),
+  Validación actual: suite completa con **1280 pruebas correctas y ninguna saltada** (23-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

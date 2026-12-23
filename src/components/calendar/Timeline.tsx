@@ -10,7 +10,7 @@ import { partirEventosDelDia, rangoHorario, repartirSolapados, type BloqueDia } 
 import { capitalize } from '@/lib/text'
 import { useSwipe } from '@/hooks/useSwipe'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { estadoDelTiempo, LLUVIA_POR_HORAS, SIN_HORAS, SIN_TIEMPO, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
+import { estadoDelTiempo, LLUVIA_POR_HORAS, LLUVIA_QUE_SE_DICE, SIN_HORAS, SIN_TIEMPO, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
 import { ChipTiempo } from './ChipTiempo'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -543,6 +543,32 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   style={{ top: enHoras(i), height: enHoras(1) }}
                 />
               ))}
+
+              {/* **En la semana, la lluvia de cada hora** (los tres primeros días, que son los que tienen
+                  horas): una gota y el porcentaje en la esquina de arriba a la derecha de cada franja.
+                  En la vista Día va en el canal, que aquí no tiene sitio (cada columna mide ~110 px).
+                  **Solo las horas en que merece decirse** (`LLUVIA_QUE_SE_DICE`, la regla del mes): con
+                  las de 3, 4 y 5 % de cada hora se probó y la columna era una fila de números que
+                  tapaba justo el 57 que se buscaba; la vista Día las dice todas. Sin botón: informa y
+                  ya (los de las franjas, que están debajo, la dejan pasar con `pointer-events-none`). */}
+              {days.length > 1 && (tiempoHoras[getLocalDateString(day)] ?? []).map(h => {
+                const fila = horas.indexOf(h.hora)
+                if (fila < 0 || h.lluvia === null || h.lluvia < LLUVIA_QUE_SE_DICE) return null
+                return (
+                  <span
+                    key={`lluvia-${h.hora}`}
+                    aria-hidden
+                    data-lluvia-hora={`${h.fecha}T${String(h.hora).padStart(2, '0')}`}
+                    className={`pointer-events-none absolute right-1 flex items-center gap-px text-[10px] leading-none ${
+                      h.lluvia >= LLUVIA_POR_HORAS ? 'font-bold text-primary-strong' : 'font-semibold text-muted'
+                    }`}
+                    style={{ top: `calc(var(--alto-hora) * ${fila} + 3px)` }}
+                  >
+                    <Droplet className="h-2 w-2 fill-current" strokeWidth={0} />
+                    {h.lluvia}
+                  </span>
+                )
+              })}
 
               {isToday(day) && ahora !== null && ahora >= desde * 60 && ahora <= hasta * 60 && (
                 <AhoraLine minutos={ahora} desde={desde} />

@@ -1,13 +1,12 @@
 'use client'
 
-import { format, isToday, parseISO } from 'date-fns'
+import { isToday, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/lib/store-context'
-import { useIdioma, useT } from '@/lib/i18n/contexto'
-import { localeDeFechas } from '@/lib/i18n/fechas'
+import { useT } from '@/lib/i18n/contexto'
 import { useIsClient } from '@/hooks/useIsClient'
 import { getDayPeriod, getGreeting } from '@/lib/date-utils'
-import { capitalize, normalizaParaBuscar } from '@/lib/text'
+import { normalizaParaBuscar } from '@/lib/text'
 import { selectExpiringDocs, selectTodayEvents, selectTodayTasks, selectUpcomingEvents } from '@/lib/selectors'
 import { cumplesDeLaCasa, type CumpleEnCasa } from '@/lib/birthdays'
 import { mananaVaPrimero } from '@/lib/inicio'
@@ -24,6 +23,7 @@ import { UpcomingEvents } from './UpcomingEvents'
 import { DayIllustration } from './DayIllustration'
 import { MenuDeAlta, type QueApuntar } from './MenuDeAlta'
 import { ResumenDelDia } from './ResumenDelDia'
+import { TiempoDeHoy } from './TiempoDeHoy'
 import { EventSheet } from '@/components/calendar/EventSheet'
 import { OffDayConfirmDialog } from '@/components/tasks/OffDayConfirmDialog'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
@@ -36,7 +36,6 @@ import type { Child, Event, Task } from '@/types'
 
 export function HomeView() {
   const t = useT()
-  const locale = localeDeFechas(useIdioma())
   const { kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleTask, toggleListItem, createListItem, createTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
   const [confirmTask, setConfirmTask] = useState<Task | null>(null)
   /** Si está abierto el sheet de apuntar algo en la cesta. */
@@ -179,14 +178,14 @@ export function HomeView() {
       ? t.inicio.calmaTotal
       : t.inicio.sinAgenda
 
-  // Saludo y fecha abren la tarjeta del día en lugar del rótulo en mayúsculas
-  // que había ("Lo que hay que hacer hoy"): dicen lo mismo y son cercanos.
-  // Estuvieron en la cabecera hasta hoy y de ahí se van, porque enseñarlos en
-  // los dos sitios era decir dos veces la misma hora.
+  // El saludo abre la tarjeta del día en lugar del rótulo en mayúsculas que había
+  // ("Lo que hay que hacer hoy"): dicen lo mismo y son cercanos. **La fecha ya no
+  // va aquí sino en la cabecera de la app** (`TopBar`, donde en las demás pantallas
+  // pone su nombre), y en su renglón, bajo el saludo, va el tiempo de hoy.
   //
-  // Solo en el navegador, con la misma guarda que usaba `TopBar`: /home se
-  // prerenderiza, así que el HTML servido llevaría el día del build y la hora
-  // del build. Hasta que hidrata se deja el hueco, para que nada salte.
+  // Solo en el navegador: /home se prerenderiza, así que el HTML servido llevaría
+  // el día del build y la hora del build. Hasta que hidrata se deja el hueco, para
+  // que nada salte.
   const ahora = useIsClient() ? new Date() : null
 
   // De noche —o con la tarde ya hecha— lo que se pregunta es qué hay mañana, y esa
@@ -227,17 +226,15 @@ export function HomeView() {
         <div className="relative overflow-hidden rounded-[2rem] border border-line bg-warm p-4 shadow-sm lg:col-span-2 lg:p-6">
           {ahora && <DayIllustration period={getDayPeriod(ahora)} />}
           <div className="relative flex flex-col gap-2.5">
-            {/* El alto mínimo es el del saludo ya pintado (44 px en móvil, 52 en
-                escritorio con la letra grande): que no salte al hidratar. */}
+            {/* El alto mínimo es el del saludo más su renglón (44 px en móvil, 52 en
+                escritorio con la letra grande): que no salte al hidratar y, sobre todo,
+                que la fila del `+` empiece **por debajo de la casa** de la esquina
+                (80 px) aunque no haya ciudad, y por tanto ningún tiempo que decir. */}
             <div className="min-h-[2.75rem] lg:min-h-[3.25rem]">
-              {ahora && (
-                <>
-                  <p className="text-lg font-bold text-ink leading-tight lg:text-2xl">{getGreeting(ahora, t.inicio.saludo)}</p>
-                  <p className="text-sm font-semibold text-muted">
-                    {capitalize(format(ahora, t.inicio.formatoFecha, { locale }))}
-                  </p>
-                </>
-              )}
+              <div className="min-h-6 lg:min-h-8">
+                {ahora && <p className="text-lg font-bold text-ink leading-tight lg:text-2xl">{getGreeting(ahora, t.inicio.saludo)}</p>}
+              </div>
+              <TiempoDeHoy ahora={ahora} />
             </div>
 
             <ResumenDelDia events={todayEvents} ahora={ahora} onAlta={() => setAltaAbierta(true)} />

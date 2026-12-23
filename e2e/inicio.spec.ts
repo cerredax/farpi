@@ -4,8 +4,8 @@ import { estadoDelTiempo, horasDeDemo, previsionDeDemo, ventanaDeLluvia } from '
 import { es } from '../src/lib/i18n/es'
 import { event } from './unit/fixtures'
 
-// Inicio de punta a punta en modo demo (23-12-2026): la cabecera de la tarjeta (el
-// tiempo, lo siguiente y el `+`), que «Mañana» suba de noche, los tres bloques de hoy
+// Inicio de punta a punta en modo demo (23-12-2026): la cabecera de la app con la fecha
+// de hoy, la tarjeta (el tiempo bajo el saludo, lo siguiente y el `+`), que «Mañana» suba de noche, los tres bloques de hoy
 // en columnas en escritorio, la compra a la vista y apuntar desde el `+`.
 //
 // El reloj es siempre el miércoles 17 de junio de 2026, que es el día en que está
@@ -41,7 +41,23 @@ const lineaSiguiente = (page: Page) => page.locator('main p').filter({ hasText: 
 test.describe('en el móvil (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test('la cabecera dice el tiempo de hoy y cuánto falta para el siguiente plan', async ({ page }) => {
+  test('la cabecera de la app dice la fecha de hoy y no «Inicio», y la tarjeta ya no la repite', async ({ page }) => {
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
+
+    // El encabezado conserva el nombre de la pantalla para quien escucha, y la fecha es lo que se ve.
+    const titulo = page.getByRole('heading', { level: 1, name: 'Inicio: Miércoles, 17 de junio' })
+    await expect(titulo).toBeVisible()
+    const nombre = await titulo.locator('.sr-only').boundingBox()
+    expect(nombre!.width, '«Inicio» no se ve').toBeLessThanOrEqual(1)
+    expect(await titulo.evaluate(h => getComputedStyle(h).color)).toBe(await page.locator('header h1').evaluate(h => getComputedStyle(h).color))
+
+    // Ni la tarjeta ni nada de la pantalla la repite: la fecha estaba una vez, en la cabecera.
+    await expect(page.locator('main').getByText('17 de junio')).toHaveCount(0)
+    expect(await sinDesbordar(page)).toBe(true)
+  })
+
+  test('el tiempo de hoy va bajo el saludo, con termómetro, gota y porcentaje, sin meterse bajo la casa', async ({ page }) => {
     await sembrar(page, conCiudad())
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
@@ -49,10 +65,32 @@ test.describe('en el móvil (390 px)', () => {
     const tiempo = page.locator(`[data-tiempo="${HOY}"]`)
     await expect(tiempo).toBeVisible()
     await expect(tiempo).toContainText(`${DE_HOY.max}°/${DE_HOY.min}°`)
-    await expect(tiempo).toContainText(es.calendario.tiempo.lluviaEntre(VENTANA.desde, VENTANA.hasta))
+    // El porcentaje del día y de cuándo a cuándo: lo que sí dice la línea (`57 % · de 16 a 19 h`), con la gota que lo identifica.
+    await expect(tiempo).toContainText(`${DE_HOY.lluvia} %`)
+    await expect(tiempo).toContainText(es.calendario.tiempo.tramo(VENTANA.desde, VENTANA.hasta))
+    await expect(tiempo.locator('svg')).toHaveCount(2)
+
+    // Justo debajo del saludo, y con la casa de la esquina a su derecha: ni encima ni por debajo de ella.
+    const m = await page.evaluate(() => {
+      const saludo = [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!.getBoundingClientRect()
+      const t = document.querySelector('main [data-tiempo]')!.getBoundingClientRect()
+      const casa = document.querySelector('main svg[viewBox="0 0 96 96"]')!.getBoundingClientRect()
+      const mas = [...document.querySelectorAll('main button')].find(b => b.getAttribute('aria-label') === 'Apuntar algo')!.getBoundingClientRect()
+      return { saludo, t, casa, mas }
+    })
+    expect(m.t.top, 'bajo el saludo').toBeGreaterThanOrEqual(m.saludo.bottom - 1)
+    expect(m.t.top - m.saludo.bottom, 'pegado al saludo').toBeLessThan(12)
+    expect(m.t.right, 'no pisa la casa').toBeLessThanOrEqual(m.casa.left + 4)
+    expect(m.mas.top, 'el + queda por debajo de la casa').toBeGreaterThanOrEqual(m.casa.top + m.casa.height * 0.82)
     // El dibujo no va solo: el estado se dice con palabras para quien no lo ve.
     const estado = es.calendario.tiempo.estados[estadoDelTiempo(DE_HOY.codigo)!.estado]
     await expect(tiempo).toHaveAttribute('aria-label', new RegExp(`^${estado}`))
+    expect(await sinDesbordar(page)).toBe(true)
+  })
+
+  test('la cabecera de la tarjeta dice cuánto falta para el siguiente plan', async ({ page }) => {
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
 
     // En el móvil solo dice cuánto falta: el plan está resaltado justo debajo, y con
     // el título entero la línea no cabía junto al `+` («Reuni…»).
@@ -71,6 +109,12 @@ test.describe('en el móvil (390 px)', () => {
     await expect(lineaSiguiente(page)).toHaveCount(0)
     // El `+` sigue ahí: apuntar algo no depende de nada de lo anterior.
     await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
+    // Y sin tiempo no queda un hueco ni el `+` sube hasta pisar la casa de la esquina: la fila empieza por debajo de ella.
+    const m = await page.evaluate(() => ({
+      casa: document.querySelector('main svg[viewBox="0 0 96 96"]')!.getBoundingClientRect(),
+      mas: [...document.querySelectorAll('main button')].find(b => b.getAttribute('aria-label') === 'Apuntar algo')!.getBoundingClientRect(),
+    }))
+    expect(m.mas.top, 'el + queda por debajo de la casa').toBeGreaterThanOrEqual(m.casa.top + m.casa.height * 0.82)
   })
 
   test('un plan en curso no tiene cuenta atrás: dice «Ahora» y cuál es', async ({ page }) => {

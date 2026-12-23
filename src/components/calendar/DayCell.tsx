@@ -291,18 +291,20 @@ export function DayCell({
         <DayActivity marcas={marcas} />
       </span>
       <DayChips festivos={festivos} />
-      {/* El resumen del día, **fuera del flujo**: no hace crecer la celda. En móvil, solo el
-          dibujo y en la esquina de arriba a la derecha: la celda mide ~55 px, el círculo del
-          número deja ahí un hueco y abajo, con tres marcas, los puntos de actividad lo tapaban
-          (se probó). En escritorio, a lo ancho de la fila del número: el dibujo a la izquierda
-          y la máxima a la derecha, con el número en medio. */}
+      {/* El resumen del día, **fuera del flujo**: no hace crecer la celda. En móvil la celda mide
+          ~50 px y el círculo del número ocupa el centro, así que el dibujo y la lluvia van en
+          las dos esquinas de arriba, **en la misma fila**, por encima de las cifras: el dibujo
+          a la izquierda y la gota con el porcentaje a la derecha. (Apilados en la misma esquina,
+          como estuvieron, la lluvia quedaba pegada a las cifras del número y a un `100` había
+          que quitarle la gota para que cupiera.) En escritorio, a lo ancho de la fila del número:
+          el dibujo a la izquierda y la máxima a la derecha, con el número en medio, y la lluvia
+          justo debajo de la máxima. */}
       <ChipTiempo
         dia={tiempo}
         forma="mes"
-        className="pointer-events-none absolute right-0 top-0.5 lg:inset-x-1.5 lg:right-1.5 lg:top-3 lg:justify-between"
+        className="pointer-events-none absolute left-0.5 top-0.5 lg:inset-x-1.5 lg:top-3 lg:justify-between"
       />
-      {/* Y, si llueve, la gota con el porcentaje justo debajo del dibujo (móvil) o de la máxima (escritorio). */}
-      <LluviaDelDia dia={tiempo} className="pointer-events-none absolute right-0 top-3.5 lg:right-1.5 lg:top-[29px]" />
+      <LluviaDelDia dia={tiempo} className="pointer-events-none absolute right-0.5 top-[3px] lg:right-1.5 lg:top-[29px]" />
     </button>
 
       {/* Solo en escritorio. Pocos títulos y el resto contado: una celda que

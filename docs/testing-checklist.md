@@ -89,9 +89,13 @@ mostrar el aviso. En un Android real, con el build publicado:
       para corregirlos; al eliminar, ofrece borrar solo ese año o la serie entera.
 - [ ] Abajo del todo, el enlace a Ajustes (solo en móvil; en escritorio está en la barra
       lateral).
-- [ ] **Cabecera de la tarjeta** (23-12-2026). Con una ciudad elegida en Ajustes, bajo la fecha sale
-      el tiempo de hoy (`☁️ 18°/14°`, y `Lluvia 16–19 h` si llueve). Sin ciudad no sale nada y
-      la fila no salta. En el móvil, debajo dice `Siguiente · en 2 h 15 min` (solo cuánto falta); en
+- [ ] **La fecha en la cabecera** (23-12-2026): la barra de arriba de Inicio dice «Miércoles, 17 de
+      junio» (el de hoy) donde las demás pantallas dicen su nombre, y la tarjeta ya no la repite. Al
+      abrir la app no parpadea un «Inicio» que luego cambie. En escritorio igual.
+- [ ] **Cabecera de la tarjeta** (23-12-2026). Con una ciudad elegida en Ajustes, **bajo el saludo**
+      sale el tiempo de hoy (`🌧️ 🌡18°/14° · 💧57 % · de 16 a 19 h`; sin el porcentaje ni las horas si
+      no llueve). No se mete bajo la casa de la esquina, ni siquiera con un estado largo (se parte
+      en dos líneas). Sin ciudad no sale nada y el `+` queda por debajo de la casa. En el móvil, debajo dice `Siguiente · en 2 h 15 min` (solo cuánto falta); en
       escritorio, `Siguiente: Dentista · 17:15 · en 2 h 15 min`. Con un plan en marcha dice `Ahora`
       y su título. Con todos los planes terminados no sale nada.
 - [ ] **El `+` de la tarjeta** abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
@@ -198,13 +202,17 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Con el SQL de `schema.sql` aplicado, Ajustes → Casa → Tiempo: buscar «Logroño», elegir
       la que sale con «Provincia de La Rioja, España» y que se guarde. Recargar y que siga.
 - [ ] En el calendario salen los chips en Agenda, Semana, Día, el panel del día **y en cada celda
-      del mes** (en el móvil solo el dibujo, arriba a la derecha; en escritorio el dibujo a la
+      del mes** (en el móvil solo el dibujo, arriba a la izquierda; en escritorio el dibujo a la
       izquierda del número y la máxima a la derecha). Dejar el ratón sobre uno (escritorio) dice el
       estado con palabras. **La celda del mes no crece** ni tapa los puntos del día.
 - [ ] **La lluvia en el mes** (23-12-2026): en los días con 20 % o más, una gota con el porcentaje
-      bajo el dibujo (móvil, sin el signo y en una pila arriba a la derecha) o bajo la máxima
-      (escritorio, con el signo). Sin gota ni número en los días secos. No toca el número del día,
-      los puntos ni los títulos. Mirar a mano un día con `100 %` en el móvil (sale sin gota).
+      arriba a la derecha de la celda, en la misma fila que el dibujo (móvil, sin el signo) o bajo
+      la máxima (escritorio, con el signo). Sin gota ni número en los días secos. No toca el número
+      del día, los puntos ni los títulos. Mirar a mano un día con `100 %` en el móvil (conserva la gota).
+- [ ] **La lluvia hora a hora en Semana** (23-12-2026): en los tres primeros días, una gota con el
+      porcentaje en la esquina de arriba a la derecha de cada franja **en que llueve (20 % o más)**;
+      las horas secas no llevan nada. En el móvil y en escritorio. Tocar donde hay un número abre el
+      alta de esa hora. En Día no se repite (ahí va en el canal con todas las horas).
 - [ ] **«Todo el día» se lee entero** en el eje de Semana y de Día (con algo sin hora en el día),
       sin «odo el día» y alineado a la derecha con las horas. A 390 px y en escritorio.
 - [ ] **Hora a hora, hoy y los dos días siguientes**: en la vista Día, bajo cada hora del eje, el

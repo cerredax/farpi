@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { format, isToday, isWeekend } from 'date-fns'
-import { Cake } from 'lucide-react'
+import { Cake, Droplet } from 'lucide-react'
 import { eventColor, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
 import { eventCoversDay, eventoYaPasado, holidayName, isAbsence, isBirthday, isHoliday, isVacation } from '@/lib/events'
 import { getLocalDateString } from '@/lib/date-utils'
@@ -67,11 +67,12 @@ const CANAL_HORAS = 56
 
 /**
  * El canal **de la vista Día cuando hay tiempo por horas**: la hora y, bajo ella, el dibujo,
- * la temperatura y el porcentaje de lluvia (`🌧️ 9° 60 %`, ~65 px; el peor caso, `🌧️ -10° 100 %`,
- * mide 83 px y deja 8 de margen a la derecha, como las horas: de ahí los 92). En la semana no se
- * ensancha: hay siete columnas que se llevarían ese ancho y cada una dice el tiempo de su día en la cabecera.
+ * la temperatura y el porcentaje de lluvia con su gota (`🌧️ 9° 💧60 %`, ~77 px; el peor caso,
+ * `🌧️ -10° 💧100 %`, mide 95 px y deja 8 de margen a la derecha, como las horas: de ahí los 104).
+ * En la semana no se ensancha: hay siete columnas que se llevarían ese ancho y cada una dice el
+ * tiempo de su día en la cabecera.
  */
-const CANAL_HORAS_CON_TIEMPO = 92
+const CANAL_HORAS_CON_TIEMPO = 104
 
 /** Ancho mínimo de la columna de un día, para que un título se lea. */
 const ANCHO_MINIMO_COLUMNA = 110
@@ -495,7 +496,11 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   {/* El porcentaje de **todas** las horas, no solo de las que llueve: se mira para saber
                       cuándo sí y cuándo no. Donde llueve, en negrita y de marca; el resto, apagado. */}
                   {h.lluvia !== null && (
-                    <span aria-hidden className={llueve ? 'font-bold text-primary-strong' : 'text-muted'}>{h.lluvia} %</span>
+                    <span aria-hidden className={`flex items-center gap-0.5 ${llueve ? 'font-bold text-primary-strong' : 'text-muted'}`}>
+                      {/* La gota dice qué es ese número: junto a la temperatura, `18° 57 %` no se sabe de qué es. */}
+                      <Droplet className="h-2.5 w-2.5 fill-current" strokeWidth={0} />
+                      {`${h.lluvia} %`}
+                    </span>
                   )}
                 </span>
               )

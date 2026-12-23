@@ -7,7 +7,7 @@ import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { Child, Event, EventKind, FamilyMember, Task } from '@/types'
 import type { TiempoDelDia } from '@/lib/tiempo'
-import { ChipTiempo, useEtiquetaDelTiempo } from './ChipTiempo'
+import { ChipTiempo, LluviaDelDia, useEtiquetaDelTiempo } from './ChipTiempo'
 import { DayActivity, marcasDelDia, resumenDelDia } from './DayActivity'
 
 /**
@@ -299,8 +299,10 @@ export function DayCell({
       <ChipTiempo
         dia={tiempo}
         forma="mes"
-        className="pointer-events-none absolute right-0 top-2.5 lg:inset-x-1.5 lg:right-1.5 lg:top-3 lg:justify-between"
+        className="pointer-events-none absolute right-0 top-0.5 lg:inset-x-1.5 lg:right-1.5 lg:top-3 lg:justify-between"
       />
+      {/* Y, si llueve, la gota con el porcentaje justo debajo del dibujo (móvil) o de la máxima (escritorio). */}
+      <LluviaDelDia dia={tiempo} className="pointer-events-none absolute right-0 top-3.5 lg:right-1.5 lg:top-[29px]" />
     </button>
 
       {/* Solo en escritorio. Pocos títulos y el resto contado: una celda que

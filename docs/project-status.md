@@ -254,13 +254,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1275 tests con el runner de Playwright** (único runner): **955 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **320 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1276 tests con el runner de Playwright** (único runner): **955 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **321 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, «Mañana» de noche,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1275 pruebas correctas y ninguna saltada** (23-12-2026),
+  Validación actual: suite completa con **1276 pruebas correctas y ninguna saltada** (23-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

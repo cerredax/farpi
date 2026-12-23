@@ -1,5 +1,6 @@
 'use client'
 
+import { Droplet } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
 import {
   estadoDelTiempo,
@@ -23,6 +24,31 @@ export function useEtiquetaDelTiempo(): (dia: TiempoDelDia | undefined, horas?: 
     if (!dia || !info) return null
     return t.etiqueta(t.estados[info.estado], dia.max, dia.min, dia.lluvia, ventanaDeLluvia(horas))
   }
+}
+
+/**
+ * **La lluvia del día en la celda del mes**: una gota y el porcentaje, en una línea debajo del
+ * dibujo del tiempo, solo si merece decirse (`LLUVIA_QUE_SE_DICE`; por debajo es ruido). Va aparte
+ * del chip, también **fuera del flujo**, porque no cabe a su lado: la celda mide ~51 px en el móvil
+ * y ~109 en escritorio, y el número del día va en medio. En el móvil sin el `%` (la gota ya dice qué
+ * es el número) y un poco más pequeña; con `100` sin gota, que si no tocaría el número del día.
+ * No dice nada a un lector de pantalla: el botón de la celda ya lleva el porcentaje en su nombre.
+ */
+export function LluviaDelDia({ dia, className = '' }: { dia: TiempoDelDia | undefined; className?: string }) {
+  if (!dia || dia.lluvia === null || dia.lluvia < LLUVIA_QUE_SE_DICE) return null
+  return (
+    <span
+      aria-hidden
+      data-lluvia-dia={dia.fecha}
+      className={`inline-flex items-center gap-px whitespace-nowrap text-[9px] font-bold leading-none lg:gap-0.5 lg:text-[10px] ${
+        dia.lluvia >= LLUVIA_POR_HORAS ? 'text-primary-strong' : 'text-muted'
+      } ${className}`}
+    >
+      <Droplet className={`h-1.5 w-1.5 fill-current lg:h-2 lg:w-2 ${dia.lluvia >= 100 ? 'max-lg:hidden' : ''}`} strokeWidth={0} />
+      {dia.lluvia}
+      <span className="hidden lg:inline">%</span>
+    </span>
+  )
 }
 
 interface ChipTiempoProps {

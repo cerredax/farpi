@@ -201,6 +201,10 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       del mes** (en el móvil solo el dibujo, arriba a la derecha; en escritorio el dibujo a la
       izquierda del número y la máxima a la derecha). Dejar el ratón sobre uno (escritorio) dice el
       estado con palabras. **La celda del mes no crece** ni tapa los puntos del día.
+- [ ] **La lluvia en el mes** (23-12-2026): en los días con 20 % o más, una gota con el porcentaje
+      bajo el dibujo (móvil, sin el signo y en una pila arriba a la derecha) o bajo la máxima
+      (escritorio, con el signo). Sin gota ni número en los días secos. No toca el número del día,
+      los puntos ni los títulos. Mirar a mano un día con `100 %` en el móvil (sale sin gota).
 - [ ] **«Todo el día» se lee entero** en el eje de Semana y de Día (con algo sin hora en el día),
       sin «odo el día» y alineado a la derecha con las horas. A 390 px y en escritorio.
 - [ ] **Hora a hora, hoy y los dos días siguientes**: en la vista Día, bajo cada hora del eje, el

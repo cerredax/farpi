@@ -333,7 +333,7 @@ test('el porcentaje más ancho que puede salir (100 %, con frío) cabe en el can
     const canal = fila.parentElement!.getBoundingClientRect()
     const [, temperatura, lluvia] = [...fila.children] as HTMLElement[]
     temperatura.textContent = '-10°'
-    lluvia.textContent = '100 %'
+    lluvia.lastChild!.textContent = '100 %'
     lluvia.style.fontWeight = '700'
     const r = fila.getBoundingClientRect()
     return { izquierda: r.left - canal.left, derecha: canal.right - r.right }
@@ -352,7 +352,7 @@ test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve
     .evaluate(el => el.parentElement!.getBoundingClientRect().width)
 
   await expect.poll(() => filas.count()).toBeGreaterThan(0)
-  expect(await canal()).toBeCloseTo(92, 0)
+  expect(await canal()).toBeCloseTo(104, 0)
 
   // 18 y 19: tienen horas.
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
@@ -395,6 +395,45 @@ test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo 
   }
   await sinDesbordar(page)
 })
+
+/**
+ * La lluvia del día en el mes (`data-lluvia-dia`): la gota y el porcentaje, **solo en los días con
+ * lluvia que merece decirse** y sin tocar nada de la celda. Se mide cada celda: que quede dentro,
+ * que no pise el dibujo del tiempo ni el número del día escrito ni los puntos de actividad, y
+ * (en escritorio) tampoco los títulos de lo que hay ese día.
+ */
+async function lluviaDelMes(page: Page) {
+  return page.evaluate(() => {
+    const choca = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+    return [...document.querySelectorAll<HTMLElement>('.rejilla-mes [data-lluvia-dia]')].map(el => {
+      const boton = el.closest('button')!
+      const celda = boton.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      const texto = document.createRange()
+      texto.selectNodeContents(boton.children[0])
+      const dibujo = boton.querySelector('[data-tiempo]')!.children[0].getBoundingClientRect()
+      const puntos = boton.querySelector('span.lg\\:hidden')!.getBoundingClientRect()
+      const titulos = [...(boton.parentElement?.querySelectorAll('.etiqueta-persona') ?? [])].map(t => t.getBoundingClientRect())
+      return {
+        fecha: el.getAttribute('data-lluvia-dia')!,
+        // `innerText` y no `textContent`: el signo va oculto por CSS en el móvil.
+        texto: el.innerText.replace(/\s+/g, ''),
+        fueraDeFlujo: getComputedStyle(el).position === 'absolute',
+        dentro: r.left >= celda.left - 0.5 && r.right <= celda.right + 0.5 && r.top >= celda.top - 0.5 && r.bottom <= celda.bottom + 0.5,
+        // Del número cuenta **la tinta de las cifras**, no la caja de su línea: esa trae aire de
+        // interlineado arriba y abajo (19 px para unas cifras de 10) y la lluvia, que va en la esquina
+        // justo encima y a la derecha de las cifras, la rozaría en la caja sin tocar ni un píxel pintado.
+        tapaNumero: (() => {
+          const caja = texto.getBoundingClientRect()
+          return choca(r, new DOMRect(caja.left, caja.top + caja.height * 0.26, caja.width, caja.height * 0.53))
+        })(),
+        tapaDibujo: choca(r, dibujo),
+        tapaPuntos: choca(r, puntos),
+        tapaTitulos: titulos.some(t => choca(r, t)),
+      }
+    })
+  })
+}
 
 test('en el mes, cada celda con previsión lleva el resumen de su día, sin hacer crecer la celda ni tapar nada', async ({ page }) => {
   await conCiudad(page)
@@ -440,6 +479,25 @@ test('en el mes, cada celda con previsión lleva el resumen de su día, sin hace
   // El botón del día lo dice con palabras (el dibujo, dentro de un botón, no lo lee nadie).
   const etiqueta = es.calendario.tiempo.etiqueta(ESTADO_DE_HOY, DE_HOY.max, DE_HOY.min, DE_HOY.lluvia)
   expect(await page.locator('button[aria-label*="17 de junio"]').first().getAttribute('aria-label')).toContain(etiqueta)
+
+  // La lluvia del día: solo donde merece decirse, con su número, y sin pisar nada.
+  const lluvias = await lluviaDelMes(page)
+  const llueve = PREVISION.filter(d => d.lluvia !== null && d.lluvia >= LLUVIA_QUE_SE_DICE)
+  expect(llueve.length, 'la demo tiene días de lluvia que probar').toBeGreaterThan(0)
+  expect(lluvias.map(l => l.fecha)).toEqual(llueve.map(d => d.fecha))
+  for (const l of lluvias) {
+    const dia = PREVISION.find(d => d.fecha === l.fecha)!
+    // En el móvil, solo el número: la gota ya dice qué es y el `%` no cabe.
+    expect(l.texto, `${l.fecha} dice su porcentaje`).toBe(String(dia.lluvia))
+    expect(l.fueraDeFlujo, `${l.fecha} fuera del flujo`).toBe(true)
+    expect(l.dentro, `${l.fecha} dentro de su celda`).toBe(true)
+    expect(l.tapaNumero, `${l.fecha} tapa el número`).toBe(false)
+    expect(l.tapaDibujo, `${l.fecha} tapa el dibujo`).toBe(false)
+    expect(l.tapaPuntos, `${l.fecha} tapa los puntos`).toBe(false)
+  }
+  // Y un día seco no lleva nada: ni gota ni número.
+  const seco = PREVISION.find(d => d.lluvia !== null && d.lluvia < LLUVIA_QUE_SE_DICE)!
+  await expect(page.locator(`.rejilla-mes [data-lluvia-dia="${seco.fecha}"]`)).toHaveCount(0)
   await sinDesbordar(page)
 })
 
@@ -469,6 +527,25 @@ test.describe('en escritorio', () => {
     expect(m.maxima.left, 'la máxima, después del número').toBeGreaterThanOrEqual(m.numero.right)
     expect(m.dibujo.left).toBeGreaterThanOrEqual(m.celda.left)
     expect(m.maxima.right).toBeLessThanOrEqual(m.celda.right)
+  })
+
+  test('el mes dice la lluvia del día bajo la máxima, sin pisar el número ni los títulos', async ({ page }) => {
+    await conCiudad(page)
+    await page.clock.setFixedTime(HOY)
+    await page.goto('/calendar')
+    await page.getByRole('button', { name: 'Mes', exact: true }).click()
+    await expect(page.locator('.rejilla-mes [data-lluvia-dia]').first()).toBeVisible()
+    const lluvias = await lluviaDelMes(page)
+    expect(lluvias.length).toBeGreaterThan(0)
+    for (const l of lluvias) {
+      const dia = PREVISION.find(d => d.fecha === l.fecha)!
+      // En escritorio sí hay sitio para el signo.
+      expect(l.texto, `${l.fecha} dice su porcentaje con el signo`).toBe(`${dia.lluvia}%`)
+      expect(l.dentro, `${l.fecha} dentro de su celda`).toBe(true)
+      expect(l.tapaNumero, `${l.fecha} tapa el número`).toBe(false)
+      expect(l.tapaDibujo, `${l.fecha} tapa el dibujo`).toBe(false)
+      expect(l.tapaTitulos, `${l.fecha} tapa un título`).toBe(false)
+    }
   })
 
   test('la vista Día no pisa ni una hora con su tiempo, ni con el suelo de 28 px', async ({ page }) => {

@@ -2043,9 +2043,11 @@ decisiones, cada una con su porqué:
   - **Día: el tiempo de cada hora en el canal de la izquierda**, a media altura de su franja
     (`data-tiempo-hora`), con el dibujo, la temperatura y **el porcentaje de lluvia de cada hora**
     (también el 0 %: se mira para saber cuándo sí y cuándo no; donde llueve, ≥ 40 %, va en negrita
-    y de marca, y el resto apagado). El canal pasa de 56 a 92 px **solo en Día y solo si hay horas**:
-    el peor caso (`-10° 100 %`) mide 83 px y las horas dejan 8 de margen a la derecha, y con 84
-    el `100 %` se salía por la izquierda. Va en el canal y no en la columna para no
+    y de marca, y el resto apagado), **precedido de una gota** (`Droplet`, relleno): junto a la
+    temperatura, `18° 57 %` no dice de qué es el segundo número. El canal pasa de 56 a 104 px
+    **solo en Día y solo si hay horas**: el peor caso (`-10° 💧100 %`) mide 95 px y las horas dejan
+    8 de margen a la derecha (con 84 el `100 %` se salía por la izquierda; la gota pidió 12 más).
+    Va en el canal y no en la columna para no
     competir con los bloques de los eventos, y a media altura para que no pise la etiqueta de
     ninguna hora ni con el suelo de 28 px de escritorio (`e2e/tiempo.spec.ts` mide las cajas, y
     mide también ese peor caso).
@@ -2068,6 +2070,17 @@ decisiones, cada una con su porqué:
     la esquina de arriba (`e2e/tiempo.spec.ts` comprueba que no pisa puntos ni número en las
     dieciséis celdas). El nombre del botón lleva el tiempo escrito: dentro de un botón el
     `aria-label` de un hijo no se lee.
+  - **Mes: la lluvia del día, con su gota, si merece decirse** (`LluviaDelDia`, `data-lluvia-dia`;
+    23-12-2026). Es una pieza aparte del chip y también `absolute`, **solo desde el 20 %**
+    (`LLUVIA_QUE_SE_DICE`: por debajo es ruido, y en el mes no hay horas que lo maticen). No cabe al
+    lado: la celda mide ~51 px en el móvil y ~109 en escritorio con el número en medio. En
+    **escritorio** va justo bajo la máxima, con el signo (`💧57%`). En el **móvil**, bajo el dibujo,
+    sin signo (la gota ya dice qué es) y a 9 px, en una pila arriba a la derecha que obliga a subir
+    el dibujo 8 px (`top-2.5` → `top-0.5`); más abajo quedaba pegada a las cifras y se leía
+    «1757». Con `100` pierde la gota en el móvil, que si no tocaría el número. Va en negrita y de
+    marca desde el 40 % y apagada entre el 20 y el 39. `e2e/tiempo.spec.ts` mide las celdas (dentro,
+    sin pisar dibujo, puntos, títulos ni la **tinta** del número: la caja de su línea trae aire de
+    interlineado y la rozaba sin tocar un píxel pintado).
 - **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
   negrita, la mínima más suave), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
   con el móvil a un brazo no se veía (23-12-2026). La semana descuenta de la altura de la hora lo que

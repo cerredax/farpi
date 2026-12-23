@@ -319,6 +319,39 @@ test('en la vista Día, un día sin lluvia dice igualmente su porcentaje (aunque
   await sinDesbordar(page)
 })
 
+test('donde hay sitio con palabras (Semana y la línea de Día), la temperatura lleva termómetro y la lluvia su gota', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+
+  // Semana: los tres primeros días llevan las dos cosas (el 19 también: con horas, la lluvia se dice siempre).
+  for (const dia of PREVISION.slice(0, 3)) {
+    const chip = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
+    await expect(chip.locator('svg.lucide-thermometer'), dia.fecha).toHaveCount(1)
+    await expect(chip.locator('svg.lucide-droplet'), dia.fecha).toHaveCount(1)
+  }
+
+  // Día: lo mismo en su línea.
+  await elegirVista(page, 'Día')
+  const linea = page.locator('[data-eje] [data-tiempo]')
+  await expect(linea.locator('svg.lucide-thermometer')).toHaveCount(1)
+  await expect(linea.locator('svg.lucide-droplet')).toHaveCount(1)
+
+  // Y la línea **salta de grupo** si no cabe, en vez de quedarse recortada por el borde de la tarjeta:
+  // se le pone el nombre de estado más largo y se mide que sigue dentro (con ~370 px de línea, no cabe en una).
+  const dentro = await linea.evaluate(el => {
+    const grupo = el.querySelector('span.whitespace-nowrap')!
+    grupo.firstChild!.textContent = 'Chubascos de nieve · '
+    const caja = el.parentElement!.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    return { cabe: r.right <= caja.right + 0.5 && r.left >= caja.left - 0.5, alto: r.height, ancho: el.scrollWidth <= el.clientWidth + 1 }
+  })
+  expect(dentro.cabe, 'la línea del día cabe en su tarjeta aunque el estado sea largo').toBe(true)
+  expect(dentro.ancho, 'y no se sale por dentro').toBe(true)
+  expect(dentro.alto, 'a costa de partirse en dos líneas').toBeGreaterThan(30)
+  await sinDesbordar(page)
+})
+
 test('el porcentaje más ancho que puede salir (100 %, con frío) cabe en el canal de horas', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)

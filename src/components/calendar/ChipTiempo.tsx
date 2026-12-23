@@ -1,6 +1,6 @@
 'use client'
 
-import { Droplet } from 'lucide-react'
+import { Droplet, Thermometer } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
 import {
   estadoDelTiempo,
@@ -25,6 +25,14 @@ export function useEtiquetaDelTiempo(): (dia: TiempoDelDia | undefined, horas?: 
     return t.etiqueta(t.estados[info.estado], dia.max, dia.min, dia.lluvia, ventanaDeLluvia(horas))
   }
 }
+
+/**
+ * El icono que va delante de la temperatura y de la lluvia donde hay sitio con palabras (Semana y
+ * la línea de Día): 12 px, en línea con el texto y un pelo por encima de su base. En las horas de
+ * Día y en el mes la lluvia lleva solo la gota, y la temperatura nada: el `°` ya la identifica y
+ * no queda ancho.
+ */
+const ICONO_TIEMPO = 'mr-0.5 inline-block h-3 w-3 -translate-y-px align-middle'
 
 /**
  * **La lluvia del día en la celda del mes**: una gota y el porcentaje, en una línea debajo del
@@ -113,7 +121,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
       aria-label={etiqueta}
       title={etiqueta}
       data-tiempo={dia.fecha}
-      className={`inline-flex items-center whitespace-nowrap leading-none ${
+      className={`inline-flex items-center leading-none ${forma === 'detalle' ? '' : 'whitespace-nowrap'} ${
         apilado ? 'flex-col gap-1' : forma === 'mes' ? 'gap-0.5' : 'gap-2'
       } ${className}`}
     >
@@ -132,21 +140,36 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
           {(cuandoLlueve ?? lluvia) && <> · {cuandoLlueve ?? lluvia}</>}
         </span>
       ) : forma === 'detalle' ? (
-        <span aria-hidden className="text-sm font-semibold text-ink">
-          {estado} · {dia.max}°/<span className="text-muted">{dia.min}°</span>
+        // En tres grupos que no se parten por dentro: si la línea no cabe (`Chubascos de nieve · …`
+        // a 390 px), salta de grupo en vez de quedarse recortada por el borde de la tarjeta.
+        <span aria-hidden className="min-w-0 text-sm font-semibold text-ink">
+          <span className="whitespace-nowrap">
+            {estado} · <Thermometer className={`${ICONO_TIEMPO} text-muted`} strokeWidth={2.5} />
+            {dia.max}°/<span className="text-muted">{dia.min}°</span>
+          </span>
           {/* `57 % de lluvia · 16–19 h`: la palabra una sola vez. */}
-          {lluviaDelDia && <> · {lluviaDelDia}</>}
-          {ventana && <> · {t.tramo(ventana.desde, ventana.hasta)}</>}
+          {lluviaDelDia && (
+            <>
+              {' '}
+              <span className="whitespace-nowrap">
+                · <Droplet className={`${ICONO_TIEMPO} fill-current ${diaLluvioso ? 'text-primary-strong' : 'text-muted'}`} strokeWidth={0} />
+                {lluviaDelDia}
+              </span>
+            </>
+          )}
+          {ventana && <>{' '}<span className="whitespace-nowrap">· {t.tramo(ventana.desde, ventana.hasta)}</span></>}
         </span>
       ) : forma === 'medio' ? (
         <>
           <span aria-hidden className="text-sm font-bold text-ink">
+            <Thermometer className={`${ICONO_TIEMPO} font-normal text-muted`} strokeWidth={2.5} />
             {dia.max}°<span className="font-semibold text-muted">/{dia.min}°</span>
           </span>
           {/* El porcentaje del día y, debajo, de cuándo a cuándo: las dos cosas, no una en vez de la otra.
               Si el día es de lluvia (como las horas del canal), el porcentaje va en negrita y de marca. */}
           {lluviaDelDia && (
             <span aria-hidden className={`text-xs ${diaLluvioso ? 'font-bold text-primary-strong' : 'font-semibold text-muted'}`}>
+              <Droplet className={`${ICONO_TIEMPO} fill-current`} strokeWidth={0} />
               {lluviaDelDia}
             </span>
           )}

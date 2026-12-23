@@ -217,6 +217,10 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] **Se leen sin acercarse el móvil**: el dibujo grande, la máxima en tinta y negrita, la
       mínima más suave y, si va a llover, el porcentaje debajo (con horas, siempre). La fila de los días de la semana
       no empuja las horas fuera de la pantalla de forma rara.
+- [ ] **Qué icono lleva cada número** (23-12-2026): la lluvia, una gota en todas partes (horas de
+      Día, cabecera de Semana, línea de Día y celda del mes); la temperatura, un termómetro solo en
+      la cabecera de Semana y en la línea de Día. Con un estado largo (`Chubascos de nieve`) la
+      línea de Día se parte en dos y no se queda recortada.
 - [ ] **Una cuenta que no es administrador** ve la ciudad sin botones y con el aviso.
 - [ ] Una ciudad de otra zona horaria (Canarias): las fechas de los chips casan con los días.
 - [ ] Sin conexión (modo avión) el calendario se pinta igual, sin chips y sin error.

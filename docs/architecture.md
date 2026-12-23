@@ -2063,6 +2063,15 @@ decisiones, cada una con su porqué:
     22:00**: si llueve en dos momentos sale más larga que la verdad, pero nunca dice que no llueve
     cuando llueve. El detalle está en Día. Inicio sigue diciendo `Lluvia 16–19 h` sin porcentaje:
     es una línea de 390 px y ahí no cabe más.
+  - **Qué icono lleva cada número** (23-12-2026). **La lluvia lleva siempre una gota** (`Droplet`,
+    rellena, una sola: tres `Droplets` a 6–10 px son una mancha), porque un `57 %` suelto no dice de
+    qué es. **La temperatura lleva un termómetro solo donde hay palabras y sitio**: la cabecera de
+    cada día en Semana y la línea de Día; en las horas de Día y en el mes no, donde el `°` ya la
+    identifica y el ancho es el que es (en el canal habría pedido ~12 px más, hasta 116). Y la línea
+    de Día va en **tres grupos que no se parten por dentro** (`estado · 🌡 18°/14°`, `· 💧57 % de
+    lluvia`, `· de 16 a 19 h`) y salta de grupo si no cabe: con `whitespace-nowrap` en todo, un
+    `Chubascos de nieve` la recortaba por el borde de la tarjeta (`e2e/tiempo.spec.ts` le pone ese
+    estado y mide que sigue dentro).
   - **Mes: el dibujo del día en cada celda, y la máxima desde `lg`.** Va **fuera del flujo**
     (`absolute`): no hace crecer la celda, que en móvil mide ~55 px. En móvil, el dibujo solo y en
     la esquina de arriba a la derecha; en escritorio, a la izquierda del número con la máxima a la

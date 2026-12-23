@@ -227,6 +227,33 @@ test('con el botón «Hoy» puesto, la cabecera del calendario sigue cabiendo a 
   await expect(hoy).toHaveCount(0)
 })
 
+// La etiqueta «Todo el día» vive en el canal de 56 px del eje de horas, y la tarjeta que lo
+// envuelve recorta (`overflow-hidden`) lo que se sale: no hay desborde de página que lo cace, solo
+// una «T» menos. Mide 51 px y con el margen de las horas se salía 3 por la izquierda («odo el día»).
+// Se mira el texto escrito y no su caja, y en las dos vistas que lo llevan.
+test('la etiqueta «Todo el día» del eje cabe entera en su canal', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+  await page.goto('/calendar')
+
+  const medir = () => page.evaluate(() => {
+    const etiqueta = [...document.querySelectorAll('[data-eje] span.relative')].find(s => s.textContent === 'Todo el día')
+    if (!etiqueta) return null
+    const canal = etiqueta.parentElement!.getBoundingClientRect()
+    const texto = document.createRange()
+    texto.selectNodeContents(etiqueta)
+    const r = texto.getBoundingClientRect()
+    return { sobraPorLaIzquierda: r.left - canal.left, sobraPorLaDerecha: canal.right - r.right }
+  })
+
+  for (const vista of ['Semana', 'Día'] as const) {
+    await elegirVista(page, vista)
+    await expect.poll(medir, { message: `«Todo el día» no sale en ${vista}` }).not.toBeNull()
+    const m = (await medir())!
+    expect(m.sobraPorLaIzquierda, `${vista}: el texto se sale por la izquierda`).toBeGreaterThanOrEqual(1)
+    expect(m.sobraPorLaDerecha, `${vista}: el texto se sale por la derecha`).toBeGreaterThanOrEqual(0)
+  }
+})
+
 /**
  * Los controles de `raiz` que no llegan al mínimo pedido por alguno de sus dos
  * lados, con el texto y la medida de cada uno para no tener que adivinarlo.

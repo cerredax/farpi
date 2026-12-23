@@ -339,10 +339,12 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
           una hora). La franja solo aparece si hay algo. */}
       {hayAlgoArriba && (
         <div className="grid border-b border-hairline bg-canvas/50" style={{ gridTemplateColumns: columnas, minWidth: anchoMinimo }}>
-          {/* Sin `uppercase` ni `tracking`: en el canal de 56 px "TODO EL DÍA" partía en dos
-              líneas. */}
+          {/* Sin `uppercase` ni `tracking` ancho: en el canal de 56 px "TODO EL DÍA" partía en dos
+              líneas. Y con las letras a su separación normal el texto mide 51 px, que con el
+              margen de 8 de las horas (`pr-2`) se salía 3 por la izquierda y lo recortaba la
+              tarjeta («odo el día»): `tracking-tighter` lo deja en ~46 y cabe, alineado con ellas. */}
           <span
-            className={CANAL_FIJO + ' flex items-center justify-end whitespace-nowrap bg-white pr-2 text-[10px] font-bold text-muted'}
+            className={CANAL_FIJO + ' flex items-center justify-end whitespace-nowrap bg-white pr-2 text-[10px] font-bold tracking-tighter text-muted'}
             style={estiloCanal(canal)}
           >
             {/* El fondo va en dos capas porque el de la franja es translúcido: blanco en la

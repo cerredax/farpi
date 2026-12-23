@@ -9,6 +9,7 @@ import { getLocalDateString } from '@/lib/date-utils'
 import { partirEventosDelDia, rangoHorario, repartirSolapados, type BloqueDia } from '@/lib/timeline'
 import { capitalize } from '@/lib/text'
 import { useSwipe } from '@/hooks/useSwipe'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { estadoDelTiempo, LLUVIA_POR_HORAS, SIN_HORAS, SIN_TIEMPO, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
 import { ChipTiempo } from './ChipTiempo'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
@@ -40,6 +41,16 @@ const ALTO_HORA_MINIMO = 28
  * calendario del móvil. Escritorio se queda con los 28 px de arriba.
  */
 const ALTO_HORA_MINIMO_MOVIL = 44
+
+/**
+ * **En el móvil, al abrir el eje con hoy dentro, la página baja hasta que la línea de «ahora»
+ * queda como mucho a esta fracción de la altura de la pantalla** (contada desde arriba).
+ * Con el suelo de 44 px por hora el eje mide ~1.000 px y la página se desliza: sin esto, a
+ * las seis de la tarde la línea caía justo detrás de la barra de abajo y había que ir a
+ * buscarla. Es `0,55` y no el centro para bajar lo menos posible: lo que se baja es la
+ * cabecera de los días con su tiempo, y a las dos de la tarde basta con ~130 px.
+ */
+const AHORA_COMO_MUCHO_A = 0.55
 
 /** Alto mínimo de un bloque, para que una cita de quince minutos se pueda pulsar. */
 const ALTO_MINIMO_BLOQUE = 28
@@ -134,6 +145,7 @@ function EventBlock({ bloque, desde, kids, members, onEdit }: {
 function AhoraLine({ minutos, desde }: { minutos: number; desde: number }) {
   return (
     <div
+      data-ahora
       className="pointer-events-none absolute inset-x-0 z-0 flex items-center"
       style={{ top: `calc(var(--alto-hora) * ${((minutos - desde * 60) / 60).toFixed(4)})` }}
       aria-hidden
@@ -194,6 +206,9 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
     const id = window.setInterval(leer, 60_000)
     return () => window.clearInterval(id)
   }, [])
+
+  const ahoraListo = ahora !== null
+  const esEscritorio = useMediaQuery('(min-width: 1024px)')
 
   const hoyStr = getLocalDateString(new Date())
 
@@ -276,6 +291,24 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
     // `relative`, así que su `offsetParent` no es el contenedor que se desliza.
     scroller.scrollLeft += hoy.getBoundingClientRect().left - scroller.getBoundingClientRect().left - canal
   }, [tramo, canal])
+
+  /**
+   * **En el móvil, colocar la página en la hora actual** (ver `AHORA_COMO_MUCHO_A`). Se hace al
+   * entrar en un tramo que tiene hoy y al pasar entre Día y Semana (`days.length`: la semana
+   * móvil arranca hoy, así que las dos vistas empiezan en el mismo `tramo`). `ahora` se
+   * refresca cada minuto y no puede arrastrar la página mientras alguien la mira, por eso no
+   * depende de él sino de `ahoraListo`, que cambia una sola vez (con la hora aún sin leer no
+   * hay línea que buscar). Solo baja, nunca sube: la página arranca arriba, y a media mañana
+   * la línea ya está a la vista. Escritorio no lo necesita: el eje cabe en la pantalla.
+   */
+  useEffect(() => {
+    if (esEscritorio || !ahoraListo) return
+    const linea = scrollerRef.current?.querySelector<HTMLElement>('[data-ahora]')
+    if (!linea) return
+    const dondeEsta = linea.getBoundingClientRect().top
+    const comoMucho = window.innerHeight * AHORA_COMO_MUCHO_A
+    if (dondeEsta > comoMucho) window.scrollBy(0, dondeEsta - comoMucho)
+  }, [tramo, days.length, ahoraListo, esEscritorio])
 
   /**
    * Pasar de tramo con el dedo, **cediendo el gesto al eje** mientras quede semana

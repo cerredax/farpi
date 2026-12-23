@@ -183,6 +183,11 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] Cada bloque dice el título y, debajo, la hora y de quién es. **También cuando el
       evento no tiene hora de fin**, que es el caso más común.
 - [ ] La raya de la hora actual cruza el eje sin tachar los títulos.
+- [ ] **En el móvil, la semana (y el día) se abre en la hora actual** (23-12-2026): a las 14:00 la
+      página baja y la raya queda a media pantalla; a las 18:00 o más tarde, al final del eje con
+      la raya a la vista y no detrás de la barra de abajo; por la mañana no se mueve. Mientras
+      miras el calendario, el minuto que pasa no te devuelve a la raya. Comprobarlo con un móvil
+      real, sobre todo en iPhone (Safari no tiene anclaje de scroll).
 - [ ] Las ausencias y los festivos van arriba, fuera del eje: no ocupan horas.
 
 ### El tiempo

@@ -1959,6 +1959,19 @@ rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porq
   Mientras abría en Mes nadie las medía y eran de 29; al pasar a ser la vista de partida,
   `e2e/movil.spec.ts` las cazó. El precio: en un teléfono el día ya no entra entero y la página se
   desliza hacia abajo, que es lo que hace cualquier calendario del móvil.
+- **Al abrir el eje con hoy dentro, la página baja hasta la hora actual** (23-12-2026; Semana y
+  Día, solo por debajo de `lg`). Con el eje de ~1.000 px, a las seis de la tarde la raya roja
+  caía justo detrás de `BottomNav` y había que ir a buscarla. Baja hasta dejarla **como mucho al
+  55 % de la altura de la pantalla** (`AHORA_COMO_MUCHO_A`) y **nunca sube**: por la mañana ya se
+  ve y la página se queda arriba con la cabecera de los días y su tiempo, que es lo que se pierde
+  al bajar (a las 14:00 son ~130 px; a las 18:00 y más tarde, todo el recorrido). Se coloca **una
+  vez por tramo y por vista** (depende de `ahoraListo`, no de `ahora`): `ahora` se refresca cada
+  minuto y la página no puede volver a la raya mientras alguien la mira
+  (`e2e/movil.spec.ts` lo comprueba adelantando el reloj un minuto). Descartado el centro de la
+  pantalla (bajaba más y escondía la cabecera) y hacer pegajosa la cabecera de los días (es un
+  rediseño; si se echa de menos, es el siguiente paso). Lo que llega después de colocar —el
+  tiempo o los eventos— puede empujar la raya unas decenas de píxeles hacia abajo en un
+  navegador sin anclaje de scroll (Safari): sigue a la vista.
 - **Sin resolver a propósito**: un bloque de un evento muy corto conserva su suelo de 28 px (el
   alto del bloque *es* la duración, y subirlo a 44 haría que dos citas seguidas se pisaran).
 

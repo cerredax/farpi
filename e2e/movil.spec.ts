@@ -254,6 +254,70 @@ test('la etiqueta «Todo el día» del eje cabe entera en su canal', async ({ pa
   }
 })
 
+// El eje del calendario mide ~1.000 px en el móvil (44 px por hora) y la página se desliza. Al abrirlo
+// con hoy dentro, baja hasta dejar la línea de «ahora» como mucho al 55 % de la pantalla: a las seis de
+// la tarde caía justo detrás de la barra de abajo. Solo baja: por la mañana la línea ya se ve y la
+// página se queda arriba, con la cabecera de los días y su tiempo.
+test.describe('el eje del calendario arranca en la hora actual', () => {
+  const medir = (page: Page) => page.evaluate(() => {
+    const linea = document.querySelector('[data-ahora]')?.getBoundingClientRect()
+    const barra = [...document.querySelectorAll('nav')].find(n => n.className.includes('fixed bottom-0'))?.getBoundingClientRect()
+    return {
+      scrollY: window.scrollY,
+      maximo: document.scrollingElement!.scrollHeight - window.innerHeight,
+      alto: window.innerHeight,
+      lineaY: linea ? linea.top : null,
+      barraY: barra ? barra.top : 0,
+    }
+  })
+
+  async function abrir(page: Page, hora: string, vista?: 'Día') {
+    await page.clock.setFixedTime(new Date(`2026-06-17T${hora}:00`))
+    await page.goto('/calendar')
+    if (vista) await elegirVista(page, vista)
+    await expect(page.locator('[data-ahora]')).toBeVisible({ timeout: 10_000 }).catch(() => {})
+    await page.waitForTimeout(400)
+  }
+
+  for (const hora of ['14:00', '18:00', '21:30']) {
+    test(`a las ${hora} la línea de ahora se ve, a la vista y por encima de la barra de abajo`, async ({ page }) => {
+      await abrir(page, hora)
+      const m = await medir(page)
+      expect(m.lineaY, 'hay línea de ahora').not.toBeNull()
+      expect(m.scrollY, 'la página ha bajado').toBeGreaterThan(0)
+      // Dentro de lo que se puede bajar, queda como mucho al 55 % de la pantalla (a las 21:30 no hay más recorrido).
+      expect(m.lineaY!, 'no más abajo de lo que se puede').toBeLessThanOrEqual(m.scrollY >= m.maximo - 1 ? m.barraY : m.alto * 0.55 + 1)
+      expect(m.lineaY!, 'la línea queda sobre la barra de abajo').toBeLessThan(m.barraY)
+    })
+  }
+
+  test('por la mañana la página se queda arriba: la línea ya se ve', async ({ page }) => {
+    await abrir(page, '08:00')
+    const m = await medir(page)
+    expect(m.scrollY).toBe(0)
+    expect(m.lineaY!).toBeLessThan(m.alto * 0.55)
+  })
+
+  test('en la vista Día también arranca en la hora actual', async ({ page }) => {
+    await abrir(page, '14:00')
+    await elegirVista(page, 'Día')
+    await page.waitForTimeout(400)
+    const m = await medir(page)
+    expect(m.lineaY!).toBeLessThanOrEqual(m.alto * 0.55 + 1)
+    expect(m.lineaY!).toBeLessThan(m.barraY)
+  })
+
+  test('el minuto que pasa no devuelve la página a la línea si alguien la ha movido', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-06-17T14:00:00') })
+    await page.goto('/calendar')
+    await expect.poll(async () => (await medir(page)).scrollY).toBeGreaterThan(0)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.clock.runFor(61_000)
+    await page.waitForTimeout(300)
+    expect((await medir(page)).scrollY).toBe(0)
+  })
+})
+
 /**
  * Los controles de `raiz` que no llegan al mínimo pedido por alguno de sus dos
  * lados, con el texto y la medida de cada uno para no tener que adivinarlo.

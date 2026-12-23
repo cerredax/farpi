@@ -17,6 +17,12 @@ test.describe('separarItems', () => {
     expect(separarItems('pan integral de masa madre')).toEqual(['Pan integral de masa madre'])
   })
 
+  test('un apellido de producto no se convierte en otro ítem', () => {
+    expect(separarItems('jamón serrano, queso rallado y atún')).toEqual(['Jamón serrano', 'Queso rallado', 'Atún'])
+    expect(separarItems('yogures naturales y yogures de fresa')).toEqual(['Yogures naturales', 'Yogures de fresa'])
+    expect(separarItems('jamón york queso curado')).toEqual(['Jamón york', 'Queso curado'])
+  })
+
   test('las pausas y los puntos separan nombres nuevos sin romper los decimales', () => {
     expect(separarItems('Añade cinta americana.\nTornillos de 2.5 mm\ny brocas a la lista.'))
       .toEqual(['Cinta americana', 'Tornillos de 2.5 mm', 'Brocas'])
@@ -165,6 +171,21 @@ test.describe('entenderEvento', () => {
     expect(entenderEvento('cena hoy a las 21:00', hoy).hora).toBe('21:00')
     expect(entenderEvento('yoga a las ocho menos cuarto', hoy).hora).toBe('07:45')
     expect(entenderEvento('yoga a las cinco y cuarto', hoy).hora).toBe('17:15')
+  })
+
+  test('las doce de la noche son las 00:00, no el mediodía', () => {
+    expect(entenderEvento('cena a las 12 de la noche', hoy).hora).toBe('00:00')
+    expect(entenderEvento('vuelo a las doce y media de la noche', hoy).hora).toBe('00:30')
+    expect(entenderEvento('fiesta a las doce menos cuarto de la noche', hoy).hora).toBe('23:45')
+    expect(entenderEvento('comida a las 12 de la mañana', hoy).hora).toBe('12:00')
+    expect(entenderEvento('comida a las 12 y media', hoy).hora).toBe('12:30')
+  })
+
+  test('«a las 17 horas» no deja «horas» en el título', () => {
+    expect(entenderEvento('Dentista mañana a las 17 horas', hoy)).toEqual({
+      titulo: 'Dentista', fecha: '2026-10-08', hora: '17:00', persona: null,
+    })
+    expect(entenderEvento('reunión a las 9 horas', hoy).hora).toBe('09:00')
   })
 
   test('el día de la semana es el próximo, nunca hoy', () => {

@@ -120,7 +120,11 @@ export const comun = {
   /** El botón del micrófono y por qué a veces no se puede dictar. */
   dictado: {
     dictar: 'Dictar con la voz',
-    escuchando: 'Escuchando… toca para parar',
+    // Un texto por momento: el botón tiene que decir en cuál está y qué hacer.
+    preparando: 'Abriendo el micrófono… espera un momento',
+    habla: 'Habla ahora · toca para terminar',
+    teOigo: 'Te oigo · toca para terminar',
+    procesando: 'Procesando lo que has dicho…',
     permiso: 'No hay permiso para usar el micrófono. Actívalo en los ajustes del navegador para este sitio.',
     nada: 'No he oído nada. Prueba otra vez.',
     otro: 'No se pudo dictar ahora mismo. Escríbelo a mano.',

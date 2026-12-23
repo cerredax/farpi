@@ -1,6 +1,6 @@
 'use client'
 
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
 import { BottomSheet } from '@/components/ui/BottomSheet'
@@ -78,6 +78,14 @@ export function EventSheet({
       ...(e.persona ?? {}),
     })
   })
+
+  // El sheet cerrado sigue montado: sin esto el micrófono se quedaba abierto, con su
+  // piloto encendido, hasta que acabara solo, y lo dictado caía en un formulario que ya
+  // nadie miraba.
+  const { cancelar: cancelarDictado } = dictado
+  useEffect(() => {
+    if (!open) cancelarDictado()
+  }, [open, cancelarDictado])
 
   const esSerie = mode === 'edit' && !!initial?.recurrence_group_id && !!onDeleteSeries
 

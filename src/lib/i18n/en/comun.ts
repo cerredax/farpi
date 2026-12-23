@@ -105,7 +105,10 @@ export const comun: typeof es = {
 
   dictado: {
     dictar: 'Dictate with your voice',
-    escuchando: 'Listening… tap to stop',
+    preparando: 'Opening the microphone… one moment',
+    habla: 'Speak now · tap to finish',
+    teOigo: 'I hear you · tap to finish',
+    procesando: 'Processing what you said…',
     permiso: 'No permission to use the microphone. Turn it on in the browser settings for this site.',
     nada: "Didn't hear anything. Try again.",
     otro: "Couldn't dictate right now. Type it instead.",

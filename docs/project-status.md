@@ -96,7 +96,11 @@ recomendado».
   por eso `Permissions-Policy` abre el micrófono a `self`. Solo en lo que se apunta nuevo; las tareas
   no tienen dictado. **Sin probar en un móvil real ni en la TWA de Google Play**: la suite lo cubre
   con un reconocedor falso (`e2e/dictado.spec.ts`), que prueba todo lo de detrás del micrófono y no
-  que el micrófono entienda.
+  que el micrófono entienda. El botón es un micro sin texto y el momento se ve en el icono —spinner mientras abre el micrófono
+  (hablar ahí pierde el principio), rojo con un punto que late mientras graba, spinner al procesar— y,
+  si acaba sin texto, lo dice; en una lista una pausa no corta la grabación. Eso tampoco está probado
+  con voz real: `useDictado` expone `fase` a partir de los avisos del navegador (`onaudiostart`, `onspeechstart`…). El micrófono se corta
+  si la página pasa a segundo plano y a los 60 s de estar abierto; `/privacidad` lo dice.
 - **Comidas**: día y semana, copiar día, y cinco franjas que se activan por familia en Ajustes
   (apagar una no borra lo apuntado). `Comedor` entra apagado. Comida y comedor llevan primero,
   segundo y postre. En móvil se pasa de semana. En escritorio una semana vacía solo enseña
@@ -238,12 +242,12 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1199 tests con el runner de Playwright** (único runner): **926 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **273 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1206 tests con el runner de Playwright** (único runner): **929 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **277 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1199 pruebas correctas y ninguna saltada** (23-12-2026),
+  Validación actual: suite completa con **1206 pruebas correctas y ninguna saltada** (23-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

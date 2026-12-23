@@ -40,7 +40,7 @@ const DESTINO_AL_FINAL =
 const SEPARADOR_ORAL = /^(?:y|e|tambien|and|also)$/
 const ENLACE_DE_NOMBRE = /^(?:de|del|con|sin|en|para|al|of|with|without|in|for)$/
 const ARTICULO = /^(?:el|la|los|las|un|una|unos|unas|the|a|an)$/
-const VARIANTE = /^(?:entera|entero|semidesnatada|desnatada|integral|molido|molida|rallado|rallada|fresco|fresca|camperos|camperas|congelado|congelada|cocido|cocida|seco|seca|natural|organico|organica|whole|fresh|frozen|ground|skimmed)$/
+const VARIANTE = /^(?:entera|entero|semidesnatada|desnatada|integral|molido|molida|rallado|rallada|fresco|fresca|camperos|camperas|congelado|congelada|cocido|cocida|seco|seca|natural|naturales|organico|organica|serrano|serrana|iberico|iberica|york|curado|curada|whole|fresh|frozen|ground|skimmed)$/
 const PRODUCTOS_HABITUALES = [
   'aceite', 'agua', 'arroz', 'azúcar', 'café', 'cereales', 'detergente', 'galletas',
   'harina', 'huevos', 'leche', 'manzanas', 'naranjas', 'pan', 'pasta', 'patatas',
@@ -305,6 +305,8 @@ export function entenderEvento(
   const HORA = new RegExp(
     '\\b(?:a\\s+las?|sobre\\s+las)\\s+(\\d{1,2}|' + Object.keys(NUMEROS_EN_PALABRAS).join('|') + ')' +
       '(?:\\s*[:.h]\\s*(\\d{2}))?' +
+      // «a las 17 horas»: la palabra se va con la hora y no se queda en el título.
+      '(?:\\s+horas?\\b)?' +
       '(?:\\s+(y\\s+media|y\\s+cuarto|menos\\s+cuarto|en\\s+punto))?' +
       '(?:\\s+(?:de|por)\\s+la\\s+(manana|tarde|noche|madrugada))?',
   )
@@ -314,7 +316,9 @@ export function entenderEvento(
     const franja = h[4]
     // La franja manda sobre la hora que se dijo, y «menos cuarto» resta después:
     // «las ocho menos cuarto» son las 7:45 de la mañana, no de la tarde.
-    if ((franja === 'tarde' || franja === 'noche') && horas < 12) horas += 12
+    // Las doce de la noche son las 00:00 (o las 24 si luego se resta: «menos cuarto» = 23:45).
+    if ((franja === 'noche' || franja === 'madrugada') && horas === 12) horas = h[3]?.startsWith('menos') ? 24 : 0
+    else if ((franja === 'tarde' || franja === 'noche') && horas < 12) horas += 12
     else if (!franja && horas >= 1 && horas <= 7) horas += 12
     let minutos = h[2] ? Number(h[2]) : 0
     if (h[3]?.startsWith('y media')) minutos = 30

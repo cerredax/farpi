@@ -126,7 +126,7 @@ export function DictadoDeListas() {
           {propuesta.length === 0 ? (
             <>
               <p className="text-sm text-muted">{t.buscarEnTodas}</p>
-              <BotonMicrofono dictado={dictado} />
+              <BotonMicrofono dictado={dictado} variante="grande" />
               <ErrorDeDictado dictado={dictado} />
               {(!dictado.soportado || dictado.error) && !dictado.escuchando && (
                 <form className="space-y-3" onSubmit={evento => {

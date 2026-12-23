@@ -256,3 +256,149 @@ test('dictar un plan rellena el título, el día y la hora, y no guarda solo', a
   // El formulario sigue abierto: hay que revisarlo y pulsar «Apuntar».
   await expect(page.getByRole('button', { name: 'Apuntar', exact: true })).toBeVisible()
 })
+
+// Un reconocedor que **no avanza solo**: el test es quien dice cuándo abre el micrófono,
+// cuándo oye voz y cuándo acaba, para comprobar que el botón dice en qué momento está.
+// Es lo que se pidió desde un móvil real: no se sabía cuándo empezaba ni cuándo acababa.
+async function conVozAMano(page: Page) {
+  await page.addInitScript(() => {
+    class ReconocimientoManual {
+      lang = ''
+      interimResults = false
+      continuous = false
+      onresult: ((e: unknown) => void) | null = null
+      onerror: ((e: unknown) => void) | null = null
+      onend: (() => void) | null = null
+      onaudiostart: (() => void) | null = null
+      onspeechstart: (() => void) | null = null
+      onspeechend: (() => void) | null = null
+      onaudioend: (() => void) | null = null
+      constructor() { (window as unknown as Record<string, unknown>).__reco = this }
+      start() {}
+      stop() { const w = window as unknown as { __paradas?: number }; w.__paradas = (w.__paradas ?? 0) + 1 }
+    }
+    const w = window as unknown as Record<string, unknown>
+    w.webkitSpeechRecognition = ReconocimientoManual
+    w.SpeechRecognition = ReconocimientoManual
+  })
+}
+
+const avisar = (page: Page, evento: string, dato?: unknown) =>
+  page.evaluate(([e, d]) => {
+    const r = (window as unknown as { __reco: Record<string, ((x?: unknown) => void) | null> }).__reco
+    r[e as string]?.(d)
+  }, [evento, dato] as const)
+
+test('el botón de dictar es un micro sin texto y cambia según el momento: abriendo, grabando, oyendo y procesando', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await conVozAMano(page)
+  await page.goto('/lists')
+  await page.getByText('Farmacia', { exact: true }).first().click()
+  const boton = page.getByRole('button', { name: /^(Dictar con la voz|Abriendo el micrófono|Habla ahora|Te oigo|Procesando)/ })
+
+  await expect(boton).toHaveAttribute('aria-label', 'Dictar con la voz')
+  // Sin palabras: lo único visible es el icono.
+  await expect(boton).toHaveText('')
+  await boton.click()
+  // Pedido pero aún sin grabar: hablar ahora perdería el principio.
+  await expect(boton).toHaveAttribute('aria-label', 'Abriendo el micrófono… espera un momento')
+  await expect(boton).toHaveAttribute('aria-pressed', 'false')
+  await expect(boton.locator('.animate-spin')).toBeVisible()
+
+  await avisar(page, 'onaudiostart')
+  await expect(boton).toHaveAttribute('aria-label', 'Habla ahora · toca para terminar')
+  await expect(boton).toHaveAttribute('aria-pressed', 'true')
+  await expect(boton.locator('.animate-pulse')).toBeVisible()
+  await expect(boton).toHaveText('')
+
+  await avisar(page, 'onspeechstart')
+  await expect(boton).toHaveAttribute('aria-label', 'Te oigo · toca para terminar')
+
+  // En una lista, una pausa no es el final: sigue grabando.
+  await avisar(page, 'onspeechend')
+  await expect(boton).toHaveAttribute('aria-label', 'Habla ahora · toca para terminar')
+  await expect(boton).toHaveAttribute('aria-pressed', 'true')
+
+  await avisar(page, 'onspeechstart')
+  await boton.click()
+  await expect(boton).toHaveAttribute('aria-label', 'Procesando lo que has dicho…')
+  await expect(boton).toBeDisabled()
+
+  await avisar(page, 'onresult', { results: [[{ transcript: 'linterna y pilas' }]] })
+  await avisar(page, 'onend')
+  await expect(boton).toHaveAttribute('aria-label', 'Dictar con la voz')
+  await expect(boton).toBeEnabled()
+  await expect(page.getByText('Se añadirán 2 a «Farmacia»:')).toBeVisible()
+})
+
+test('si el dictado acaba sin texto lo dice, y arrepentirse al abrir no es un error', async ({ page }) => {
+  await conVozAMano(page)
+  await page.goto('/lists')
+  await page.getByText('Farmacia', { exact: true }).first().click()
+  const boton = page.getByRole('button', { name: /^(Dictar con la voz|Abriendo el micrófono|Habla ahora|Te oigo|Procesando)/ })
+
+  // Acaba sin una palabra y sin que el navegador avise de ningún error.
+  await boton.click()
+  await avisar(page, 'onaudiostart')
+  await avisar(page, 'onend')
+  await expect(page.getByText('No he oído nada. Prueba otra vez.')).toBeVisible()
+
+  // Tocar mientras todavía abre es arrepentirse: vuelve a reposo y no dice «no he oído».
+  await boton.click()
+  await expect(page.getByText('No he oído nada. Prueba otra vez.')).toHaveCount(0)
+  await boton.click()
+  await expect(boton).toHaveAttribute('aria-label', 'Dictar con la voz')
+  await expect(page.getByText('No he oído nada. Prueba otra vez.')).toHaveCount(0)
+})
+
+test('cerrar el sheet del plan mientras se dicta apaga el micrófono y no escribe nada después', async ({ page }) => {
+  await conVozAMano(page)
+  await page.goto('/calendar')
+  await page.waitForTimeout(700)
+  await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
+  await page.getByRole('button', { name: 'Dictar con la voz' }).click()
+  await avisar(page, 'onaudiostart')
+  await expect(page.getByRole('button', { name: /^Habla ahora/ })).toBeVisible()
+
+  await page.getByRole('dialog', { name: 'Apuntar en el calendario' }).getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Apuntar en el calendario' })).toHaveAttribute('inert', '')
+  // Se le dijo al navegador que parase: el piloto del micrófono se apaga.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __paradas?: number }).__paradas ?? 0)).toBe(1)
+
+  // Y si el navegador aún entregara algo, ya no hay nadie escuchando.
+  await avisar(page, 'onresult', { results: [[{ transcript: 'dentista mañana' }]] })
+  await avisar(page, 'onend')
+  await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
+  await expect(page.locator('#event-title')).toHaveValue('')
+  await expect(page.getByRole('button', { name: 'Dictar con la voz' })).toBeVisible()
+})
+
+test('el micrófono no se queda abierto: se corta al ocultarse la página y a los 60 segundos', async ({ page }) => {
+  await page.clock.install()
+  await conVozAMano(page)
+  await page.goto('/lists')
+  await page.getByText('Farmacia', { exact: true }).first().click()
+  const paradas = () => page.evaluate(() => (window as unknown as { __paradas?: number }).__paradas ?? 0)
+  const boton = page.getByRole('button', { name: /^(Dictar con la voz|Abriendo el micrófono|Habla ahora|Te oigo|Procesando)/ })
+
+  // La app pasa a segundo plano: se descarta y no queda nada escuchando.
+  await boton.click()
+  await avisar(page, 'onaudiostart')
+  await expect(boton).toHaveAttribute('aria-label', /^Habla ahora/)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(boton).toHaveAttribute('aria-label', 'Dictar con la voz')
+  expect(await paradas()).toBe(1)
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }) })
+
+  // Un olvido: se deja grabando y se pasan los 60 segundos. Se le dice que pare.
+  await boton.click()
+  await avisar(page, 'onaudiostart')
+  await page.clock.fastForward(59_000)
+  expect(await paradas()).toBe(1)
+  await page.clock.fastForward(2_000)
+  await expect(boton).toHaveAttribute('aria-label', 'Procesando lo que has dicho…')
+  expect(await paradas()).toBe(2)
+})

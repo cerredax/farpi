@@ -299,7 +299,7 @@ export function ListDetailView({
             required
             className="field-input flex-1"
           />
-          <BotonMicrofono dictado={dictado} variante="icono" disabled={dictadoGuardando} />
+          <BotonMicrofono dictado={dictado} disabled={dictadoGuardando} />
           <button
             type="submit"
             disabled={guardando || dictadoGuardando}

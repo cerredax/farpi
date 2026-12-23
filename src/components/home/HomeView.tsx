@@ -312,7 +312,7 @@ export function HomeView() {
           )}
         >
           <div className="space-y-3 px-5 pb-4">
-            <BotonMicrofono dictado={vozCompra.dictado} disabled={vozCompra.guardando} />
+            <BotonMicrofono dictado={vozCompra.dictado} variante="grande" disabled={vozCompra.guardando} />
             <ErrorDeDictado dictado={vozCompra.dictado} />
             <PropuestaDeItems dictado={vozCompra} conAcciones={false} />
           </div>

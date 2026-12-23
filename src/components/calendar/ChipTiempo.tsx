@@ -3,6 +3,7 @@
 import { useT } from '@/lib/i18n/contexto'
 import {
   estadoDelTiempo,
+  LLUVIA_POR_HORAS,
   LLUVIA_QUE_SE_DICE,
   ventanaDeLluvia,
   type TiempoDeLaHora,
@@ -29,14 +30,14 @@ interface ChipTiempoProps {
   dia: TiempoDelDia | undefined
   /**
    * Las horas de ese día, **si se tienen** (solo los tres primeros días): con ellas el chip dice
-   * cuándo llueve (`Lluvia 16–19 h`) en vez del porcentaje del día entero.
+   * siempre el porcentaje del día (también el bajo) y, si llueve, de cuándo a cuándo (`16–19 h`).
    */
   horas?: TiempoDeLaHora[]
   /**
    * - `corto`: el dibujo y la máxima, uno sobre otro (`☀️` / `14°`), para donde no cabe más:
    *   la fecha de la agenda, que mide 44 px.
-   * - `medio`: el dibujo, la máxima, la mínima y, si merece decirse, la lluvia, apilados:
-   *   la cabecera de cada columna de la semana.
+   * - `medio`: el dibujo, la máxima, la mínima y, si merece decirse, la lluvia (y su tramo de
+   *   horas, si se tienen), apilados: la cabecera de cada columna de la semana.
    * - `detalle`: con palabras en una línea (`☀️ Despejado · 14°/5°`), para donde hay
    *   sitio: la vista Día y el panel del día.
    * - `mes`: el resumen del día en la celda del mes: el dibujo solo en el móvil (la celda
@@ -72,6 +73,12 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
   const lluvia = dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE ? t.lluvia(dia.lluvia) : null
   const ventana = ventanaDeLluvia(horas)
   const cuandoLlueve = ventana ? t.lluviaEntre(ventana.desde, ventana.hasta) : null
+  // **Con horas, el porcentaje del día se dice siempre**, también el bajo: es un día del que se
+  // consulta el detalle (la vista Día y los tres primeros de la semana), y ahí un «0 % de lluvia»
+  // es una respuesta, no ruido. Sin horas se queda lo de siempre: solo desde `LLUVIA_QUE_SE_DICE`.
+  const conHoras = (horas?.length ?? 0) > 0
+  const lluviaDelDia = conHoras && dia.lluvia !== null ? t.lluvia(dia.lluvia) : lluvia
+  const diaLluvioso = dia.lluvia !== null && dia.lluvia >= LLUVIA_POR_HORAS
 
   const apilado = forma === 'corto' || forma === 'medio'
   return (
@@ -102,7 +109,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
         <span aria-hidden className="text-sm font-semibold text-ink">
           {estado} · {dia.max}°/<span className="text-muted">{dia.min}°</span>
           {/* `57 % de lluvia · 16–19 h`: la palabra una sola vez. */}
-          {lluvia && <> · {lluvia}</>}
+          {lluviaDelDia && <> · {lluviaDelDia}</>}
           {ventana && <> · {t.tramo(ventana.desde, ventana.hasta)}</>}
         </span>
       ) : forma === 'medio' ? (
@@ -110,9 +117,14 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
           <span aria-hidden className="text-sm font-bold text-ink">
             {dia.max}°<span className="font-semibold text-muted">/{dia.min}°</span>
           </span>
-          {(cuandoLlueve ?? lluvia) && (
-            <span aria-hidden className="text-xs font-semibold text-muted">{cuandoLlueve ?? lluvia}</span>
+          {/* El porcentaje del día y, debajo, de cuándo a cuándo: las dos cosas, no una en vez de la otra.
+              Si el día es de lluvia (como las horas del canal), el porcentaje va en negrita y de marca. */}
+          {lluviaDelDia && (
+            <span aria-hidden className={`text-xs ${diaLluvioso ? 'font-bold text-primary-strong' : 'font-semibold text-muted'}`}>
+              {lluviaDelDia}
+            </span>
           )}
+          {ventana && <span aria-hidden className="text-xs font-semibold text-muted">{t.tramo(ventana.desde, ventana.hasta)}</span>}
         </>
       ) : forma === 'mes' ? (
         <span aria-hidden className="hidden text-xs font-bold text-ink lg:inline">{dia.max}°</span>

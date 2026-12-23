@@ -266,7 +266,7 @@ async function lasQueSePisanEnElCanal(page: Page): Promise<string[]> {
   })
 }
 
-test('en la vista Día, cada hora lleva su tiempo bajo la hora, y donde llueve lo dice', async ({ page }) => {
+test('en la vista Día, cada hora lleva su tiempo y su porcentaje de lluvia, y donde llueve se nota', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
@@ -275,18 +275,25 @@ test('en la vista Día, cada hora lleva su tiempo bajo la hora, y donde llueve l
   const filas = page.locator('[data-eje] [data-tiempo-hora]')
   await expect.poll(() => filas.count()).toBeGreaterThanOrEqual(15)
 
-  // De 16 a 19 llueve: la hora lo dice con su porcentaje, y su etiqueta con palabras.
+  // De 16 a 19 llueve: la hora lo dice con su porcentaje, en negrita, y su etiqueta con palabras.
   const lluviosa = HORAS_DE_HOY[17]
   const hora17 = page.locator(`[data-tiempo-hora="${DE_HOY.fecha}T17"]`)
   await expect(hora17).toHaveAttribute('aria-label', es.calendario.tiempo.deLaHora(17, estadoDe(lluviosa.codigo), lluviosa.temp, lluviosa.lluvia))
   await expect(hora17).toContainText(`${lluviosa.temp}°`)
   await expect(hora17).toContainText(`${lluviosa.lluvia} %`)
+  await expect(hora17.locator('span').last()).toHaveCSS('font-weight', '700')
 
-  // A media mañana no: sale el dibujo y la temperatura, y ningún porcentaje.
+  // A media mañana no llueve, **y el porcentaje sale igual**: se mira para saber cuándo sí y cuándo no.
+  // Va apagado y sin negrita, para que lo que llueve se note de un vistazo.
   const seca = HORAS_DE_HOY[10]
   const hora10 = page.locator(`[data-tiempo-hora="${DE_HOY.fecha}T10"]`)
   await expect(hora10).toContainText(`${seca.temp}°`)
-  await expect(hora10).not.toContainText('%')
+  await expect(hora10).toContainText(`${seca.lluvia} %`)
+  await expect(hora10.locator('span').last()).not.toHaveCSS('font-weight', '700')
+  await expect(hora10.locator('span').last()).not.toHaveCSS('color', await hora17.locator('span').last().evaluate(el => getComputedStyle(el).color))
+
+  // Ninguna hora se queda sin su porcentaje.
+  await expect(filas.filter({ hasNotText: '%' })).toHaveCount(0)
 
   // La línea del día dice cuándo, con la palabra una sola vez: «57 % de lluvia · 16–19 h».
   await expect(page.locator('[data-eje] [data-tiempo]')).toContainText(
@@ -294,6 +301,45 @@ test('en la vista Día, cada hora lleva su tiempo bajo la hora, y donde llueve l
 
   await sinDesbordar(page)
   expect(await lasQueSePisanEnElCanal(page)).toEqual([])
+})
+
+test('en la vista Día, un día sin lluvia dice igualmente su porcentaje (aunque sea bajo)', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Día')
+  // El 18 de junio llueve y el 19 no: la línea del 19 dice su porcentaje, que está bajo `LLUVIA_QUE_SE_DICE`.
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
+  const seco = PREVISION[2]
+  expect(ventanaDeLluvia(horasDeDemo(seco)), 'el 19 no llueve en la demo').toBeNull()
+  expect(seco.lluvia!, 'y su porcentaje es de los que no se decían').toBeLessThan(LLUVIA_QUE_SE_DICE)
+  const linea = page.locator(`[data-eje] [data-tiempo="${seco.fecha}"]`)
+  await expect(linea).toContainText(es.calendario.tiempo.lluvia(seco.lluvia!))
+  await expect(linea).not.toContainText(/\d+ a \d+ h/)
+  await sinDesbordar(page)
+})
+
+test('el porcentaje más ancho que puede salir (100 %, con frío) cabe en el canal de horas', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Día')
+  await expect.poll(() => page.locator('[data-eje] [data-tiempo-hora]').count()).toBeGreaterThan(0)
+
+  // Se escribe en una hora el peor caso —temperatura de dos cifras con signo y `100 %`— y se mide:
+  // tiene que quedar dentro del canal, que no se ensancha por nadie.
+  const medidas = await page.evaluate(() => {
+    const fila = document.querySelector('[data-eje] [data-tiempo-hora]') as HTMLElement
+    const canal = fila.parentElement!.getBoundingClientRect()
+    const [, temperatura, lluvia] = [...fila.children] as HTMLElement[]
+    temperatura.textContent = '-10°'
+    lluvia.textContent = '100 %'
+    lluvia.style.fontWeight = '700'
+    const r = fila.getBoundingClientRect()
+    return { izquierda: r.left - canal.left, derecha: canal.right - r.right }
+  })
+  expect(medidas.izquierda, 'por el lado de dentro del canal').toBeGreaterThanOrEqual(0)
+  expect(medidas.derecha, 'el margen de la derecha sigue siendo el de las horas').toBeGreaterThanOrEqual(7.5)
 })
 
 test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve al canal de siempre', async ({ page }) => {
@@ -306,7 +352,7 @@ test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve
     .evaluate(el => el.parentElement!.getBoundingClientRect().width)
 
   await expect.poll(() => filas.count()).toBeGreaterThan(0)
-  expect(await canal()).toBeCloseTo(84, 0)
+  expect(await canal()).toBeCloseTo(92, 0)
 
   // 18 y 19: tienen horas.
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
@@ -321,7 +367,7 @@ test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve
   await sinDesbordar(page)
 })
 
-test('en la semana, cada día de los tres primeros dice cuándo llueve; los demás, el porcentaje del día', async ({ page }) => {
+test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo llueve; los demás, el porcentaje si merece decirse', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
@@ -331,16 +377,18 @@ test('en la semana, cada día de los tres primeros dice cuándo llueve; los dem�
     const chip = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
     await expect(chip).toBeVisible()
     const ventana = ventanaDeLluvia(horasDeDemo(dia))
-    if (i < 3 && ventana) {
-      await expect(chip, dia.fecha).toContainText(t.lluviaEntre(ventana.desde, ventana.hasta))
-      // En vez del porcentaje, no además.
-      await expect(chip, dia.fecha).not.toContainText('%')
-      await expect(chip, dia.fecha).toHaveAttribute('aria-label', new RegExp(`${t.etiqueta('', 0, 0, null, ventana).split(', ').at(-1)}$`))
-    } else if (i < 3) {
-      await expect(chip, dia.fecha).not.toContainText(/\d+–\d+ h/)
+    if (i < 3) {
+      // Con horas, el porcentaje del día sale siempre (también el bajo) **y además** el tramo, si llueve.
+      await expect(chip, dia.fecha).toContainText(t.lluvia(dia.lluvia!))
+      if (ventana) {
+        await expect(chip, dia.fecha).toContainText(t.tramo(ventana.desde, ventana.hasta))
+        await expect(chip, dia.fecha).toHaveAttribute('aria-label', new RegExp(`${t.etiqueta('', 0, 0, null, ventana).split(', ').at(-1)}$`))
+      } else {
+        await expect(chip, dia.fecha).not.toContainText(/\d+ a \d+ h/)
+      }
     } else {
       // Sin horas: lo que había, el porcentaje del día si merece decirse.
-      await expect(chip, dia.fecha).not.toContainText(/\d+–\d+ h/)
+      await expect(chip, dia.fecha).not.toContainText(/\d+ a \d+ h/)
       if (dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE) await expect(chip, dia.fecha).toContainText(t.lluvia(dia.lluvia))
       else await expect(chip, dia.fecha).not.toContainText('%')
     }

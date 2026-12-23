@@ -56,10 +56,11 @@ const CANAL_HORAS = 56
 
 /**
  * El canal **de la vista Día cuando hay tiempo por horas**: la hora y, bajo ella, el dibujo,
- * la temperatura y la lluvia (`🌧️ 9° 60 %`, ~65 px). En la semana no se ensancha: hay siete
- * columnas que se llevarían ese ancho y cada una dice el tiempo de su día en la cabecera.
+ * la temperatura y el porcentaje de lluvia (`🌧️ 9° 60 %`, ~65 px; el peor caso, `🌧️ -10° 100 %`,
+ * mide 83 px y deja 8 de margen a la derecha, como las horas: de ahí los 92). En la semana no se
+ * ensancha: hay siete columnas que se llevarían ese ancho y cada una dice el tiempo de su día en la cabecera.
  */
-const CANAL_HORAS_CON_TIEMPO = 84
+const CANAL_HORAS_CON_TIEMPO = 92
 
 /** Ancho mínimo de la columna de un día, para que un título se lea. */
 const ANCHO_MINIMO_COLUMNA = 110
@@ -456,7 +457,11 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                 >
                   <span aria-hidden className="text-sm leading-none">{info.emoji}</span>
                   <span aria-hidden>{h.temp}°</span>
-                  {llueve && <span aria-hidden className="font-bold text-primary-strong">{h.lluvia} %</span>}
+                  {/* El porcentaje de **todas** las horas, no solo de las que llueve: se mira para saber
+                      cuándo sí y cuándo no. Donde llueve, en negrita y de marca; el resto, apagado. */}
+                  {h.lluvia !== null && (
+                    <span aria-hidden className={llueve ? 'font-bold text-primary-strong' : 'text-muted'}>{h.lluvia} %</span>
+                  )}
                 </span>
               )
             })}

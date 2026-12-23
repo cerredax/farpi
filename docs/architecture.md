@@ -2028,17 +2028,26 @@ decisiones, cada una con su porqué:
     entran en la misma entrada de memoria de 30 minutos y `/api/tiempo` contesta `{ dias, horas }`.
     Que no lleguen horas **no es un error**: queda el resumen del día, que es lo que había.
   - **Día: el tiempo de cada hora en el canal de la izquierda**, a media altura de su franja
-    (`data-tiempo-hora`), con el dibujo, la temperatura y, si llueve, el porcentaje. El canal pasa
-    de 56 a 84 px **solo en Día y solo si hay horas**. Va en el canal y no en la columna para no
+    (`data-tiempo-hora`), con el dibujo, la temperatura y **el porcentaje de lluvia de cada hora**
+    (también el 0 %: se mira para saber cuándo sí y cuándo no; donde llueve, ≥ 40 %, va en negrita
+    y de marca, y el resto apagado). El canal pasa de 56 a 92 px **solo en Día y solo si hay horas**:
+    el peor caso (`-10° 100 %`) mide 83 px y las horas dejan 8 de margen a la derecha, y con 84
+    el `100 %` se salía por la izquierda. Va en el canal y no en la columna para no
     competir con los bloques de los eventos, y a media altura para que no pise la etiqueta de
-    ninguna hora ni con el suelo de 28 px de escritorio (`e2e/tiempo.spec.ts` mide las cajas).
-  - **Semana: no un dibujo por hora, sino cuándo llueve.** Siete columnas por quince horas son 105
-    dibujos, con columnas de 110 px y bloques encima (que taparían justo la hora que importa). La
-    cabecera de cada día de los tres primeros dice `Lluvia 16–19 h` (`ventanaDeLluvia`) en vez del
-    porcentaje del día; los demás días conservan el porcentaje. La ventana va **de la primera hora
-    lluviosa (≥ 40 %, `LLUVIA_POR_HORAS`) a la última, solo entre las 7:00 y las 22:00**: si llueve
-    en dos momentos sale más larga que la verdad, pero nunca dice que no llueve cuando llueve. El
-    detalle está en Día.
+    ninguna hora ni con el suelo de 28 px de escritorio (`e2e/tiempo.spec.ts` mide las cajas, y
+    mide también ese peor caso).
+  - **Semana: no un dibujo por hora, sino el porcentaje y cuándo llueve.** Siete columnas por quince
+    horas son 105 dibujos, con columnas de 110 px y bloques encima (que taparían justo la hora que
+    importa). La cabecera de cada día de los tres primeros dice **el porcentaje del día, siempre**
+    (`57 % de lluvia`, también `0 %`) y, debajo, **de cuándo a cuándo** (`de 16 a 19 h`,
+    `ventanaDeLluvia`); los demás días conservan lo que había, el porcentaje solo desde el 20 %. Se
+    dicen las dos cosas y no una en vez de la otra: la ventana (`Lluvia 16–19 h`) sin el porcentaje
+    no dice si es probable o un chubasco (23-12-2026, a petición de la familia: «se tiene que ver»).
+    La línea del día en Día hace lo mismo (`57 % de lluvia · de 16 a 19 h`). La ventana va **de la
+    primera hora lluviosa (≥ 40 %, `LLUVIA_POR_HORAS`) a la última, solo entre las 7:00 y las
+    22:00**: si llueve en dos momentos sale más larga que la verdad, pero nunca dice que no llueve
+    cuando llueve. El detalle está en Día. Inicio sigue diciendo `Lluvia 16–19 h` sin porcentaje:
+    es una línea de 390 px y ahí no cabe más.
   - **Mes: el dibujo del día en cada celda, y la máxima desde `lg`.** Va **fuera del flujo**
     (`absolute`): no hace crecer la celda, que en móvil mide ~55 px. En móvil, el dibujo solo y en
     la esquina de arriba a la derecha; en escritorio, a la izquierda del número con la máxima a la
@@ -2051,9 +2060,10 @@ decisiones, cada una con su porqué:
   con el móvil a un brazo no se veía (23-12-2026). La semana descuenta de la altura de la hora lo que
   ocupa la fila de días con el tiempo delante (3 rem). `e2e/tiempo.spec.ts` fija los tamaños.
 - **El dibujo nunca va solo.** El estado, las temperaturas y la lluvia van en `aria-label` y
-  `title`, y el color no dice nada (es tinta). La probabilidad de lluvia se dice solo desde el
-  20 % (`LLUVIA_QUE_SE_DICE`), en el panel del día y bajo cada columna de la semana: por debajo es
-  ruido.
+  `title`, y el color no dice nada (es tinta). La probabilidad de lluvia de un día **sin horas** se
+  dice solo desde el 20 % (`LLUVIA_QUE_SE_DICE`), en el panel del día y bajo cada columna de la
+  semana más allá del tercer día: por debajo es ruido. **Con horas** (la vista Día y los tres
+  primeros días de la semana) se dice siempre: ahí es la respuesta a «¿llueve hoy?», y un 0 % también.
 - **La ciudad es de la familia y no del dispositivo**: columnas `weather_city`, `weather_lat` y
   `weather_lon` en `families` (las tres o ninguna, con el `check` `families_tiempo_valido`), y
   solo un admin la cambia, como las franjas de comida. Por dispositivo habría pedido a cada

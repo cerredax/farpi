@@ -197,11 +197,14 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       izquierda del número y la máxima a la derecha). Dejar el ratón sobre uno (escritorio) dice el
       estado con palabras. **La celda del mes no crece** ni tapa los puntos del día.
 - [ ] **Hora a hora, hoy y los dos días siguientes**: en la vista Día, bajo cada hora del eje, el
-      dibujo y la temperatura (y el porcentaje donde llueve); en Semana, `Lluvia 16–19 h` bajo el
-      día en que llueva. El cuarto día ya no lleva horas: el canal vuelve a su ancho de siempre.
-      Contrastar un par de horas con otra aplicación del tiempo.
+      dibujo, la temperatura y **el porcentaje de lluvia de todas las horas** (en negrita y de
+      marca donde llueve, apagado donde no); en Semana, bajo cada uno de esos tres días, el
+      porcentaje del día (`57 % de lluvia`, también uno bajo) y, si llueve, `de 16 a 19 h`. El
+      cuarto día ya no lleva horas: el canal vuelve a su ancho de siempre y el porcentaje solo
+      sale desde el 20 %. Contrastar un par de horas con otra aplicación del tiempo y comprobar
+      que ningún `100 %` se corta por el borde de la pantalla.
 - [ ] **Se leen sin acercarse el móvil**: el dibujo grande, la máxima en tinta y negrita, la
-      mínima más suave y, si va a llover, el porcentaje debajo. La fila de los días de la semana
+      mínima más suave y, si va a llover, el porcentaje debajo (con horas, siempre). La fila de los días de la semana
       no empuja las horas fuera de la pantalla de forma rara.
 - [ ] **Una cuenta que no es administrador** ve la ciudad sin botones y con el aviso.
 - [ ] Una ciudad de otra zona horaria (Canarias): las fechas de los chips casan con los días.

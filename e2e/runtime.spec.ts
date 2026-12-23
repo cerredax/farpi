@@ -30,9 +30,9 @@ async function abrirDetallesDeApunte(page: Page) {
 /**
  * Se asegura de estar en la vista Mes.
  *
- * Es la de partida desde el 26-08-2026, así que casi siempre no hace nada; se
- * queda porque un test no debe depender de cuál sea el valor por defecto hoy, y
- * porque alguno llega aquí después de haber pasado por otra pestaña.
+ * Fue la de partida del móvil hasta el 23-12-2026 (ahora abre en Semana; el escritorio
+ * sigue abriendo en Mes). Un test no debe depender de cuál sea el valor por defecto hoy,
+ * y alguno llega aquí después de haber pasado por otra pestaña.
  */
 async function verEnMes(page: Page) {
   await elegirVista(page, 'Mes')
@@ -215,6 +215,7 @@ test('un evento se puede asignar a un adulto y se ve quién es', async ({ page }
   // En la agenda, el evento aparece con el nombre de la persona asignada.
   // (En la celda del día también, pero ahí es un tooltip que solo se ve al pasar
   // el ratón, así que no sirve para comprobarlo.)
+  await elegirVista(page, 'Agenda')
   await expect(page.getByRole('button', { name: /Fisioterapeuta/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Fisioterapeuta.*María/ })).toBeVisible()
 })
@@ -386,6 +387,7 @@ test('el calendario enseña las tareas que vencen hoy', async ({ page }) => {
 
   await page.goto('/calendar')
   await page.waitForTimeout(800)
+  await verEnMes(page)
 
   await abrirTareasDelDia(page)
   await expect(page.getByText('Recoger el paquete')).toBeVisible()

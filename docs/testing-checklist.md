@@ -104,7 +104,12 @@ mostrar el aviso. En un Android real, con el build publicado:
 
 - [ ] En móvil hay cuatro pestañas: **Agenda, Día, Semana y Mes**. En escritorio, tres:
       **Día, Semana y Mes** (la agenda no está: para eso está el mes con sus títulos).
-- [ ] **Las dos abren en Mes.**
+- [ ] **El escritorio abre en Mes y el móvil en Semana.** La semana del móvil **empieza hoy**: un
+      miércoles, la primera columna es el miércoles y no hay lunes ni martes; un domingo siguen
+      siendo siete días. Las flechas pasan de siete en siete, «Hoy» aparece al irse de ahí y
+      vuelve a empezar hoy, y al entrar en Semana desde el mes arranca en el día elegido.
+      Apuntar algo para dentro de tres semanas la lleva hasta ese día. En escritorio la semana
+      sigue siendo de lunes a domingo.
 - [ ] Cambiar de vista en el móvil no cambia la del escritorio, ni al revés: son dos
       estados separados. Se comprueba estrechando y ensanchando la ventana.
 - [ ] La cabecera dice dónde estás según la vista: el mes en Mes, el día entero en Día
@@ -113,6 +118,10 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] Las flechas recorren lo que se está viendo: meses en Mes, semanas en Semana y días
       en Día.
 - [ ] El `+` de la cabecera crea un evento para el día elegido.
+- [ ] **En móvil las franjas del eje (Día y Semana) miden 44 px como mínimo**, así que el día no
+      entra entero y la página se desliza hacia abajo hasta la noche. En escritorio sí entra
+      entero (28 px). Pulsar una franja de otro día apunta en ese día y a esa hora, sin correr
+      la semana.
 
 ### La rejilla del mes
 
@@ -167,6 +176,9 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       la que sale con «Provincia de La Rioja, España» y que se guarde. Recargar y que siga.
 - [ ] En el calendario salen los chips en Agenda, Semana, Día y el panel del día; en la rejilla
       del mes no. Dejar el ratón sobre uno (escritorio) dice el estado con palabras.
+- [ ] **Se leen sin acercarse el móvil**: el dibujo grande, la máxima en tinta y negrita, la
+      mínima más suave y, si va a llover, el porcentaje debajo. La fila de los días de la semana
+      no empuja las horas fuera de la pantalla de forma rara.
 - [ ] **Una cuenta que no es administrador** ve la ciudad sin botones y con el aviso.
 - [ ] Una ciudad de otra zona horaria (Canarias): las fechas de los chips casan con los días.
 - [ ] Sin conexión (modo avión) el calendario se pinta igual, sin chips y sin error.

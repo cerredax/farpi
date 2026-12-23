@@ -9,7 +9,7 @@ const CONTACT = 'cerredax@gmail.com'
 
 export default function PrivacidadPage() {
   return (
-    <LegalShell title="Política de privacidad" updated="30 de septiembre de 2026">
+    <LegalShell title="Política de privacidad" updated="23 de diciembre de 2026">
       <p>
         En Farpi nos tomamos en serio tu privacidad. Esta política explica qué datos tratamos, para qué y qué
         derechos tienes. Farpi es un espacio familiar privado: no vendemos tus datos ni mostramos anuncios.
@@ -26,8 +26,9 @@ export default function PrivacidadPage() {
       <LegalSection heading="Qué datos tratamos">
         <p>
           Datos de tu cuenta (correo electrónico y nombre para mostrar) y el contenido que creas en la app:
-          familias y miembros, hijos, eventos, tareas, listas, comidas, notas, el dinero de la casa y los
-          documentos que subes. De cada
+          familias y miembros, hijos, eventos, tareas, listas, comidas, notas, el dinero de la casa, los
+          documentos que subes y, si un administrador la elige, la ciudad del tiempo (su nombre y sus
+          coordenadas). De cada
           documento guardamos su ficha (nombre, categoría, fecha de caducidad); <strong>el archivo en sí se
           guarda en el Google Drive de la persona que lo sube</strong>, en una carpeta llamada «Farpi». Solo tu
           familia puede verlo, y siempre a través de la app.

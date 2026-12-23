@@ -16,12 +16,13 @@ import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 
 /**
- * Uno o varios días sobre un eje de horas: la vista Día y la vista Semana de
- * escritorio (una columna o siete).
+ * Uno o varios días sobre un eje de horas: la vista Día y la vista Semana (una columna
+ * o siete).
  *
- * **Solo escritorio**: a 390 px cada columna son ~45 px y los bloques se quedan sin
- * texto (ver «Decisiones de producto»); a 1440 px una columna pasa de 170 px. La
- * aritmética —dónde cae cada bloque, cómo se reparten los que se pisan y qué horas
+ * **En móvil las columnas no se encogen**: a 390 px siete columnas serían de ~45 px y los
+ * bloques se quedarían sin texto, así que cada una mide **al menos 110 px** y la semana se
+ * recorre con el dedo (ver `ANCHO_MINIMO_COLUMNA`); a 1440 px una columna pasa de 170 px.
+ * La aritmética —dónde cae cada bloque, cómo se reparten los que se pisan y qué horas
  * se pintan— es de `src/lib/timeline.ts`.
  */
 
@@ -31,6 +32,14 @@ import type { Child, Event, FamilyMember, Task } from '@/types'
  * puede pulsar, y en una pantalla muy baja el eje prefiere deslizarse.
  */
 const ALTO_HORA_MINIMO = 28
+
+/**
+ * El suelo **por debajo de `lg`**: cada franja es un botón (pulsarla apunta algo a esa
+ * hora) y en el móvil ningún control baja de 44 px. Con él el día ya no entra entero en la
+ * pantalla de un teléfono y la página se desliza hacia abajo, que es lo que hace cualquier
+ * calendario del móvil. Escritorio se queda con los 28 px de arriba.
+ */
+const ALTO_HORA_MINIMO_MOVIL = 44
 
 /** Alto mínimo de un bloque, para que una cita de quince minutos se pueda pulsar. */
 const ALTO_MINIMO_BLOQUE = 28
@@ -209,9 +218,15 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
    * El alto de una hora se calcula en CSS (`--alto-hora`, y las posiciones van en
    * `calc()` sobre él) para que el día entre entero sin caja con scroll propio.
    * `22rem` es lo que ocupan la cabecera de la app, la del calendario, la fila de los
-   * días y el aire de la página; si no llega, manda el suelo de 28 px y se desliza.
+   * días y el aire de la página; si no llega, manda el suelo de 28 px y se desliza. Con
+   * el tiempo delante la fila de los días es más alta (el dibujo, la máxima y la mínima
+   * apilados), y esa altura se descuenta: 3rem en la semana, 1rem en la línea del día.
    */
-  const altoHora = `max(${ALTO_HORA_MINIMO}px, calc((100vh - 22rem) / ${horas.length}))`
+  const hayTiempo = days.some(d => tiempo[getLocalDateString(d)])
+  const reservado = 22 + (hayTiempo ? (days.length > 1 ? 3 : 1) : 0)
+  const quepa = `calc((100vh - ${reservado}rem) / ${horas.length})`
+  const altoHoraMovil = `max(${ALTO_HORA_MINIMO_MOVIL}px, ${quepa})`
+  const altoHoraEscritorio = `max(${ALTO_HORA_MINIMO}px, ${quepa})`
   const enHoras = (n: number) => `calc(var(--alto-hora) * ${n.toFixed(4)})`
   const alto = enHoras(horas.length)
 
@@ -283,7 +298,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
               >
                 {format(day, 'd')}
               </span>
-              <ChipTiempo dia={tiempo[getLocalDateString(day)]} forma="medio" className="mt-0.5" />
+              <ChipTiempo dia={tiempo[getLocalDateString(day)]} forma="medio" className="mt-1" />
             </div>
           )
         })}
@@ -377,8 +392,13 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
         {/* El relleno de arriba y abajo no es estética: la etiqueta de cada hora va centrada
             sobre su raya y la primera y la última asoman media línea fuera del eje. */}
         <div
-          className="grid py-3"
-          style={{ gridTemplateColumns: columnas, minWidth: anchoMinimo, ['--alto-hora' as string]: altoHora }}
+          className="grid py-3 [--alto-hora:var(--alto-hora-movil)] lg:[--alto-hora:var(--alto-hora-escritorio)]"
+          style={{
+            gridTemplateColumns: columnas,
+            minWidth: anchoMinimo,
+            ['--alto-hora-movil' as string]: altoHoraMovil,
+            ['--alto-hora-escritorio' as string]: altoHoraEscritorio,
+          }}
         >
           {/* El canal de las horas **no se va con el desliz**: queda pegado a la izquierda y
               las columnas pasan por debajo. */}
@@ -419,7 +439,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   ese día **y a esa hora**. Va debajo de los bloques (`z-10` en ellos). Un botón
                   por hora y no uno por columna, para no medir la posición del dedo contra la
                   caja (se rompe al deslizar el eje). Cada franja mide `--alto-hora`, con suelo
-                  de 28 px: ninguno baja del mínimo de 24 px de `e2e/movil.spec.ts`. */}
+                  de 44 px en móvil y de 28 px desde `lg`: `e2e/movil.spec.ts` mide los 44 px. */}
               {horas.map((hora, i) => (
                 <button
                   key={`apuntar-${hora}`}

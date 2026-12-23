@@ -1938,10 +1938,29 @@ el pulgar.
   puntos se quedan para el móvil (`lg:hidden`). No contradice lo de arriba: aquello era por el
   ancho, y una celda de escritorio pasa de 120 px.
 
-**Nunca siete columnas en el móvil.** Es la razón de que no haya semana en columnas ahí: a 390 px
-cada columna son ~50 px y un bloque de color sin texto hay que tocarlo para saber qué es. Es
-también por lo que Google Calendar no pone esa vista por defecto en el teléfono. La decisión no se
-contradice con la vista Semana de escritorio: a 1440 px una columna pasa de 170 px.
+**La semana en el móvil (23-12-2026): es la vista de partida y arranca hoy.** Escritorio sigue
+abriendo en Mes; el teléfono abre en Semana, porque ahí la pregunta es qué viene estos días y la
+rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porqué:
+
+- **La semana empieza en el día que se mira, no en el lunes**: siete días seguidos, del miércoles
+  al martes si hoy es miércoles. Lo que ya ha pasado no ocupa columna y un domingo no enseña una
+  sola (que es lo que daría ocultar solo los días pasados de la semana de lunes a domingo, y por
+  eso se descartó). Lo pasado se sigue pudiendo mirar con la flecha de atrás.
+- **Las flechas pasan de siete en siete**, «Hoy» recoloca la semana en hoy —también cuando hoy ya
+  estaba entre los siete— y apuntar algo fuera de esos días la lleva hasta él. Entrar en Semana
+  desde el mes la arranca en el día elegido. Pulsar una franja de otro día **no** la corre.
+- **Escritorio no cambia**: de lunes a domingo, como siempre. Móvil y escritorio ya eran dos
+  estados separados (`vistaMovil` y `vistaEscritorio`), y el inicio de la semana de móvil es otro
+  (`inicioSemanaMovil`).
+- **Siete columnas, y no se encogen**: desde el 28-08-2026 cada una mide **al menos 110 px** y la
+  semana se recorre con el dedo (a 390 px caben unas tres). Ya no hay que evitar la semana en
+  columnas en el móvil: lo que no funcionaba eran siete columnas de ~50 px, con bloques sin texto.
+- **La franja de cada hora es un botón y en el móvil mide 44 px como mínimo** (28 desde `lg`).
+  Mientras abría en Mes nadie las medía y eran de 29; al pasar a ser la vista de partida,
+  `e2e/movil.spec.ts` las cazó. El precio: en un teléfono el día ya no entra entero y la página se
+  desliza hacia abajo, que es lo que hace cualquier calendario del móvil.
+- **Sin resolver a propósito**: un bloque de un evento muy corto conserva su suelo de 28 px (el
+  alto del bloque *es* la duración, y subirlo a 44 haría que dos citas seguidas se pisaran).
 
 **Derogado: el día sobre un eje de horas en el móvil.** Hasta el 24-08-2026 el móvil abría en
 `DayTimeline`, y se retiró entero con el rediseño —componente, `timeline.ts` y sus 19 unitarios—
@@ -1995,13 +2014,18 @@ decisiones, cada una con su porqué:
 
 - **No es una vista nueva, es un dato más de las que hay.** En móvil el selector de vista
   comparte fila con el título (le quedan unos 150 px) y una quinta pestaña no cabía. Va como chip
-  pequeño y **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima, que la
+  **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima, que la
   columna mide 44 px), bajo el número de cada columna en Semana (con la mínima), en su propia
   línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
   mes no**: las celdas no tienen sitio.
+- **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
+  negrita, la mínima más suave), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
+  con el móvil a un brazo no se veía (23-12-2026). La semana descuenta de la altura de la hora lo que
+  ocupa la fila de días con el tiempo delante (3 rem). `e2e/tiempo.spec.ts` fija los tamaños.
 - **El dibujo nunca va solo.** El estado, las temperaturas y la lluvia van en `aria-label` y
-  `title`, y el color no dice nada (es tinta apagada). El panel del día dice la probabilidad de
-  lluvia solo desde el 20 % (`LLUVIA_QUE_SE_DICE`): por debajo es ruido.
+  `title`, y el color no dice nada (es tinta). La probabilidad de lluvia se dice solo desde el
+  20 % (`LLUVIA_QUE_SE_DICE`), en el panel del día y bajo cada columna de la semana: por debajo es
+  ruido.
 - **La ciudad es de la familia y no del dispositivo**: columnas `weather_city`, `weather_lat` y
   `weather_lon` en `families` (las tres o ninguna, con el `check` `families_tiempo_valido`), y
   solo un admin la cambia, como las franjas de comida. Por dispositivo habría pedido a cada

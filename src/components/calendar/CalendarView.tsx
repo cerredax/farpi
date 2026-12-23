@@ -66,10 +66,17 @@ export function CalendarView() {
    * Qué enseña el calendario: **dos estados y no uno**, porque móvil y escritorio no
    * ofrecen lo mismo (en móvil se añade Agenda) y con uno solo el valor de partida
    * dependería del ancho, que no se sabe en el primer pintado (saltaría al hidratar).
-   * Los dos abren en Mes: en móvil es la rejilla **y la lista debajo**.
+   * **Escritorio abre en Mes y el móvil en Semana**: en el teléfono la pregunta es qué
+   * viene estos días, y la rejilla del mes (con su lista debajo) está a un toque.
    */
   const [vistaEscritorio, setVistaEscritorio] = useState<VistaCalendario>('mes')
-  const [vistaMovil, setVistaMovil] = useState<VistaCalendario>('mes')
+  const [vistaMovil, setVistaMovil] = useState<VistaCalendario>('semana')
+  /**
+   * El primer día de la semana **de móvil**: no es el lunes sino el día que se mira, hoy al
+   * abrir. Lo que ya pasó no ocupa columna, y un domingo no enseña un solo día. Escritorio
+   * sigue de lunes a domingo.
+   */
+  const [inicioSemanaMovil, setInicioSemanaMovil] = useState(() => startOfDay(today))
 
   /**
    * Lo que el calendario pinta: **los cumpleaños no**, tienen su propio bloque (ver
@@ -98,11 +105,16 @@ export function CalendarView() {
     ? ['dia', 'semana', 'mes']
     : ['agenda', 'dia', 'semana', 'mes']
   const conEje = vista === 'dia' || vista === 'semana'
+  const semanaMovil = vista === 'semana' && !esEscritorio
 
-  // Los días que pinta el eje: uno en la vista Día, la semana entera en Semana.
+  // Los días que pinta el eje: uno en la vista Día; siete en Semana, de lunes a domingo
+  // en escritorio y **desde el día que se mira** en móvil.
+  const primerDiaDeLaSemana = semanaMovil
+    ? inicioSemanaMovil
+    : startOfWeek(selectedDay, { weekStartsOn: 1 })
   const diasDelEje = vista === 'dia'
     ? [startOfDay(selectedDay)]
-    : Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(selectedDay, { weekStartsOn: 1 }), i))
+    : Array.from({ length: 7 }, (_, i) => addDays(primerDiaDeLaSemana, i))
 
   function openCreate(day = selectedDay, hora?: number) {
     setSelectedDay(day)
@@ -129,8 +141,18 @@ export function CalendarView() {
     const nuevo = vista === 'dia'
       ? addDays(selectedDay, pasos)
       : addWeeks(selectedDay, pasos)
+    if (semanaMovil) setInicioSemanaMovil(addWeeks(inicioSemanaMovil, pasos))
     setSelectedDay(nuevo)
     setCurrentMonth(startOfMonth(nuevo))
+  }
+
+  /**
+   * Cambiar de vista. Al entrar en Semana desde el móvil, la semana arranca en el día
+   * elegido (hoy, salvo que se haya tocado otro en el mes).
+   */
+  function cambiarVista(nueva: VistaCalendario) {
+    if (nueva === 'semana' && !esEscritorio) setInicioSemanaMovil(startOfDay(selectedDay))
+    setVista(nueva)
   }
 
   function irAnterior() { mover(-1) }
@@ -151,6 +173,9 @@ export function CalendarView() {
   function enfocarDia(date: Date) {
     setSelectedDay(date)
     setCurrentMonth(startOfMonth(date))
+    // Si el día cae fuera de los siete que se ven en el móvil, la semana arranca en él.
+    const dia = startOfDay(date)
+    if (dia < inicioSemanaMovil || dia > addDays(inicioSemanaMovil, 6)) setInicioSemanaMovil(dia)
   }
 
   async function handleCreate(draft: EventDraft) {
@@ -246,12 +271,20 @@ export function CalendarView() {
   const fueraDeHoy = (() => {
     if (vista === 'agenda') return false
     if (vista === 'dia') return !isSameDay(selectedDay, today)
-    if (vista === 'semana') return !isSameDay(startOfWeek(selectedDay, { weekStartsOn: 1 }), startOfWeek(today, { weekStartsOn: 1 }))
+    if (vista === 'semana') {
+      return semanaMovil
+        ? !isSameDay(inicioSemanaMovil, today)
+        : !isSameDay(startOfWeek(selectedDay, { weekStartsOn: 1 }), startOfWeek(today, { weekStartsOn: 1 }))
+    }
     return !isSameMonth(currentMonth, today)
   })()
 
   /** Volver al presente: `enfocarDia(today)`, escrito así porque el botón no recibe fecha. */
-  function irAHoy() { enfocarDia(today) }
+  function irAHoy() {
+    enfocarDia(today)
+    // En móvil la semana vuelve a empezar hoy, aunque hoy ya estuviera entre los siete.
+    setInicioSemanaMovil(startOfDay(today))
+  }
 
   const sheetKey = editingEvent
     ? `edit-${editingEvent.id}`
@@ -270,7 +303,7 @@ export function CalendarView() {
           titulo={titulo}
           unidad={unidad}
           vista={vista}
-          onVista={setVista}
+          onVista={cambiarVista}
           vistas={vistas}
           onPrev={irAnterior}
           onNext={irSiguiente}

@@ -431,6 +431,7 @@ test('un aviso pedido y luego pasado a «todo el día» se guarda sin aviso', as
 test('hoy se marca con la celda entera en azul claro', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-06-17T14:00:00') })
   await page.goto('/calendar')
+  await elegirVista(page, 'Mes')
   const hoy = page.locator('button[aria-label*="17 de junio"]').first()
   await expect(hoy.locator('xpath=..')).toHaveCSS('background-color', 'rgb(220, 232, 244)')
   // Y solo esa: el resto de celdas del mes siguen sin relleno.
@@ -469,6 +470,7 @@ test('hoy es azul también en la agenda y en la vista Semana', async ({ page }) 
 test('los eventos que ya han pasado se marcan como pasados, y los que faltan no', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-06-17T14:00:00') })
   await page.goto('/calendar')
+  await elegirVista(page, 'Mes')
   const pediatra = page.getByRole('button', { name: /Pediatra de Cris/ }).first()
   const reunion = page.getByRole('button', { name: /Reunión de vecinos/ }).first()
   await expect(pediatra).toHaveAttribute('data-pasado', 'true')
@@ -590,6 +592,8 @@ test('un cumpleaños de fuera se apunta y sube a la tarjeta de hoy', async ({ pa
   const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
 
   await page.goto('/calendar')
+  // El bloque de cumpleaños vive debajo del mes.
+  await elegirVista(page, 'Mes')
   await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
   await page.locator('#event-kind').selectOption('cumple')
 
@@ -649,6 +653,7 @@ test('varios cumpleaños de hoy se agrupan en Inicio y se editan al tocarlos', a
 
   for (const nombre of ['Abuela Carmen', 'Nico del cole']) {
     await page.goto('/calendar')
+    await elegirVista(page, 'Mes')
     await page.getByRole('button', { name: 'Apuntar algo', exact: true }).first().click()
     await page.locator('#event-kind').selectOption('cumple')
     await page.locator('#event-title').fill(nombre)
@@ -821,6 +826,7 @@ async function desliza(page: import('@playwright/test').Page, dx: number, dy: nu
 
 test('el mes se pasa arrastrando el dedo', async ({ page }) => {
   await page.goto('/calendar')
+  await elegirVista(page, 'Mes')
   const titulo = page.getByRole('heading', { level: 2 }).first()
   const agosto = await titulo.textContent()
 
@@ -848,6 +854,7 @@ test('el mes se pasa arrastrando el dedo', async ({ page }) => {
  */
 test('elegir un día del mes enseña qué hay ese día', async ({ page }) => {
   await page.goto('/calendar')
+  await elegirVista(page, 'Mes')
 
   // Un día cualquiera que no sea hoy. El 3 y el 4 están siempre en la rejilla y,
   // en el demo, no tienen nada apuntado; se coge el que no caiga hoy.
@@ -889,6 +896,7 @@ test('elegir un día del mes enseña qué hay ese día', async ({ page }) => {
 test('un día del mes siguiente se toca y lleva a su mes', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
   await page.goto('/calendar')
+  await elegirVista(page, 'Mes')
   const cabecera = page.locator('main').getByRole('heading', { level: 2 }).first()
   await expect(cabecera).toHaveText('Jun 2026')
   const celda = page.getByRole('button', { name: /, 1 de julio,/ })
@@ -906,7 +914,8 @@ test('un día del mes siguiente se toca y lleva a su mes', async ({ page }) => {
 test('el selector de vista despliega y cambia de vista', async ({ page }) => {
   await page.goto('/calendar')
   const selector = page.locator('main button[aria-haspopup="menu"]')
-  await expect(selector).toHaveText(/Mes/)
+  // El móvil abre en Semana (desde el 23-12-2026; antes, en Mes).
+  await expect(selector).toHaveText(/Semana/)
 
   await selector.click()
   await expect(page.getByRole('menu')).toBeVisible()

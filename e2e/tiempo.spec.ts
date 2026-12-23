@@ -14,7 +14,7 @@ import { es } from '../src/lib/i18n/es'
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
 const CLAVE = 'farpi_store_v1'
-/** El miércoles 17 de junio: la semana tiene dos días pasados (15 y 16) y cinco con previsión. */
+/** El miércoles 17 de junio: la semana de móvil arranca hoy (del 17 al 23), sin los días pasados (15 y 16). */
 const HOY = new Date('2026-06-17T14:00:00')
 const PREVISION = previsionDeDemo(new Date(2026, 5, 17))
 const DE_HOY = PREVISION[0]
@@ -109,6 +109,7 @@ test('el día de hoy dice el tiempo con palabras, y sin desbordar', async ({ pag
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
   // Vista Mes, con hoy elegido: el panel del día.
+  await elegirVista(page, 'Mes')
   const panel = page.locator('section').filter({ has: page.locator(`[data-tiempo="${DE_HOY.fecha}"]`) }).first()
   await expect(panel).toContainText(ESTADO_DE_HOY)
   await expect(panel).toContainText(`${DE_HOY.max}°/${DE_HOY.min}°`)
@@ -136,17 +137,46 @@ test('en la agenda, la fecha de cada día con algo lleva su chip corto', async (
   await sinDesbordar(page)
 })
 
-test('en la semana, solo llevan chip los días que entran en la previsión: los pasados no', async ({ page }) => {
+test('en la semana de móvil, que abre en hoy, los siete días llevan su chip', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
-  await elegirVista(page, 'Semana')
+  // Es la vista de partida del móvil: no hay que elegirla.
   const chips = page.locator('[data-eje] [data-tiempo]')
-  // Lunes 15 y martes 16 ya pasaron: quedan miércoles a domingo.
-  await expect(chips).toHaveCount(5)
+  // Del miércoles 17 al martes 23. Lunes 15 y martes 16 ya pasaron y ni tienen columna.
+  await expect(chips).toHaveCount(7)
+  await expect(chips.first()).toHaveAttribute('data-tiempo', DE_HOY.fecha)
   await expect(page.locator('[data-eje] [data-tiempo="2026-06-15"]')).toHaveCount(0)
   await expect(page.locator('[data-eje] [data-tiempo="2026-06-16"]')).toHaveCount(0)
   await expect(page.locator(`[data-eje] [data-tiempo="${DE_HOY.fecha}"]`)).toContainText(`${DE_HOY.max}°/${DE_HOY.min}°`)
+  await sinDesbordar(page)
+})
+
+// El tiempo se mira de pasada, con el móvil a un brazo: a 11 px y en gris apagado no se
+// veía. Se fija el tamaño y que las temperaturas vayan en tinta, para que un retoque
+// de estilos no lo vuelva a encoger sin que salte nada.
+test('el tiempo se lee de un vistazo: dibujo grande y temperaturas en tinta', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  const tamano = (l: ReturnType<Page['locator']>) => l.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  const GRIS_APAGADO = 'rgb(110, 104, 97)'
+
+  // Semana: el dibujo, la máxima y la mínima apilados bajo el número del día.
+  const semana = page.locator(`[data-eje] [data-tiempo="${DE_HOY.fecha}"]`)
+  expect(await tamano(semana.locator('span').first())).toBeGreaterThanOrEqual(22)
+  const maxima = semana.locator('span').nth(1)
+  expect(await tamano(maxima)).toBeGreaterThanOrEqual(14)
+  await expect(maxima).not.toHaveCSS('color', GRIS_APAGADO)
+  await sinDesbordar(page)
+
+  // Agenda: la columna de la fecha mide 44 px, así que el dibujo se queda en 20.
+  await elegirVista(page, 'Agenda')
+  const agenda = page.locator('li time [data-tiempo]').first()
+  expect(await tamano(agenda.locator('span').first())).toBeGreaterThanOrEqual(20)
+  const temperatura = agenda.locator('span').nth(1)
+  expect(await tamano(temperatura)).toBeGreaterThanOrEqual(12)
+  await expect(temperatura).not.toHaveCSS('color', GRIS_APAGADO)
   await sinDesbordar(page)
 })
 
@@ -161,14 +191,17 @@ test('en la vista Día, el tiempo va en su línea y con palabras', async ({ page
   await sinDesbordar(page)
 })
 
-test('una semana fuera de los dieciséis días de previsión no lleva ningún chip', async ({ page }) => {
+test('la semana que cruza el final de la previsión solo lleva chip en los días que entran', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
-  await elegirVista(page, 'Semana')
-  await expect(page.locator('[data-eje] [data-tiempo]')).toHaveCount(5)
-  // Cuatro semanas después (del 13 al 19 de julio): la previsión acaba el 2 de julio.
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await expect(page.locator('[data-eje] [data-tiempo]')).toHaveCount(7)
+  // Dos semanas después (del 1 al 7 de julio): la previsión acaba el 2, así que solo el 1 y el 2.
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await expect(page.locator('[data-eje] [data-tiempo]')).toHaveCount(2)
+  await expect(page.locator('[data-eje] [data-tiempo="2026-07-02"]')).toHaveCount(1)
+  // Cuatro semanas después (del 15 al 21 de julio): ni un día.
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Semana siguiente' }).click()
   await expect(page.locator('[data-eje]')).toBeVisible()
   await expect(page.locator('[data-eje] [data-tiempo]')).toHaveCount(0)
 })

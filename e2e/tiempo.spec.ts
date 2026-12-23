@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { elegirVista } from './vistas'
 import { db } from '../src/lib/store/db'
-import { estadoDelTiempo, previsionDeDemo } from '../src/lib/tiempo'
+import { estadoDelTiempo, horasDeDemo, LLUVIA_QUE_SE_DICE, previsionDeDemo, ventanaDeLluvia } from '../src/lib/tiempo'
 import { es } from '../src/lib/i18n/es'
 
 // El tiempo del calendario, de punta a punta en modo demo (23-12-2026). En demo no
@@ -19,6 +19,9 @@ const HOY = new Date('2026-06-17T14:00:00')
 const PREVISION = previsionDeDemo(new Date(2026, 5, 17))
 const DE_HOY = PREVISION[0]
 const ESTADO_DE_HOY = es.calendario.tiempo.estados[estadoDelTiempo(DE_HOY.codigo)!.estado]
+/** Hoy llueve de 16 a 19 (el demo lo hace en los días de lluvia): hay ventana que decir. */
+const HORAS_DE_HOY = horasDeDemo(DE_HOY)
+const LLUVIA_DE_HOY = ventanaDeLluvia(HORAS_DE_HOY)!
 
 /** La familia de demo con la ciudad ya elegida, sin pasar por Ajustes. No pisa lo que haya (un `reload` conserva el estado). */
 async function conCiudad(page: Page, rol: 'admin' | 'member' = 'admin') {
@@ -73,7 +76,7 @@ test('elegir la ciudad en Ajustes la guarda, y el calendario enseña el tiempo',
   await page.goto('/calendar')
   const chip = page.locator(`[data-tiempo="${DE_HOY.fecha}"]`)
   await expect(chip.first()).toBeVisible()
-  await expect(chip.first()).toHaveAttribute('aria-label', es.calendario.tiempo.etiqueta(ESTADO_DE_HOY, DE_HOY.max, DE_HOY.min, DE_HOY.lluvia))
+  await expect(chip.first()).toHaveAttribute('aria-label', es.calendario.tiempo.etiqueta(ESTADO_DE_HOY, DE_HOY.max, DE_HOY.min, DE_HOY.lluvia, LLUVIA_DE_HOY))
 })
 
 test('quitar la ciudad deja el calendario sin tiempo', async ({ page }) => {
@@ -234,4 +237,202 @@ test('quien no es administrador ve la ciudad, pero no la puede cambiar', async (
   await expect(page.getByRole('button', { name: 'Quitar ciudad' })).toHaveCount(0)
   await expect(page.getByRole('searchbox', { name: 'Ciudad' })).toHaveCount(0)
   await expect(page.getByText('La ciudad del tiempo la decide un administrador')).toBeVisible()
+})
+
+// ─── El tiempo hora a hora y el resumen del día en el mes (23-12-2026) ────────────
+
+const estadoDe = (codigo: number) => es.calendario.tiempo.estados[estadoDelTiempo(codigo)!.estado]
+
+/**
+ * Las parejas de cosas del canal de horas que se pisan: cada etiqueta de hora y cada tiempo
+ * van en el mismo canal, centrados la una sobre su raya y el otro a media altura de su franja,
+ * y no pueden tocarse ni con el suelo de 28 px de escritorio.
+ */
+async function lasQueSePisanEnElCanal(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const canal = document.querySelector('[data-eje] [data-tiempo-hora]')!.parentElement!
+    const piezas = [...canal.children].map(el => ({ texto: (el.textContent ?? '').trim(), r: el.getBoundingClientRect() }))
+    const choques: string[] = []
+    for (let i = 0; i < piezas.length; i++) {
+      for (let j = i + 1; j < piezas.length; j++) {
+        const a = piezas[i].r
+        const b = piezas[j].r
+        if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) {
+          choques.push(`«${piezas[i].texto}» y «${piezas[j].texto}»`)
+        }
+      }
+    }
+    return choques
+  })
+}
+
+test('en la vista Día, cada hora lleva su tiempo bajo la hora, y donde llueve lo dice', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Día')
+
+  const filas = page.locator('[data-eje] [data-tiempo-hora]')
+  await expect.poll(() => filas.count()).toBeGreaterThanOrEqual(15)
+
+  // De 16 a 19 llueve: la hora lo dice con su porcentaje, y su etiqueta con palabras.
+  const lluviosa = HORAS_DE_HOY[17]
+  const hora17 = page.locator(`[data-tiempo-hora="${DE_HOY.fecha}T17"]`)
+  await expect(hora17).toHaveAttribute('aria-label', es.calendario.tiempo.deLaHora(17, estadoDe(lluviosa.codigo), lluviosa.temp, lluviosa.lluvia))
+  await expect(hora17).toContainText(`${lluviosa.temp}°`)
+  await expect(hora17).toContainText(`${lluviosa.lluvia} %`)
+
+  // A media mañana no: sale el dibujo y la temperatura, y ningún porcentaje.
+  const seca = HORAS_DE_HOY[10]
+  const hora10 = page.locator(`[data-tiempo-hora="${DE_HOY.fecha}T10"]`)
+  await expect(hora10).toContainText(`${seca.temp}°`)
+  await expect(hora10).not.toContainText('%')
+
+  // La línea del día dice cuándo, con la palabra una sola vez: «57 % de lluvia · 16–19 h».
+  await expect(page.locator('[data-eje] [data-tiempo]')).toContainText(
+    `${es.calendario.tiempo.lluvia(DE_HOY.lluvia!)} · ${es.calendario.tiempo.tramo(LLUVIA_DE_HOY.desde, LLUVIA_DE_HOY.hasta)}`)
+
+  await sinDesbordar(page)
+  expect(await lasQueSePisanEnElCanal(page)).toEqual([])
+})
+
+test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve al canal de siempre', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Día')
+  const filas = page.locator('[data-eje] [data-tiempo-hora]')
+  const canal = () => page.locator('[data-eje] span', { hasText: '07:00' }).first()
+    .evaluate(el => el.parentElement!.getBoundingClientRect().width)
+
+  await expect.poll(() => filas.count()).toBeGreaterThan(0)
+  expect(await canal()).toBeCloseTo(84, 0)
+
+  // 18 y 19: tienen horas.
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
+  await expect(page.locator(`[data-eje] [data-tiempo="${PREVISION[2].fecha}"]`)).toBeVisible()
+  await expect.poll(() => filas.count()).toBeGreaterThan(0)
+
+  // El 20 ya no: sigue su resumen del día, con su línea, pero el canal no se ensancha para nada.
+  await page.getByRole('button', { name: 'Día siguiente' }).click()
+  await expect(page.locator(`[data-eje] [data-tiempo="${PREVISION[3].fecha}"]`)).toBeVisible()
+  await expect(filas).toHaveCount(0)
+  expect(await canal()).toBeCloseTo(56, 0)
+  await sinDesbordar(page)
+})
+
+test('en la semana, cada día de los tres primeros dice cuándo llueve; los demás, el porcentaje del día', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  const t = es.calendario.tiempo
+
+  for (const [i, dia] of PREVISION.slice(0, 7).entries()) {
+    const chip = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
+    await expect(chip).toBeVisible()
+    const ventana = ventanaDeLluvia(horasDeDemo(dia))
+    if (i < 3 && ventana) {
+      await expect(chip, dia.fecha).toContainText(t.lluviaEntre(ventana.desde, ventana.hasta))
+      // En vez del porcentaje, no además.
+      await expect(chip, dia.fecha).not.toContainText('%')
+      await expect(chip, dia.fecha).toHaveAttribute('aria-label', new RegExp(`${t.etiqueta('', 0, 0, null, ventana).split(', ').at(-1)}$`))
+    } else if (i < 3) {
+      await expect(chip, dia.fecha).not.toContainText(/\d+–\d+ h/)
+    } else {
+      // Sin horas: lo que había, el porcentaje del día si merece decirse.
+      await expect(chip, dia.fecha).not.toContainText(/\d+–\d+ h/)
+      if (dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE) await expect(chip, dia.fecha).toContainText(t.lluvia(dia.lluvia))
+      else await expect(chip, dia.fecha).not.toContainText('%')
+    }
+  }
+  await sinDesbordar(page)
+})
+
+test('en el mes, cada celda con previsión lleva el resumen de su día, sin hacer crecer la celda ni tapar nada', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Mes')
+
+  // Del 17 de junio al 2 de julio: los dieciséis días de la previsión que caen en la rejilla de junio.
+  const chips = page.locator('.rejilla-mes [data-tiempo]')
+  await expect(chips).toHaveCount(PREVISION.length)
+
+  const medidas = await chips.evaluateAll(lista => lista.map(chip => {
+    const boton = chip.closest('button')!
+    const celda = boton.getBoundingClientRect()
+    const r = chip.getBoundingClientRect()
+    const puntos = boton.querySelector('span.lg\\:hidden')!.getBoundingClientRect()
+    const numero = boton.children[0].getBoundingClientRect()
+    const choca = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    return {
+      fecha: chip.getAttribute('data-tiempo'),
+      fueraDeFlujo: getComputedStyle(chip).position === 'absolute',
+      dentro: r.left >= celda.left - 0.5 && r.right <= celda.right + 0.5 && r.top >= celda.top - 0.5 && r.bottom <= celda.bottom + 0.5,
+      tapaPuntos: choca(r, puntos),
+      // Del círculo del número solo cuenta lo que se ve: el número escrito, no su caja.
+      tapaNumero: (() => {
+        const texto = document.createRange()
+        texto.selectNodeContents(boton.children[0])
+        return choca(r, texto.getBoundingClientRect())
+      })(),
+      ancho: numero.width,
+      maxVisible: getComputedStyle(chip.children[1]).display !== 'none',
+    }
+  }))
+  for (const m of medidas) {
+    expect(m.fueraDeFlujo, `${m.fecha} fuera del flujo`).toBe(true)
+    expect(m.dentro, `${m.fecha} dentro de su celda`).toBe(true)
+    expect(m.tapaPuntos, `${m.fecha} tapa los puntos`).toBe(false)
+    expect(m.tapaNumero, `${m.fecha} tapa el número`).toBe(false)
+    // En el móvil, solo el dibujo: la máxima no cabe en una celda de ~55 px.
+    expect(m.maxVisible, `${m.fecha} máxima a 390 px`).toBe(false)
+  }
+
+  // El botón del día lo dice con palabras (el dibujo, dentro de un botón, no lo lee nadie).
+  const etiqueta = es.calendario.tiempo.etiqueta(ESTADO_DE_HOY, DE_HOY.max, DE_HOY.min, DE_HOY.lluvia)
+  expect(await page.locator('button[aria-label*="17 de junio"]').first().getAttribute('aria-label')).toContain(etiqueta)
+  await sinDesbordar(page)
+})
+
+test.describe('en escritorio', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('el mes dice el dibujo a la izquierda y la máxima a la derecha, con el número en medio', async ({ page }) => {
+    await conCiudad(page)
+    await page.clock.setFixedTime(HOY)
+    await page.goto('/calendar')
+    await page.getByRole('button', { name: 'Mes', exact: true }).click()
+
+    const chip = page.locator(`.rejilla-mes [data-tiempo="${DE_HOY.fecha}"]`)
+    await expect(chip).toBeVisible()
+    await expect(chip).toContainText(`${DE_HOY.max}°`)
+    const m = await chip.evaluate(el => {
+      const boton = el.closest('button')!
+      const celda = boton.getBoundingClientRect()
+      const texto = document.createRange()
+      texto.selectNodeContents(boton.children[0])
+      const numero = texto.getBoundingClientRect()
+      const dibujo = el.children[0].getBoundingClientRect()
+      const maxima = el.children[1].getBoundingClientRect()
+      return { celda, numero, dibujo, maxima }
+    })
+    expect(m.dibujo.right, 'el dibujo, antes del número').toBeLessThanOrEqual(m.numero.left)
+    expect(m.maxima.left, 'la máxima, después del número').toBeGreaterThanOrEqual(m.numero.right)
+    expect(m.dibujo.left).toBeGreaterThanOrEqual(m.celda.left)
+    expect(m.maxima.right).toBeLessThanOrEqual(m.celda.right)
+  })
+
+  test('la vista Día no pisa ni una hora con su tiempo, ni con el suelo de 28 px', async ({ page }) => {
+    await conCiudad(page)
+    await page.clock.setFixedTime(HOY)
+    // Una ventana baja: es lo que deja el eje en su suelo de 28 px por hora.
+    await page.setViewportSize({ width: 1440, height: 640 })
+    await page.goto('/calendar')
+    await page.getByRole('button', { name: 'Día', exact: true }).click()
+    await expect.poll(() => page.locator('[data-eje] [data-tiempo-hora]').count()).toBeGreaterThanOrEqual(15)
+    const franja = await page.getByRole('button', { name: 'Apuntar algo el 17 de junio a las 10:00' }).boundingBox()
+    expect(franja!.height).toBeLessThan(30)
+    expect(await lasQueSePisanEnElCanal(page)).toEqual([])
+  })
 })

@@ -4,6 +4,7 @@ import type { Child, Event, FamilyMember, Task } from '@/types'
 import { carrilDeAusencias, eventCoversDay, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, topeDeFranjas } from '@/lib/events'
 import { getLocalDateString } from '@/lib/date-utils'
 import { useT } from '@/lib/i18n/contexto'
+import { SIN_TIEMPO, type TiempoPorDia } from '@/lib/tiempo'
 
 /**
  * El mes como mapa: sirve para saber dónde hay algo y para ir allí, no para
@@ -28,6 +29,8 @@ interface MonthGridProps {
   tasks: Task[]
   kids: Child[]
   members: FamilyMember[]
+  /** El tiempo de cada día, por fecha: cada celda lleva el resumen del suyo. Sin él, no lleva nada. */
+  tiempo?: TiempoPorDia
   onSelectDay: (day: Date) => void
   /** Apuntar algo un día, con doble clic en su celda. */
   onCreateDay?: (day: Date) => void
@@ -42,7 +45,7 @@ function getMonthDays(month: Date): Date[] {
   })
 }
 
-export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, members, onSelectDay, onCreateDay, onOpenEvent }: MonthGridProps) {
+export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, members, tiempo = SIN_TIEMPO, onSelectDay, onCreateDay, onOpenEvent }: MonthGridProps) {
   const t = useT().calendario
   const days = getMonthDays(currentMonth)
   const hoyStr = getLocalDateString(new Date())
@@ -175,6 +178,7 @@ export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, memb
               tasks={tasks.filter(t => t.due_date && (t.due_date < hoyStr ? diaStr === hoyStr : t.due_date === diaStr))}
               kids={kids}
               members={members}
+              tiempo={tiempo[diaStr]}
               onSelect={onSelectDay}
               ausenciaFamiliar={familia && bordes ? { kind: familia, ...bordes } : null}
               carril={carriles[i]}

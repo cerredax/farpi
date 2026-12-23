@@ -3,8 +3,11 @@ import { pedirApi } from './supabase-repos/api-farpi'
 import {
   ciudadesDeDemo,
   consultaDeCiudad,
+  horasDeDemoDe,
   previsionDeDemo,
   type CiudadEncontrada,
+  type Prevision,
+  type TiempoDeLaHora,
   type TiempoDelDia,
 } from './tiempo'
 
@@ -18,10 +21,16 @@ import {
  * suite e2e (que corre en demo) pruebe la pantalla sin depender de un servidor ajeno.
  */
 
-export async function pedirPrevisionDelLugar(lat: number, lon: number): Promise<TiempoDelDia[]> {
-  if (IS_DEMO_MODE) return previsionDeDemo(new Date())
-  const { dias } = await pedirApi<{ dias?: TiempoDelDia[] }>(`/api/tiempo?lat=${lat}&lon=${lon}`, undefined, 'GET')
-  return Array.isArray(dias) ? dias : []
+export async function pedirPrevisionDelLugar(lat: number, lon: number): Promise<Prevision> {
+  if (IS_DEMO_MODE) {
+    const dias = previsionDeDemo(new Date())
+    return { dias, horas: horasDeDemoDe(dias) }
+  }
+  const { dias, horas } = await pedirApi<{ dias?: TiempoDelDia[]; horas?: TiempoDeLaHora[] }>(
+    `/api/tiempo?lat=${lat}&lon=${lon}`, undefined, 'GET',
+  )
+  // `horas` puede faltar: una respuesta guardada en el dispositivo antes de que existieran.
+  return { dias: Array.isArray(dias) ? dias : [], horas: Array.isArray(horas) ? horas : [] }
 }
 
 /** Lanza si la búsqueda falla; una búsqueda sin resultados es la lista vacía, no un fallo. */

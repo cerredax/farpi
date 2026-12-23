@@ -1,11 +1,18 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { SIN_TIEMPO, tiempoPorDia, type LugarDelTiempo, type TiempoPorDia } from '@/lib/tiempo'
+import {
+  SIN_PREVISION,
+  tiempoPorDia,
+  tiempoPorHora,
+  type LugarDelTiempo,
+  type PrevisionPorFecha,
+} from '@/lib/tiempo'
 import { pedirPrevisionDelLugar } from '@/lib/tiempo-cliente'
 
 /**
- * La previsión de la ciudad de la familia, por fecha (`tiempo['2026-12-23']`).
+ * La previsión de la ciudad de la familia: **cada día y, de los tres primeros, cada
+ * hora**, por fecha (`dias['2026-12-23']`, `horas['2026-12-23']`).
  *
  * **Que falle no es un error de la pantalla**: sin ciudad, sin red o con el proveedor
  * caído devuelve el mapa vacío y el calendario se pinta igual, sin chips. Por eso el
@@ -18,20 +25,22 @@ import { pedirPrevisionDelLugar } from '@/lib/tiempo-cliente'
  * anterior no se enseña ni un instante: se compara la clave de lo que llegó con la de
  * lo que se pide.
  */
-export function useTiempo(lugar: LugarDelTiempo | null): TiempoPorDia {
+export function useTiempo(lugar: LugarDelTiempo | null): PrevisionPorFecha {
   const lat = lugar?.lat ?? null
   const lon = lugar?.lon ?? null
   const clave = lat === null || lon === null ? null : `${lat},${lon}`
-  const [recibido, setRecibido] = useState<{ clave: string; dias: TiempoPorDia } | null>(null)
+  const [recibido, setRecibido] = useState<{ clave: string; prevision: PrevisionPorFecha } | null>(null)
 
   useEffect(() => {
     if (clave === null || lat === null || lon === null) return
     let cancelado = false
     pedirPrevisionDelLugar(lat, lon)
-      .then(dias => { if (!cancelado) setRecibido({ clave, dias: tiempoPorDia(dias) }) })
+      .then(({ dias, horas }) => {
+        if (!cancelado) setRecibido({ clave, prevision: { dias: tiempoPorDia(dias), horas: tiempoPorHora(horas) } })
+      })
       .catch(() => { /* sin tiempo, sin chips: ver arriba */ })
     return () => { cancelado = true }
   }, [clave, lat, lon])
 
-  return recibido && recibido.clave === clave ? recibido.dias : SIN_TIEMPO
+  return recibido && recibido.clave === clave ? recibido.prevision : SIN_PREVISION
 }

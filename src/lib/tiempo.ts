@@ -10,8 +10,9 @@ import { normalizaParaBuscar } from './text'
  * código.
  *
  * **El proveedor es Open-Meteo y se puede cambiar.** Lo único que sale de aquí hacia
- * fuera son `TiempoDelDia` y `CiudadEncontrada`, que no mencionan a nadie: quien
- * escriba otro proveedor solo tiene que devolver esas dos formas.
+ * fuera son `TiempoDelDia`, `TiempoDeLaHora` (con `Prevision`, que las junta) y
+ * `CiudadEncontrada`, que no mencionan a nadie: quien escriba otro proveedor solo tiene
+ * que devolver esas formas.
  */
 
 /** A quién se le debe el dato (licencia CC BY 4.0). Ajustes lo enseña con enlace. */
@@ -41,6 +42,31 @@ export interface TiempoDelDia {
   lluvia: number | null
 }
 
+/**
+ * Cuántos días llevan el tiempo **hora a hora**: hoy y los dos siguientes. Más allá la
+ * previsión por horas se afina poco (un 2 % a las 17 h del día 9 no dice nada que no
+ * diga ya el día entero), así que el resto de la quincena se queda con su resumen.
+ */
+export const DIAS_CON_HORAS = 3
+
+/** Lo que se sabe de una hora. `fecha` es la del lugar, igual que en `TiempoDelDia`. */
+export interface TiempoDeLaHora {
+  fecha: string
+  /** De 0 a 23, la del reloj del lugar. */
+  hora: number
+  /** Código WMO: siempre uno que `estadoDelTiempo` sabe pintar. */
+  codigo: number
+  temp: number
+  /** Probabilidad de precipitación de esa hora, en %. `null` si el proveedor no la da. */
+  lluvia: number | null
+}
+
+/** Lo que pide el servidor y lo que sirve la ruta: los días y, de los primeros, las horas. */
+export interface Prevision {
+  dias: TiempoDelDia[]
+  horas: TiempoDeLaHora[]
+}
+
 /** Una ciudad de la lista que sale al buscar. */
 export interface CiudadEncontrada {
   nombre: string
@@ -54,6 +80,20 @@ export interface CiudadEncontrada {
 export type TiempoPorDia = Record<string, TiempoDelDia>
 
 export const SIN_TIEMPO: TiempoPorDia = {}
+
+/** Las horas de cada día, por fecha y en orden: `horas['2026-12-23'][0]` es la de las 00:00. */
+export type TiempoPorHora = Record<string, TiempoDeLaHora[]>
+
+export const SIN_HORAS: TiempoPorHora = {}
+
+/** Lo que usan las vistas: los días y las horas, por fecha. */
+export interface PrevisionPorFecha {
+  dias: TiempoPorDia
+  horas: TiempoPorHora
+}
+
+/** Una sola referencia para «no hay nada»: un `useState` que recibe otra distinta cada vez se repinta sin parar. */
+export const SIN_PREVISION: PrevisionPorFecha = { dias: SIN_TIEMPO, horas: SIN_HORAS }
 
 const esNumero = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 const texto = (x: unknown): string | null => (typeof x === 'string' && x.trim() ? x.trim() : null)
@@ -189,6 +229,77 @@ export function leerPrevision(json: unknown): TiempoDelDia[] {
   return dias
 }
 
+const MARCA_DE_HORA = /^(\d{4}-\d{2}-\d{2})T(\d{2}):00$/
+
+/**
+ * Las horas de la respuesta de Open-Meteo (`hourly=…`), **solo las de los primeros
+ * `dias` días** (hoy y los dos siguientes): el servidor pide los dieciséis, que es lo
+ * único que admite, y aquí se recorta para no llevar al navegador lo que no se va a
+ * pintar.
+ *
+ * Con la misma desconfianza que `leerPrevision`: una respuesta con otra forma da lista
+ * vacía y una hora a la que le falta algo (o con un código que no se sabe pintar) se
+ * salta. **Faltar las horas nunca es un error**: el calendario se queda con el resumen
+ * del día, que es lo que tenía.
+ */
+export function leerHoras(json: unknown, dias = DIAS_CON_HORAS): TiempoDeLaHora[] {
+  const porHoras = (json as { hourly?: unknown } | null)?.hourly
+  if (!porHoras || typeof porHoras !== 'object') return []
+  const { time, weather_code, temperature_2m, precipitation_probability } = porHoras as Record<string, unknown>
+  if (!Array.isArray(time) || !Array.isArray(weather_code) || !Array.isArray(temperature_2m)) return []
+
+  const fechas: string[] = []
+  const horas: TiempoDeLaHora[] = []
+  time.forEach((marca: unknown, i: number) => {
+    const partes = typeof marca === 'string' ? MARCA_DE_HORA.exec(marca) : null
+    if (!partes) return
+    const [, fecha, hh] = partes
+    if (!fechas.includes(fecha)) {
+      if (fechas.length >= dias) return
+      fechas.push(fecha)
+    }
+    const hora = Number(hh)
+    const codigo = weather_code[i]
+    const temp = temperature_2m[i]
+    const lluvia = Array.isArray(precipitation_probability) ? precipitation_probability[i] : null
+    if (hora > 23 || !esNumero(codigo) || !esNumero(temp) || !estadoDelTiempo(codigo)) return
+    horas.push({ fecha, hora, codigo, temp: Math.round(temp) || 0, lluvia: esNumero(lluvia) ? Math.round(lluvia) : null })
+  })
+  return horas
+}
+
+/** Las horas agrupadas por fecha, que es como las busca la vista Día: `horas['2026-12-23']`. */
+export function tiempoPorHora(horas: TiempoDeLaHora[]): TiempoPorHora {
+  const porFecha: TiempoPorHora = {}
+  for (const h of horas) (porFecha[h.fecha] ??= []).push(h)
+  for (const lista of Object.values(porFecha)) lista.sort((a, b) => a.hora - b.hora)
+  return porFecha
+}
+
+/** Desde qué probabilidad **una hora** se da por lluviosa: más alta que la del día, porque se mira hora a hora. */
+export const LLUVIA_POR_HORAS = 40
+
+/** Las horas que se miran para decir cuándo llueve: las del día, no la madrugada. */
+const HORAS_DE_DIA = { desde: 7, hasta: 22 }
+
+/**
+ * **Cuándo llueve** ese día, de la primera hora lluviosa a la última (`16–19`: de las
+ * 16:00 a las 19:00), o `null` si no hay ninguna. Solo cuentan las horas del día —las
+ * 7:00 a las 22:00—: que llueva de madrugada no cambia ningún plan.
+ *
+ * Es de la primera a la última y no un trozo suelto: si llueve de 8 a 9 y de 17 a 19 sale
+ * `8–19`, que es más largo que la verdad pero **nunca dice que no llueve cuando llueve**.
+ * El detalle hora a hora está en la vista Día.
+ */
+export function ventanaDeLluvia(horas: TiempoDeLaHora[] | undefined): { desde: number; hasta: number } | null {
+  const lluviosas = (horas ?? [])
+    .filter(h => h.hora >= HORAS_DE_DIA.desde && h.hora < HORAS_DE_DIA.hasta
+      && h.lluvia !== null && h.lluvia >= LLUVIA_POR_HORAS)
+    .map(h => h.hora)
+  if (lluviosas.length === 0) return null
+  return { desde: Math.min(...lluviosas), hasta: Math.max(...lluviosas) + 1 }
+}
+
 /** Las ciudades que se enseñan como mucho: más no caben en una pantalla de móvil. */
 const MAXIMO_DE_CIUDADES = 6
 
@@ -256,6 +367,36 @@ export function previsionDeDemo(desde: Date, dias = DIAS_DE_PREVISION): TiempoDe
       lluvia: [61, 63, 80, 95, 71].includes(codigo) ? 40 + (n % 50) : n % 15,
     }
   })
+}
+
+/**
+ * Las veinticuatro horas de un día de demo, **coherentes con el día**: la temperatura
+ * sube de la mínima (a las 3) a la máxima (a las 15) y baja otra vez, y si el día es de
+ * lluvia, llueve de 16 a 19 con la probabilidad del día y el resto del día está cubierto.
+ * Así un test calcula lo que debe ver sin repetir la cuenta, y la demo enseña los dos
+ * casos (con y sin lluvia).
+ */
+export function horasDeDemo(dia: TiempoDelDia): TiempoDeLaHora[] {
+  const n = Number(dia.fecha.replaceAll('-', ''))
+  const tope = dia.lluvia ?? 0
+  const llueve = tope >= LLUVIA_POR_HORAS
+  return Array.from({ length: 24 }, (_, hora) => {
+    const subida = (Math.cos(((hora - 15) / 12) * Math.PI) + 1) / 2
+    const enLaLluvia = llueve && hora >= 16 && hora <= 18
+    return {
+      fecha: dia.fecha,
+      hora,
+      codigo: llueve && !enLaLluvia ? 3 : dia.codigo,
+      temp: Math.round(dia.min + (dia.max - dia.min) * subida),
+      // Como en Open-Meteo, la del día es la de su hora más lluviosa: ninguna la pasa.
+      lluvia: enLaLluvia || (!llueve && hora === 15) ? tope : Math.min(tope, (n + hora) % 15),
+    }
+  })
+}
+
+/** Las horas de demo de los primeros días de una previsión de demo. */
+export function horasDeDemoDe(dias: TiempoDelDia[]): TiempoDeLaHora[] {
+  return dias.slice(0, DIAS_CON_HORAS).flatMap(horasDeDemo)
 }
 
 const CIUDADES_DE_DEMO: CiudadEncontrada[] = [

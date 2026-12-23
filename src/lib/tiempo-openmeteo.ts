@@ -1,9 +1,10 @@
 import {
   DIAS_DE_PREVISION,
   leerCiudades,
+  leerHoras,
   leerPrevision,
   type CiudadEncontrada,
-  type TiempoDelDia,
+  type Prevision,
 } from './tiempo'
 
 /**
@@ -34,20 +35,30 @@ async function pedirJson(url: URL): Promise<unknown> {
   return res.json()
 }
 
-/** La previsión de 16 días de un lugar. Lanza si el proveedor falla o contesta algo que no es una previsión. */
-export async function pedirPrevision(lat: number, lon: number): Promise<TiempoDelDia[]> {
+/**
+ * La previsión de 16 días de un lugar y, de los primeros, hora a hora. Lanza si el
+ * proveedor falla o contesta algo que no es una previsión.
+ *
+ * **Es una sola petición**: `daily` y `hourly` viajan juntos. Open-Meteo no deja pedir
+ * menos horas que días (las 384 de los 16 son ~11 KB y 0,26 s, medido el 23-12-2026), así
+ * que el recorte a los tres primeros días se hace aquí (`leerHoras`) y no en la URL.
+ */
+export async function pedirPrevision(lat: number, lon: number): Promise<Prevision> {
   const url = new URL(URL_PREVISION)
   url.searchParams.set('latitude', String(lat))
   url.searchParams.set('longitude', String(lon))
   url.searchParams.set('daily', 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max')
+  url.searchParams.set('hourly', 'weather_code,temperature_2m,precipitation_probability')
   // `auto` pone las fechas en la zona horaria del lugar, que con `daily` es obligatorio.
   url.searchParams.set('timezone', 'auto')
   url.searchParams.set('forecast_days', String(DIAS_DE_PREVISION))
 
-  const dias = leerPrevision(await pedirJson(url))
+  const json = await pedirJson(url)
+  const dias = leerPrevision(json)
   // Una respuesta 200 sin un solo día es un fallo disfrazado: que no se guarde.
   if (dias.length === 0) throw new Error('Open-Meteo no devolvió ningún día')
-  return dias
+  // Sin horas (o con otra forma) no se falla: se queda el resumen de cada día.
+  return { dias, horas: leerHoras(json) }
 }
 
 /**
@@ -74,7 +85,7 @@ const TOPE_DE_LO_VIEJO_MS = 6 * 60 * 60 * 1000
 /** Un tope para que la memoria no crezca: hay una entrada por ciudad, no por petición. */
 const MAXIMO_GUARDADAS = 100
 
-const guardadas = new Map<string, { cuando: number; dias: TiempoDelDia[] }>()
+const guardadas = new Map<string, { cuando: number; prevision: Prevision }>()
 
 /**
  * La previsión de un lugar, de la memoria si es reciente.
@@ -89,21 +100,21 @@ const guardadas = new Map<string, { cuando: number; dias: TiempoDelDia[] }>()
  * esa**: el tiempo de esta mañana a mediodía sigue siendo útil, y un chip que
  * parpadea con cada fallo ajeno no lo es.
  */
-export async function previsionDe(lat: number, lon: number, ahora = Date.now()): Promise<TiempoDelDia[]> {
+export async function previsionDe(lat: number, lon: number, ahora = Date.now()): Promise<Prevision> {
   const clave = `${lat},${lon}`
   const guardada = guardadas.get(clave)
-  if (guardada && ahora - guardada.cuando < VALIDEZ_MS) return guardada.dias
+  if (guardada && ahora - guardada.cuando < VALIDEZ_MS) return guardada.prevision
 
   try {
-    const dias = await pedirPrevision(lat, lon)
+    const prevision = await pedirPrevision(lat, lon)
     if (!guardadas.has(clave) && guardadas.size >= MAXIMO_GUARDADAS) {
       const masAntigua = guardadas.keys().next().value
       if (masAntigua !== undefined) guardadas.delete(masAntigua)
     }
-    guardadas.set(clave, { cuando: ahora, dias })
-    return dias
+    guardadas.set(clave, { cuando: ahora, prevision })
+    return prevision
   } catch (err) {
-    if (guardada && ahora - guardada.cuando < TOPE_DE_LO_VIEJO_MS) return guardada.dias
+    if (guardada && ahora - guardada.cuando < TOPE_DE_LO_VIEJO_MS) return guardada.prevision
     throw err
   }
 }

@@ -3,16 +3,24 @@ import {
   ciudadesDeDemo,
   consultaDeCiudad,
   coordenadasDeLaPeticion,
+  DIAS_CON_HORAS,
   DIAS_DE_PREVISION,
   estadoDelTiempo,
+  horasDeDemo,
+  horasDeDemoDe,
   leerCiudades,
+  leerHoras,
   leerPrevision,
+  LLUVIA_POR_HORAS,
   lugarDeLaFamilia,
   lugarValido,
   previsionDeDemo,
   redondearCoordenada,
   tiempoPorDia,
+  tiempoPorHora,
+  ventanaDeLluvia,
   type EstadoDelTiempo,
+  type TiempoDeLaHora,
 } from '@/lib/tiempo'
 import { buscarCiudades, olvidarPrevisiones, pedirPrevision, previsionDe } from '@/lib/tiempo-openmeteo'
 import { es } from '@/lib/i18n/es'
@@ -39,6 +47,38 @@ const PREVISION_REAL = {
     precipitation_probability_max: [0, 0, 0],
   },
 }
+
+/**
+ * Madrid, `hourly`: cinco horas **de verdad** del 23-12-2026 (la respuesta tiene 384, una por
+ * hora de cada uno de los dieciséis días; aquí van recortadas). 5,5° y 10,6° son tal cual.
+ */
+const HORAS_REALES = {
+  hourly: {
+    time: ['2026-12-23T08:00', '2026-12-23T11:00', '2026-12-23T14:00', '2026-12-23T17:00', '2026-12-23T20:00'],
+    weather_code: [2, 2, 3, 1, 3],
+    temperature_2m: [3, 5.5, 10.6, 11.5, 8.2],
+    precipitation_probability: [0, 0, 0, 0, 0],
+  },
+}
+
+/** Una respuesta con las veinticuatro horas de `dias` días seguidos desde el 23-12-2026. */
+function horasSeguidas(dias: number) {
+  const time: string[] = []
+  for (let d = 0; d < dias; d++) {
+    for (let h = 0; h < 24; h++) time.push(`2026-12-${String(23 + d).padStart(2, '0')}T${String(h).padStart(2, '0')}:00`)
+  }
+  return {
+    hourly: {
+      time,
+      weather_code: time.map(() => 1),
+      temperature_2m: time.map((_, i) => i % 24),
+      precipitation_probability: time.map(() => 10),
+    },
+  }
+}
+
+const hora = (h: number, lluvia: number | null, fecha = '2026-12-23'): TiempoDeLaHora =>
+  ({ fecha, hora: h, codigo: 63, temp: 10, lluvia })
 
 test.describe('qué dibujo toca a cada código', () => {
   // Los códigos que documenta Open-Meteo. Si aparece uno nuevo y nadie lo mapea, el
@@ -154,6 +194,97 @@ test.describe('leer la previsión de Open-Meteo', () => {
     const mapa = tiempoPorDia(leerPrevision(PREVISION_REAL))
     expect(mapa['2026-12-24'].codigo).toBe(45)
     expect(mapa['2026-12-31']).toBeUndefined()
+  })
+})
+
+test.describe('leer el tiempo hora a hora', () => {
+  test('la respuesta real se lee hora a hora, con las temperaturas redondeadas', () => {
+    expect(leerHoras(HORAS_REALES)).toEqual([
+      { fecha: '2026-12-23', hora: 8, codigo: 2, temp: 3, lluvia: 0 },
+      { fecha: '2026-12-23', hora: 11, codigo: 2, temp: 6, lluvia: 0 },
+      { fecha: '2026-12-23', hora: 14, codigo: 3, temp: 11, lluvia: 0 },
+      { fecha: '2026-12-23', hora: 17, codigo: 1, temp: 12, lluvia: 0 },
+      { fecha: '2026-12-23', hora: 20, codigo: 3, temp: 8, lluvia: 0 },
+    ])
+  })
+
+  test('solo se quedan las horas de los tres primeros días: de dieciséis días de horas, setenta y dos', () => {
+    expect(DIAS_CON_HORAS).toBe(3)
+    const horas = leerHoras(horasSeguidas(16))
+    expect(horas).toHaveLength(3 * 24)
+    expect([...new Set(horas.map(h => h.fecha))]).toEqual(['2026-12-23', '2026-12-24', '2026-12-25'])
+    expect(horas[0]).toMatchObject({ fecha: '2026-12-23', hora: 0 })
+    expect(horas.at(-1)).toMatchObject({ fecha: '2026-12-25', hora: 23 })
+    // Y el número de días se puede pedir.
+    expect(leerHoras(horasSeguidas(16), 1)).toHaveLength(24)
+  })
+
+  test('lo que no tiene la forma de unas horas da lista vacía, no una excepción', () => {
+    for (const raro of [null, undefined, 42, 'x', [], {}, { hourly: null }, { hourly: 'x' }, { hourly: { time: [] } },
+      { hourly: { time: ['2026-12-23T08:00'], weather_code: [1] } }]) {
+      expect(leerHoras(raro)).toEqual([])
+    }
+  })
+
+  test('una hora a la que le falta algo, o con una marca o un código que no valen, se salta', () => {
+    const horas = leerHoras({
+      hourly: {
+        time: ['2026-12-23T08:00', '2026-12-23T09:00', '2026-12-23T10:00', '2026-12-23T11:30', '2026-12-23T24:00', 'mañana', '2026-12-23T12:00'],
+        weather_code: [1, null, 4, 1, 1, 1, 2],
+        temperature_2m: [10, 10, 10, 10, 10, 10, null],
+        precipitation_probability: [0, 0, 0, 0, 0, 0, 0],
+      },
+    })
+    // Solo la primera está entera: la segunda no tiene código, la tercera tiene uno desconocido,
+    // la cuarta no es una hora en punto, la quinta es la hora 24, la sexta no es una fecha y la
+    // séptima no tiene temperatura.
+    expect(horas.map(h => h.hora)).toEqual([8])
+  })
+
+  test('sin probabilidad de lluvia, la hora se lee igual', () => {
+    const { precipitation_probability: _fuera, ...sinLluvia } = HORAS_REALES.hourly
+    void _fuera
+    const horas = leerHoras({ hourly: sinLluvia })
+    expect(horas).toHaveLength(5)
+    expect(horas.every(h => h.lluvia === null)).toBe(true)
+  })
+
+  test('agrupadas por fecha y en orden, que es como las busca la vista Día', () => {
+    const mapa = tiempoPorHora([hora(9, 0, '2026-12-24'), hora(10, 0), hora(8, 0), hora(7, 0, '2026-12-24')])
+    expect(Object.keys(mapa).sort()).toEqual(['2026-12-23', '2026-12-24'])
+    expect(mapa['2026-12-23'].map(h => h.hora)).toEqual([8, 10])
+    expect(mapa['2026-12-24'].map(h => h.hora)).toEqual([7, 9])
+    expect(mapa['2026-12-31']).toBeUndefined()
+  })
+})
+
+test.describe('cuándo llueve', () => {
+  test('de la primera hora lluviosa a la última, con la hora en que acaba', () => {
+    expect(ventanaDeLluvia([hora(15, 10), hora(16, 60), hora(17, 80), hora(18, 50), hora(19, 5)])).toEqual({ desde: 16, hasta: 19 })
+    // Una sola hora: de 17 a 18.
+    expect(ventanaDeLluvia([hora(17, 90)])).toEqual({ desde: 17, hasta: 18 })
+  })
+
+  test('sin horas, o sin ninguna lluviosa, no hay ventana', () => {
+    expect(ventanaDeLluvia(undefined)).toBeNull()
+    expect(ventanaDeLluvia([])).toBeNull()
+    expect(ventanaDeLluvia([hora(16, 5), hora(17, 39), hora(18, null)])).toBeNull()
+  })
+
+  test(`el umbral es ${LLUVIA_POR_HORAS} %: justo en él ya cuenta, un punto por debajo no`, () => {
+    expect(ventanaDeLluvia([hora(12, LLUVIA_POR_HORAS)])).toEqual({ desde: 12, hasta: 13 })
+    expect(ventanaDeLluvia([hora(12, LLUVIA_POR_HORAS - 1)])).toBeNull()
+  })
+
+  test('la madrugada y la noche cerrada no cuentan: llueve a las 3 y nadie cambia un plan por eso', () => {
+    expect(ventanaDeLluvia([hora(3, 90), hora(4, 90), hora(23, 90)])).toBeNull()
+    // Las 7:00 es la primera que cuenta y las 21:00 la última (acaba a las 22).
+    expect(ventanaDeLluvia([hora(6, 90), hora(7, 90)])).toEqual({ desde: 7, hasta: 8 })
+    expect(ventanaDeLluvia([hora(21, 90), hora(22, 90)])).toEqual({ desde: 21, hasta: 22 })
+  })
+
+  test('si llueve en dos momentos sale de la primera a la última: más largo que la verdad, pero nunca dice que no llueve cuando llueve', () => {
+    expect(ventanaDeLluvia([hora(8, 70), hora(9, 70), hora(13, 5), hora(18, 70)])).toEqual({ desde: 8, hasta: 19 })
   })
 })
 
@@ -307,6 +438,31 @@ test.describe('el tiempo del modo demo', () => {
     }
   })
 
+  test('las horas de demo cuadran con su día: la máxima a las 15, la mínima a las 3, y la lluvia donde dice el día', () => {
+    for (const dia of previsionDeDemo(new Date(2026, 5, 1), 60)) {
+      const horas = horasDeDemo(dia)
+      expect(horas, dia.fecha).toHaveLength(24)
+      expect(horas.map(h => h.hora)).toEqual(Array.from({ length: 24 }, (_, i) => i))
+      expect(horas.every(h => h.fecha === dia.fecha && estadoDelTiempo(h.codigo) !== null)).toBe(true)
+      expect(horas[15].temp, dia.fecha).toBe(dia.max)
+      expect(horas[3].temp, dia.fecha).toBe(dia.min)
+      expect(Math.max(...horas.map(h => h.temp)), dia.fecha).toBe(dia.max)
+      expect(Math.min(...horas.map(h => h.temp)), dia.fecha).toBe(dia.min)
+      // La lluvia del día es la de su hora más lluviosa, como en Open-Meteo (`..._max`).
+      expect(Math.max(...horas.map(h => h.lluvia ?? 0)), dia.fecha).toBe(dia.lluvia ?? 0)
+      // Un día de lluvia llueve de 16 a 19; uno seco no tiene ventana.
+      expect(ventanaDeLluvia(horas), dia.fecha).toEqual((dia.lluvia ?? 0) >= LLUVIA_POR_HORAS ? { desde: 16, hasta: 19 } : null)
+    }
+  })
+
+  test('las horas de demo son las de los tres primeros días de la previsión, y las mismas para la misma fecha', () => {
+    const dias = previsionDeDemo(new Date(2026, 11, 23))
+    const horas = horasDeDemoDe(dias)
+    expect(horas).toHaveLength(DIAS_CON_HORAS * 24)
+    expect([...new Set(horas.map(h => h.fecha))]).toEqual(dias.slice(0, DIAS_CON_HORAS).map(d => d.fecha))
+    expect(horasDeDemoDe(previsionDeDemo(new Date(2026, 11, 23)))).toEqual(horas)
+  })
+
   test('el buscador de demo ignora mayúsculas y tildes', () => {
     expect(ciudadesDeDemo('malaga').map(c => c.nombre)).toEqual(['Málaga'])
     expect(ciudadesDeDemo('MAD').map(c => c.nombre)).toEqual(['Madrid'])
@@ -348,6 +504,41 @@ test.describe('el servidor pide el tiempo a Open-Meteo', () => {
     expect(url.searchParams.get('forecast_days')).toBe('16')
     expect(url.searchParams.get('daily')?.split(',').sort()).toEqual(
       ['precipitation_probability_max', 'temperature_2m_max', 'temperature_2m_min', 'weather_code'])
+    // Y las horas, en la misma petición: es una sola llamada por ciudad.
+    expect(url.searchParams.get('hourly')?.split(',').sort()).toEqual(
+      ['precipitation_probability', 'temperature_2m', 'weather_code'])
+    expect(falso.llamadas).toHaveLength(1)
+  })
+
+  test('la previsión trae los días y las horas de los tres primeros, aunque Open-Meteo mande las de los dieciséis', async () => {
+    const falso = falsearFetch(() => ok({ ...PREVISION_REAL, ...horasSeguidas(16) }))
+    let prevision
+    try {
+      prevision = await pedirPrevision(40.42, -3.7)
+    } finally { falso.restaurar() }
+    expect(prevision.dias).toHaveLength(3)
+    expect(prevision.horas).toHaveLength(3 * 24)
+  })
+
+  test('si Open-Meteo no manda horas, los días se sirven igual y las horas quedan vacías', async () => {
+    const falso = falsearFetch(() => ok(PREVISION_REAL))
+    let prevision
+    try {
+      prevision = await pedirPrevision(40.42, -3.7)
+    } finally { falso.restaurar() }
+    expect(prevision.dias).toHaveLength(3)
+    expect(prevision.horas).toEqual([])
+  })
+
+  test('las horas se guardan con los días: dentro de los 30 minutos no se vuelve a pedir ni unas ni otros', async () => {
+    const falso = falsearFetch(() => ok({ ...PREVISION_REAL, ...horasSeguidas(5) }))
+    try {
+      const primera = await previsionDe(40.42, -3.7, 0)
+      const segunda = await previsionDe(40.42, -3.7, 29 * MIN)
+      expect(segunda).toEqual(primera)
+      expect(segunda.horas).toHaveLength(3 * 24)
+      expect(falso.llamadas).toHaveLength(1)
+    } finally { falso.restaurar() }
   })
 
   test('la búsqueda manda el texto codificado (los acentos de «Logroño» se rompen si no) y el idioma', async () => {

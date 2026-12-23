@@ -2017,7 +2017,35 @@ decisiones, cada una con su porqué:
   **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima, que la
   columna mide 44 px), bajo el número de cada columna en Semana (con la mínima), en su propia
   línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
-  mes no**: las celdas no tienen sitio.
+  mes sí, desde el 23-12-2026** (ver «El mes y las horas»): hasta entonces no, porque las celdas
+  parecían no tener sitio.
+- **El mes y las horas (23-12-2026).** Se pidieron las dos cosas el mismo día que se vio el tiempo
+  funcionando, y cada una tiene su decisión:
+  - **Hora a hora solo para hoy y los dos días siguientes** (`DIAS_CON_HORAS`): más allá la
+    previsión por horas se afina poco y el resumen del día dice lo mismo. Open-Meteo no deja pedir
+    menos horas que días (las 384 de los 16 son ~11 KB y 0,26 s, medido), así que **es una sola
+    petición** con `daily` y `hourly` y el recorte a 72 horas se hace en el servidor (`leerHoras`);
+    entran en la misma entrada de memoria de 30 minutos y `/api/tiempo` contesta `{ dias, horas }`.
+    Que no lleguen horas **no es un error**: queda el resumen del día, que es lo que había.
+  - **Día: el tiempo de cada hora en el canal de la izquierda**, a media altura de su franja
+    (`data-tiempo-hora`), con el dibujo, la temperatura y, si llueve, el porcentaje. El canal pasa
+    de 56 a 84 px **solo en Día y solo si hay horas**. Va en el canal y no en la columna para no
+    competir con los bloques de los eventos, y a media altura para que no pise la etiqueta de
+    ninguna hora ni con el suelo de 28 px de escritorio (`e2e/tiempo.spec.ts` mide las cajas).
+  - **Semana: no un dibujo por hora, sino cuándo llueve.** Siete columnas por quince horas son 105
+    dibujos, con columnas de 110 px y bloques encima (que taparían justo la hora que importa). La
+    cabecera de cada día de los tres primeros dice `Lluvia 16–19 h` (`ventanaDeLluvia`) en vez del
+    porcentaje del día; los demás días conservan el porcentaje. La ventana va **de la primera hora
+    lluviosa (≥ 40 %, `LLUVIA_POR_HORAS`) a la última, solo entre las 7:00 y las 22:00**: si llueve
+    en dos momentos sale más larga que la verdad, pero nunca dice que no llueve cuando llueve. El
+    detalle está en Día.
+  - **Mes: el dibujo del día en cada celda, y la máxima desde `lg`.** Va **fuera del flujo**
+    (`absolute`): no hace crecer la celda, que en móvil mide ~55 px. En móvil, el dibujo solo y en
+    la esquina de arriba a la derecha; en escritorio, a la izquierda del número con la máxima a la
+    derecha. Se probó abajo a la derecha en móvil y **tapaba el tercer punto de actividad**, de ahí
+    la esquina de arriba (`e2e/tiempo.spec.ts` comprueba que no pisa puntos ni número en las
+    dieciséis celdas). El nombre del botón lleva el tiempo escrito: dentro de un botón el
+    `aria-label` de un hijo no se lee.
 - **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
   negrita, la mínima más suave), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
   con el móvil a un brazo no se veía (23-12-2026). La semana descuenta de la altura de la hora lo que
@@ -2047,14 +2075,15 @@ decisiones, cada una con su porqué:
   con cualquier `console.error`). Los días fuera de los 16 de previsión, y los pasados, no llevan
   nada: la previsión empieza hoy.
 - **En modo demo no se sale a la red**: `previsionDeDemo` da un tiempo de mentira que es el mismo
-  para la misma fecha, y `ciudadesDeDemo` una lista corta. Así la suite no depende de un servidor
-  ajeno.
+  para la misma fecha, `horasDeDemo` sus veinticuatro horas (coherentes con el día: la máxima a las
+  15, la mínima a las 3 y, si llueve, de 16 a 19) y `ciudadesDeDemo` una lista corta. Así la suite
+  no depende de un servidor ajeno.
 - **Proveedor: Open-Meteo, solo uso no comercial.** Gratis, sin clave y con geocoding propio;
   sin garantías de servicio y con tope de 10.000 llamadas al día. Si Farpi llevara publicidad o
   cobrara, habría que pasar al plan de pago o cambiar de proveedor. La licencia (CC BY 4.0) pide
   decir de dónde sale el dato: lo dice la tarjeta de Ajustes, con enlace, y `/privacidad`. Cambiar
-  de proveedor es tocar `tiempo-openmeteo.ts`: lo demás solo conoce `TiempoDelDia` y
-  `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
+  de proveedor es tocar `tiempo-openmeteo.ts`: lo demás solo conoce `TiempoDelDia`,
+  `TiempoDeLaHora` y `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
   no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
   en cada petición).
 - **Pendiente a propósito**: la ciudad no sale en Inicio ni en el resumen de las siete, que sería

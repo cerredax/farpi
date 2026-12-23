@@ -262,9 +262,16 @@ export const calendario = {
       tormenta: 'Tormenta',
     },
     /** Lo que lee un lector de pantalla y lo que sale al dejar el ratón encima: todo dicho con palabras. */
-    etiqueta: (estado: string, max: number, min: number, lluvia: number | null) =>
-      `${estado}, máxima ${max}°, mínima ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}`,
+    etiqueta: (estado: string, max: number, min: number, lluvia: number | null, ventana?: { desde: number; hasta: number } | null) =>
+      `${estado}, máxima ${max}°, mínima ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}${ventana ? `, lluvia de ${ventana.desde} a ${ventana.hasta} h` : ''}`,
     /** Al final del detalle del día, cuando la probabilidad merece decirse. */
     lluvia: (porcentaje: number) => `${porcentaje} % de lluvia`,
+    /** Las horas en que llueve ese día (de 0 a 23; la segunda es la hora en que acaba), tras el porcentaje del detalle del día: `57 % de lluvia · de 16 a 19 h`. */
+    tramo: (desde: number, hasta: number) => `de ${desde} a ${hasta} h`,
+    /** Lo mismo con la palabra delante, para donde no hay porcentaje: bajo cada columna de la semana. */
+    lluviaEntre: (desde: number, hasta: number) => `Lluvia ${desde}–${hasta} h`,
+    /** Lo que lee un lector de pantalla de **una hora** del eje de la vista Día (el dibujo y los números van a la vista, no al lector). */
+    deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
+      `A las ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}`,
   },
 }

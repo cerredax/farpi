@@ -9,7 +9,7 @@ import { getLocalDateString } from '@/lib/date-utils'
 import { partirEventosDelDia, rangoHorario, repartirSolapados, type BloqueDia } from '@/lib/timeline'
 import { capitalize } from '@/lib/text'
 import { useSwipe } from '@/hooks/useSwipe'
-import { SIN_TIEMPO, type TiempoPorDia } from '@/lib/tiempo'
+import { estadoDelTiempo, LLUVIA_POR_HORAS, SIN_HORAS, SIN_TIEMPO, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
 import { ChipTiempo } from './ChipTiempo'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -54,6 +54,13 @@ const DIA_VISIBLE = { inicio: 7 * 60, fin: 22 * 60 }
 /** Ancho del canal de las horas, a la izquierda del eje. */
 const CANAL_HORAS = 56
 
+/**
+ * El canal **de la vista Día cuando hay tiempo por horas**: la hora y, bajo ella, el dibujo,
+ * la temperatura y la lluvia (`🌧️ 9° 60 %`, ~65 px). En la semana no se ensancha: hay siete
+ * columnas que se llevarían ese ancho y cada una dice el tiempo de su día en la cabecera.
+ */
+const CANAL_HORAS_CON_TIEMPO = 84
+
 /** Ancho mínimo de la columna de un día, para que un título se lea. */
 const ANCHO_MINIMO_COLUMNA = 110
 
@@ -68,7 +75,7 @@ const ANCHO_MINIMO_COLUMNA = 110
  * día se queda sin el suyo para no pintar dos pegados.
  */
 const CANAL_FIJO = 'sticky left-0 z-20 border-r border-hairline'
-const ESTILO_CANAL = { gridColumn: '1 / -1', gridRow: 1, width: CANAL_HORAS } as const
+const estiloCanal = (ancho: number) => ({ gridColumn: '1 / -1', gridRow: 1, width: ancho }) as const
 
 function EventBlock({ bloque, desde, kids, members, onEdit }: {
   bloque: BloqueDia
@@ -152,6 +159,11 @@ interface TimelineProps {
   tasks: Task[]
   /** El tiempo de cada día, por fecha. Sin él (o sin ciudad) las columnas no llevan chip. */
   tiempo?: TiempoPorDia
+  /**
+   * El tiempo de cada hora, por fecha (los tres primeros días). En la vista Día va bajo cada
+   * hora del eje; en la semana solo sirve para decir cuándo llueve en la cabecera de cada día.
+   */
+  tiempoHoras?: TiempoPorHora
   onEdit: (event: Event) => void
   /** Apuntar algo. La hora es la de la franja pulsada: con el eje delante el hueco ya dice a qué hora. */
   onAdd: (day: Date, hora?: number) => void
@@ -164,7 +176,7 @@ interface TimelineProps {
   onNext: () => void
 }
 
-export function Timeline({ days, events, cumples, kids, members, tasks, tiempo = SIN_TIEMPO, onEdit, onAdd, onPrev, onNext }: TimelineProps) {
+export function Timeline({ days, events, cumples, kids, members, tasks, tiempo = SIN_TIEMPO, tiempoHoras = SIN_HORAS, onEdit, onAdd, onPrev, onNext }: TimelineProps) {
   const tt = useT()
   const t = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -223,6 +235,10 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
    * apilados), y esa altura se descuenta: 3rem en la semana, 1rem en la línea del día.
    */
   const hayTiempo = days.some(d => tiempo[getLocalDateString(d)])
+  // El tiempo hora a hora, **solo en la vista Día**: es la que tiene una columna y ancho para decirlo.
+  const horasDelDia = days.length === 1 ? tiempoHoras[getLocalDateString(days[0])] : undefined
+  const tiempoPorHoraDelDia = new Map((horasDelDia ?? []).map(h => [h.hora, h]))
+  const canal = tiempoPorHoraDelDia.size > 0 ? CANAL_HORAS_CON_TIEMPO : CANAL_HORAS
   const reservado = 22 + (hayTiempo ? (days.length > 1 ? 3 : 1) : 0)
   const quepa = `calc((100vh - ${reservado}rem) / ${horas.length})`
   const altoHoraMovil = `max(${ALTO_HORA_MINIMO_MOVIL}px, ${quepa})`
@@ -236,13 +252,13 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
    * bloque no tendría sitio ni para cuatro letras. Con 110 px se leen los títulos y
    * la semana se recorre con el dedo. En escritorio el mínimo no llega a aplicarse.
    */
-  const columnas = `${CANAL_HORAS}px repeat(${days.length}, minmax(${ANCHO_MINIMO_COLUMNA}px, 1fr))`
+  const columnas = `${canal}px repeat(${days.length}, minmax(${ANCHO_MINIMO_COLUMNA}px, 1fr))`
   /**
    * El ancho de la rejilla, escrito y no deducido: una rejilla mide lo que su caja
    * (410 px en un móvil) y las columnas de 110 px se le salen; el canal fijo se apoya
    * en ese ancho para saber hasta dónde puede moverse. Con sitio de sobra manda el 100 %.
    */
-  const anchoMinimo = CANAL_HORAS + days.length * ANCHO_MINIMO_COLUMNA
+  const anchoMinimo = canal + days.length * ANCHO_MINIMO_COLUMNA
 
   /**
    * Al cambiar de tramo, el eje **vuelve al principio de la semana** —o se coloca en
@@ -257,8 +273,8 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
     if (!hoy) { scroller.scrollLeft = 0; return }
     // Con `getBoundingClientRect` y no con `offsetLeft`: la columna es
     // `relative`, así que su `offsetParent` no es el contenedor que se desliza.
-    scroller.scrollLeft += hoy.getBoundingClientRect().left - scroller.getBoundingClientRect().left - CANAL_HORAS
-  }, [tramo])
+    scroller.scrollLeft += hoy.getBoundingClientRect().left - scroller.getBoundingClientRect().left - canal
+  }, [tramo, canal])
 
   /**
    * Pasar de tramo con el dedo, **cediendo el gesto al eje** mientras quede semana
@@ -283,7 +299,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
           día la cabecera del calendario ya lo dice. */}
       {days.length > 1 && (
       <div className="grid border-b border-hairline" style={{ gridTemplateColumns: columnas, minWidth: anchoMinimo }}>
-        <span className={CANAL_FIJO + ' bg-white'} style={ESTILO_CANAL} aria-hidden />
+        <span className={CANAL_FIJO + ' bg-white'} style={estiloCanal(canal)} aria-hidden />
         {days.map((day, i) => {
           const hoy = isToday(day)
           return (
@@ -298,7 +314,12 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
               >
                 {format(day, 'd')}
               </span>
-              <ChipTiempo dia={tiempo[getLocalDateString(day)]} forma="medio" className="mt-1" />
+              <ChipTiempo
+                dia={tiempo[getLocalDateString(day)]}
+                horas={tiempoHoras[getLocalDateString(day)]}
+                forma="medio"
+                className="mt-1"
+              />
             </div>
           )
         })}
@@ -309,7 +330,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
           así que el tiempo va en su propia línea, con palabras. Sin tiempo no sale nada. */}
       {days.length === 1 && tiempo[getLocalDateString(days[0])] && (
         <div className="border-b border-hairline px-3 py-2">
-          <ChipTiempo dia={tiempo[getLocalDateString(days[0])]} forma="detalle" />
+          <ChipTiempo dia={tiempo[getLocalDateString(days[0])]} horas={horasDelDia} forma="detalle" />
         </div>
       )}
 
@@ -321,7 +342,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
               líneas. */}
           <span
             className={CANAL_FIJO + ' flex items-center justify-end whitespace-nowrap bg-white pr-2 text-[10px] font-bold text-muted'}
-            style={ESTILO_CANAL}
+            style={estiloCanal(canal)}
           >
             {/* El fondo va en dos capas porque el de la franja es translúcido: blanco en la
                 celda, y encima el mismo `bg-canvas/50` de la fila. */}
@@ -402,16 +423,43 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
         >
           {/* El canal de las horas **no se va con el desliz**: queda pegado a la izquierda y
               las columnas pasan por debajo. */}
-          <div className={CANAL_FIJO + ' bg-white'} style={{ ...ESTILO_CANAL, height: alto }}>
+          <div className={CANAL_FIJO + ' bg-white'} style={{ ...estiloCanal(canal), height: alto }}>
             {horas.map((hora, i) => (
               <span
                 key={hora}
-                className="absolute right-2 -translate-y-1/2 text-[11px] font-bold text-muted"
+                className="absolute right-2 -translate-y-1/2 text-[11px] font-bold leading-none text-muted"
                 style={{ top: enHoras(i) }}
               >
                 {String(hora).padStart(2, '0')}:00
               </span>
             ))}
+
+            {/* El tiempo de cada hora, **en el centro de su franja** (a media altura entre su raya y
+                la siguiente): ahí no pisa ni la etiqueta de esta hora ni la de la siguiente, que van
+                centradas sobre sus rayas, ni siquiera con el suelo de 28 px de escritorio. Va en el
+                canal y no en la columna para que no compita con los bloques. Sin botón: informa y ya. */}
+            {horas.map((hora, i) => {
+              const h = tiempoPorHoraDelDia.get(hora)
+              const info = h ? estadoDelTiempo(h.codigo) : null
+              if (!h || !info) return null
+              const etiqueta = t.tiempo.deLaHora(hora, t.tiempo.estados[info.estado], h.temp, h.lluvia)
+              const llueve = h.lluvia !== null && h.lluvia >= LLUVIA_POR_HORAS
+              return (
+                <span
+                  key={`tiempo-${hora}`}
+                  role="img"
+                  aria-label={etiqueta}
+                  title={etiqueta}
+                  data-tiempo-hora={`${h.fecha}T${String(hora).padStart(2, '0')}`}
+                  className="pointer-events-none absolute right-2 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-ink"
+                  style={{ top: enHoras(i + 0.5) }}
+                >
+                  <span aria-hidden className="text-sm leading-none">{info.emoji}</span>
+                  <span aria-hidden>{h.temp}°</span>
+                  {llueve && <span aria-hidden className="font-bold text-primary-strong">{h.lluvia} %</span>}
+                </span>
+              )
+            })}
           </div>
 
           {porDia.map(({ day, bloques, festivos }, i) => (

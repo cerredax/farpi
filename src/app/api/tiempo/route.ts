@@ -45,8 +45,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const dias = await previsionDe(coordenadas.lat, coordenadas.lon)
-    return NextResponse.json({ dias }, { headers: { 'Cache-Control': 'private, max-age=900' } })
+    const { dias, horas } = await previsionDe(coordenadas.lat, coordenadas.lon)
+    return NextResponse.json({ dias, horas }, { headers: { 'Cache-Control': 'private, max-age=900' } })
   } catch (err) {
     // El nombre y nada más: un mensaje de red puede llevar dentro el host.
     console.error('[tiempo] el proveedor no contesta:', err instanceof Error ? err.name : 'fallo')

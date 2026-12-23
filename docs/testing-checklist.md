@@ -174,8 +174,14 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 
 - [ ] Con el SQL de `schema.sql` aplicado, Ajustes → Casa → Tiempo: buscar «Logroño», elegir
       la que sale con «Provincia de La Rioja, España» y que se guarde. Recargar y que siga.
-- [ ] En el calendario salen los chips en Agenda, Semana, Día y el panel del día; en la rejilla
-      del mes no. Dejar el ratón sobre uno (escritorio) dice el estado con palabras.
+- [ ] En el calendario salen los chips en Agenda, Semana, Día, el panel del día **y en cada celda
+      del mes** (en el móvil solo el dibujo, arriba a la derecha; en escritorio el dibujo a la
+      izquierda del número y la máxima a la derecha). Dejar el ratón sobre uno (escritorio) dice el
+      estado con palabras. **La celda del mes no crece** ni tapa los puntos del día.
+- [ ] **Hora a hora, hoy y los dos días siguientes**: en la vista Día, bajo cada hora del eje, el
+      dibujo y la temperatura (y el porcentaje donde llueve); en Semana, `Lluvia 16–19 h` bajo el
+      día en que llueva. El cuarto día ya no lleva horas: el canal vuelve a su ancho de siempre.
+      Contrastar un par de horas con otra aplicación del tiempo.
 - [ ] **Se leen sin acercarse el móvil**: el dibujo grande, la máxima en tinta y negrita, la
       mínima más suave y, si va a llover, el porcentaje debajo. La fila de los días de la semana
       no empuja las horas fuera de la pantalla de forma rara.

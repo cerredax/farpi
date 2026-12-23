@@ -65,10 +65,13 @@ recomendado».
     blanco y sin aviso se guarda como «Todo el día». Las flechas de Agenda se desactivan
     mientras se busca en todo el calendario.
   - **El tiempo** de una ciudad por familia (Ajustes → Casa, solo un admin; `families.weather_*`),
-    de Open-Meteo y siempre a través de `/api/tiempo`. Chip en Agenda, Semana, Día y el panel del
-    día; no en la rejilla del mes. 16 días de previsión: lo demás no lleva nada. Sin ciudad o con
-    el proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola; sin
-    probar el chip contra Open-Meteo desde la app servida** (ver «Para retomar»).
+    de Open-Meteo y siempre a través de `/api/tiempo`. Chip en Agenda, Semana, Día, el panel del
+    día y **cada celda del mes** (el dibujo en móvil, con la máxima en escritorio). 16 días de
+    previsión: lo demás no lleva nada. **Hora a hora los tres primeros días**: en Día, bajo cada
+    hora del eje; en Semana, `Lluvia 16–19 h` en la cabecera de cada día. Sin ciudad o con el
+    proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola (las
+    horas también, con una llamada de prueba); sin probar contra Open-Meteo desde la app servida**
+    (ver «Para retomar»).
 - **Tareas**: recurrencia, prioridad, dueño (un adulto o un hijo), quién la marcó y filtro por
   persona. El vencimiento es solo el campo de fecha. Buscar enseña también las completadas. Una
   tarea que no se guarda no se pierde: el formulario espera y se queda abierto.
@@ -244,12 +247,12 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1215 tests con el runner de Playwright** (único runner): **929 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **286 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1237 tests con el runner de Playwright** (único runner): **945 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **292 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1215 pruebas correctas y ninguna saltada** (23-12-2026),
+  Validación actual: suite completa con **1237 pruebas correctas y ninguna saltada** (23-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

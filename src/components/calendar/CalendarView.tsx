@@ -52,7 +52,7 @@ export function CalendarView() {
 
   // El tiempo de la ciudad de la familia. Sin ciudad, o si el proveedor falla, es un
   // mapa vacío y las vistas se pintan sin chips: nada depende de que llegue.
-  const tiempo = useTiempo(lugarDeLaFamilia(family))
+  const { dias: tiempo, horas: tiempoHoras } = useTiempo(lugarDeLaFamilia(family))
 
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(today))
   const [selectedDay, setSelectedDay]   = useState(today)
@@ -325,6 +325,7 @@ export function CalendarView() {
               members={members}
               tasks={tareasPendientes}
               tiempo={tiempo}
+              tiempoHoras={tiempoHoras}
               onEdit={openEdit}
               onAdd={openCreate}
               onPrev={irAnterior}
@@ -356,6 +357,7 @@ export function CalendarView() {
                       tasks={tareasPendientes}
                       kids={kids}
                       members={members}
+                      tiempo={tiempo}
                       onSelectDay={selectDay}
                       onCreateDay={openCreate}
                       onOpenEvent={openEdit}

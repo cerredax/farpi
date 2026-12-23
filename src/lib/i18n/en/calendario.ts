@@ -229,8 +229,12 @@ export const calendario: typeof es = {
       chubascosDeNieve: 'Snow showers',
       tormenta: 'Thunderstorm',
     },
-    etiqueta: (estado: string, max: number, min: number, lluvia: number | null) =>
-      `${estado}, high ${max}°, low ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,
+    etiqueta: (estado: string, max: number, min: number, lluvia: number | null, ventana?: { desde: number; hasta: number } | null) =>
+      `${estado}, high ${max}°, low ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}${ventana ? `, rain from ${ventana.desde} to ${ventana.hasta} h` : ''}`,
     lluvia: (porcentaje: number) => `${porcentaje} % rain`,
+    tramo: (desde: number, hasta: number) => `${desde}–${hasta} h`,
+    lluviaEntre: (desde: number, hasta: number) => `Rain ${desde}–${hasta} h`,
+    deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
+      `At ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,
   },
 }

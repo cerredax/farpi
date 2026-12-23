@@ -6,6 +6,8 @@ import { FAMILY_COLOR } from '@/lib/constants'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { Child, Event, EventKind, FamilyMember, Task } from '@/types'
+import type { TiempoDelDia } from '@/lib/tiempo'
+import { ChipTiempo, useEtiquetaDelTiempo } from './ChipTiempo'
 import { DayActivity, marcasDelDia, resumenDelDia } from './DayActivity'
 
 /**
@@ -75,6 +77,8 @@ interface DayCellProps {
   tasks: Task[]
   kids: Child[]
   members: FamilyMember[]
+  /** El tiempo de ese día, que la celda resume en una esquina. Sin él (sin ciudad, o fuera de los 16 días) no lleva nada. */
+  tiempo?: TiempoDelDia
   onSelect: (day: Date) => void
   /**
    * Que ese día **no hay nadie**: todos los adultos con cuenta fuera y por lo
@@ -133,6 +137,7 @@ export function DayCell({
   tasks,
   kids,
   members,
+  tiempo,
   onSelect,
   ausenciaFamiliar,
   carril,
@@ -141,6 +146,7 @@ export function DayCell({
 }: DayCellProps) {
   const t = useT()
   const idioma = useIdioma()
+  const etiquetaDelTiempo = useEtiquetaDelTiempo()
   const vacaciones = events.filter(isVacation)
   const descansos = events.filter(isRestDay)
   const festivos = events.filter(isHoliday)
@@ -266,11 +272,12 @@ export function DayCell({
       type="button"
       onClick={() => onSelect(day)}
       aria-pressed={isSelected}
-      // El día y lo que tiene, en palabras (incluido cuántas personas están fuera).
-      aria-label={`${fecha}, ${resumen}`}
+      // El día y lo que tiene, en palabras (incluido cuántas personas están fuera) y, al
+      // final, el tiempo: dentro de un botón el `aria-label` del dibujo no se lee.
+      aria-label={[`${fecha}, ${resumen}`, etiquetaDelTiempo(tiempo)].filter(Boolean).join(', ')}
       // Sin relleno lateral, para que la franja de dos días seguidos se toque.
       // `active:` y no solo `hover:`: con el dedo no hay hover.
-      className={`flex w-full flex-col items-center gap-0.5 rounded-xl pb-1 pt-3 lg:pt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong active:bg-surface ${
+      className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl pb-1 pt-3 lg:pt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong active:bg-surface ${
         isSelected ? '' : isToday ? 'hover:bg-white/40' : 'hover:bg-canvas'
       }`}
     >
@@ -284,6 +291,16 @@ export function DayCell({
         <DayActivity marcas={marcas} />
       </span>
       <DayChips festivos={festivos} />
+      {/* El resumen del día, **fuera del flujo**: no hace crecer la celda. En móvil, solo el
+          dibujo y en la esquina de arriba a la derecha: la celda mide ~55 px, el círculo del
+          número deja ahí un hueco y abajo, con tres marcas, los puntos de actividad lo tapaban
+          (se probó). En escritorio, a lo ancho de la fila del número: el dibujo a la izquierda
+          y la máxima a la derecha, con el número en medio. */}
+      <ChipTiempo
+        dia={tiempo}
+        forma="mes"
+        className="pointer-events-none absolute right-0 top-2.5 lg:inset-x-1.5 lg:right-1.5 lg:top-3 lg:justify-between"
+      />
     </button>
 
       {/* Solo en escritorio. Pocos títulos y el resto contado: una celda que

@@ -1,5 +1,6 @@
 import { createClient } from '../supabase/client'
 import { normalizeMealSlots } from '../meal-slots'
+import { lugarValido, type LugarDelTiempo } from '../tiempo'
 import { leerTodas, assertNoError, currentUserId, fail } from './shared'
 import type { Family, FamilyInvite, FamilyMember, MealSlot } from '@/types'
 import type { FamilyRepo, InvitesRepo, MembersRepo } from '../repos/types'
@@ -7,17 +8,32 @@ import { textosDelNavegador } from '../i18n'
 
 type Role = 'admin' | 'member'
 
-/** La fila tal como puede llegar: sin `meal_slots` si la 019 no está aplicada. */
-type FamilyRow = Omit<Family, 'meal_slots'> & { meal_slots?: string[] | null }
+/**
+ * La fila tal como puede llegar: sin `meal_slots` si la 019 no está aplicada, y sin
+ * las columnas `weather_*` mientras no se aplique el SQL de la ciudad del tiempo.
+ */
+type FamilyRow = Omit<Family, 'meal_slots' | 'weather_city' | 'weather_lat' | 'weather_lon'> & {
+  meal_slots?: string[] | null
+  weather_city?: string | null
+  weather_lat?: number | null
+  weather_lon?: number | null
+}
 
 /**
  * Normaliza `meal_slots` en la frontera, que es lo que permite desplegar este
  * código antes de aplicar la 019 a mano en el SQL Editor: mientras la columna no
  * exista, `select('*')` no la trae, llega `undefined` y aquí se convierte en las
- * franjas de siempre. Arriba nadie tiene que comprobar nada.
+ * franjas de siempre. Arriba nadie tiene que comprobar nada. Con la ciudad del
+ * tiempo pasa lo mismo: una columna ausente es «sin ciudad».
  */
 function mapFamily(row: FamilyRow): Family {
-  return { ...row, meal_slots: normalizeMealSlots(row.meal_slots) }
+  return {
+    ...row,
+    meal_slots: normalizeMealSlots(row.meal_slots),
+    weather_city: row.weather_city ?? null,
+    weather_lat: row.weather_lat ?? null,
+    weather_lon: row.weather_lon ?? null,
+  }
 }
 
 export const familyRepo: FamilyRepo = {
@@ -52,6 +68,26 @@ export const familyRepo: FamilyRepo = {
     const { data, error } = await supabase
       .from('families')
       .update({ meal_slots: normalizeMealSlots(slots) })
+      .eq('id', familyId)
+      .select('*')
+      .single()
+    assertNoError(error)
+    return mapFamily(data)
+  },
+
+  async setFamilyWeather(familyId: string, lugar: LugarDelTiempo | null): Promise<Family> {
+    // Se valida aquí y no solo en la base: el `check` rechaza lo que no cabe, pero
+    // esto además deja el nombre sin espacios de sobra y las coordenadas redondeadas.
+    const limpio = lugar === null ? null : lugarValido(lugar)
+    if (lugar !== null && !limpio) fail(textosDelNavegador().comun.datos.operacionFallida)
+    const supabase = createClient()
+    const { data, error } = await supabase
+      .from('families')
+      .update({
+        weather_city: limpio?.nombre ?? null,
+        weather_lat: limpio?.lat ?? null,
+        weather_lon: limpio?.lon ?? null,
+      })
       .eq('id', familyId)
       .select('*')
       .single()

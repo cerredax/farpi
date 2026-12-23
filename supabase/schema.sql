@@ -92,6 +92,13 @@ create table if not exists public.families (
   -- El comedor (`school`) no entra por defecto: una casa donde nadie come fuera
   -- tendría una fila vacía que llenar siete veces por semana.
   meal_slots  text[] not null default array['breakfast', 'lunch', 'snack', 'dinner']::text[],
+  -- La ciudad cuyo tiempo enseña el calendario. Las tres columnas van juntas o
+  -- ninguna (ver `families_tiempo_valido`): un nombre sin coordenadas no se puede
+  -- pedir, y unas coordenadas sin nombre no se pueden enseñar en Ajustes. Nulas
+  -- por defecto: una familia nueva no tiene ciudad hasta que un admin la elige.
+  weather_city text,
+  weather_lat  double precision,
+  weather_lon  double precision,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   -- `cardinality` y no `array_length`: con el array vacío `array_length` devuelve
@@ -101,11 +108,25 @@ create table if not exists public.families (
   constraint families_meal_slots_validos check (
     meal_slots <@ array['breakfast', 'lunch', 'school', 'dinner', 'snack']::text[]
     and cardinality(meal_slots) between 1 and 5
+  ),
+  -- Todo o nada, y dentro de rango. Cada rama comprueba `is not null` antes de
+  -- comparar: un `check` que da null se considera cumplido, y sin eso unas
+  -- coordenadas nulas se colarían por la segunda rama.
+  constraint families_tiempo_valido check (
+    (weather_city is null and weather_lat is null and weather_lon is null)
+    or (
+      weather_city is not null and weather_lat is not null and weather_lon is not null
+      and char_length(btrim(weather_city)) between 1 and 80
+      and weather_lat between -90 and 90
+      and weather_lon between -180 and 180
+    )
   )
 );
 
 comment on column public.families.meal_slots is
   'Franjas de comida visibles en la pantalla de comidas. Ocultar una no borra sus meal_plans.';
+comment on column public.families.weather_city is
+  'Nombre de la ciudad del tiempo. Con weather_lat y weather_lon: las tres o ninguna.';
 
 -- Quién entra en la casa. Un usuario de `auth.users` puede estar en varias.
 --

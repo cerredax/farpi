@@ -9,7 +9,9 @@ import { eventCoversDay, eventoYaPasado, holidayName, isAbsence, isBirthday, isH
 import { getLocalDateString } from '@/lib/date-utils'
 import { capitalize } from '@/lib/text'
 import { EventRow } from './AgendaList'
+import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
+import type { TiempoDelDia } from '@/lib/tiempo'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 
 /**
@@ -52,13 +54,15 @@ interface DayPanelProps {
   /** Los cumpleaños, aparte, igual que en el eje de horas. */
   cumples: Event[]
   tasks: Task[]
+  /** El tiempo de ese día, si la familia tiene ciudad y el día entra en la previsión. */
+  tiempo?: TiempoDelDia
   kids: Child[]
   members: FamilyMember[]
   onEdit: (event: Event) => void
   onToggleTask: (id: string) => void
 }
 
-export function DayPanel({ day, events, cumples, tasks, kids, members, onEdit, onToggleTask }: DayPanelProps) {
+export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, onEdit, onToggleTask }: DayPanelProps) {
   const tt = useT()
   const c = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -84,9 +88,15 @@ export function DayPanel({ day, events, cumples, tasks, kids, members, onEdit, o
 
   return (
     <section aria-label={c.panelDelDia.queHay(format(day, c.formatos.diaYMes, { locale }))} className="border-t border-hairline px-3 py-3">
-      <h3 className={`mb-2 px-1 text-xs font-bold uppercase tracking-widest ${isToday(day) ? 'text-hoy-strong' : 'text-muted'}`}>
-        {capitalize(format(day, c.formatos.dia, { locale }))}
-      </h3>
+      {/* El tiempo, a la derecha del día y **envolviendo** si no cabe: a 390 px el rótulo
+          con la fecha ya ocupa la mitad, y un detalle largo («Chubascos de nieve · 14°/5° ·
+          85 % de lluvia») baja a su propia línea en vez de salirse. */}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
+        <h3 className={`text-xs font-bold uppercase tracking-widest ${isToday(day) ? 'text-hoy-strong' : 'text-muted'}`}>
+          {capitalize(format(day, c.formatos.dia, { locale }))}
+        </h3>
+        <ChipTiempo dia={tiempo} forma="detalle" />
+      </div>
 
       {(festivos.length > 0 || ausencias.length > 0 || cumplesDelDia.length > 0) && (
         <div className="mb-1.5 flex flex-wrap gap-1 px-1">

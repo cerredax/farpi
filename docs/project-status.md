@@ -62,6 +62,11 @@ recomendado».
   - El alta desde la cabecera usa una fecha del mes visible. Un plan con las horas en
     blanco y sin aviso se guarda como «Todo el día». Las flechas de Agenda se desactivan
     mientras se busca en todo el calendario.
+  - **El tiempo** de una ciudad por familia (Ajustes → Casa, solo un admin; `families.weather_*`),
+    de Open-Meteo y siempre a través de `/api/tiempo`. Chip en Agenda, Semana, Día y el panel del
+    día; no en la rejilla del mes. 16 días de previsión: lo demás no lleva nada. Sin ciudad o con
+    el proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola; sin
+    probar el chip contra Open-Meteo desde la app servida** (ver «Para retomar»).
 - **Tareas**: recurrencia, prioridad, dueño (un adulto o un hijo), quién la marcó y filtro por
   persona. El vencimiento es solo el campo de fecha. Buscar enseña también las completadas. Una
   tarea que no se guarda no se pierde: el formulario espera y se queda abierto.
@@ -233,12 +238,12 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1148 tests con el runner de Playwright** (único runner): **886 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **262 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1199 tests con el runner de Playwright** (único runner): **926 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **273 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1148 pruebas correctas y ninguna saltada** (16-12-2026),
+  Validación actual: suite completa con **1199 pruebas correctas y ninguna saltada** (23-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`
@@ -310,8 +315,9 @@ recomendado».
 
 ### Validación Supabase
 
-Sin pendientes. Última pasada: **211/211** (15-10-2026), con las preferencias de avisos por
-dispositivo (`push_subscriptions.notify_*`). Las pasadas anteriores, una a una y con
+Última pasada: **211/211** (15-10-2026), con las preferencias de avisos por
+dispositivo (`push_subscriptions.notify_*`). **Pendiente una pasada** tras aplicar el SQL de la
+ciudad del tiempo: la sección 8 ter del arnés está escrita y sin ejecutar. Las pasadas anteriores, una a una y con
 lo que cada comprobación protege, están en `docs/supabase-validation.md`, que es donde vive el
 detalle. Local y producción son el **mismo** proyecto Supabase. No se documentan URLs privadas,
 claves ni secretos en el repositorio.
@@ -332,6 +338,12 @@ En orden. Lo de abajo explica cada punto.
    Cuenta → Recordatorios para comprobar la confirmación de ese dispositivo. Después falta
    confirmar en el móvil un aviso programado: con los avisos activados, apuntar un plan
    que empiece dentro de 20 minutos con «15 minutos antes».
+0b. **Aplicar el SQL del tiempo en producción y probarlo.** Hasta que no se aplique, elegir ciudad
+   falla al guardar (leer funciona: sin columnas es «sin ciudad»). Es el delta de
+   `git diff supabase/schema.sql`: las tres columnas `weather_*` de `families` y el `check`
+   `families_tiempo_valido`, a pegar en el SQL Editor. Después: `node scripts/validate-rls.mjs`
+   (sección 8 ter), poner el resultado en `docs/supabase-validation.md` y, con
+   `npm run build && npm run start`, elegir una ciudad real y mirar que salen los chips.
 1. **Smoke con una cuenta nueva en `www.farpi.app`** (`docs/produccion.md`, §5): registro con un
    correo nuevo, confirmación por email, crear familia, crear un evento, invitar a una segunda
    persona y cerrar sesión. La última pasada entera fue el 15-09-2026. El 19-10-2026 se probó

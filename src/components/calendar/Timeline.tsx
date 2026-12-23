@@ -9,6 +9,8 @@ import { getLocalDateString } from '@/lib/date-utils'
 import { partirEventosDelDia, rangoHorario, repartirSolapados, type BloqueDia } from '@/lib/timeline'
 import { capitalize } from '@/lib/text'
 import { useSwipe } from '@/hooks/useSwipe'
+import { SIN_TIEMPO, type TiempoPorDia } from '@/lib/tiempo'
+import { ChipTiempo } from './ChipTiempo'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { Child, Event, FamilyMember, Task } from '@/types'
@@ -139,6 +141,8 @@ interface TimelineProps {
   members: FamilyMember[]
   /** Pendientes con fecha: van arriba, con lo de todo el día. */
   tasks: Task[]
+  /** El tiempo de cada día, por fecha. Sin él (o sin ciudad) las columnas no llevan chip. */
+  tiempo?: TiempoPorDia
   onEdit: (event: Event) => void
   /** Apuntar algo. La hora es la de la franja pulsada: con el eje delante el hueco ya dice a qué hora. */
   onAdd: (day: Date, hora?: number) => void
@@ -151,7 +155,7 @@ interface TimelineProps {
   onNext: () => void
 }
 
-export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, onAdd, onPrev, onNext }: TimelineProps) {
+export function Timeline({ days, events, cumples, kids, members, tasks, tiempo = SIN_TIEMPO, onEdit, onAdd, onPrev, onNext }: TimelineProps) {
   const tt = useT()
   const t = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -279,10 +283,19 @@ export function Timeline({ days, events, cumples, kids, members, tasks, onEdit, 
               >
                 {format(day, 'd')}
               </span>
+              <ChipTiempo dia={tiempo[getLocalDateString(day)]} forma="medio" className="mt-0.5" />
             </div>
           )
         })}
       </div>
+      )}
+
+      {/* En la vista Día no hay cabecera de columnas (la del calendario ya dice el día),
+          así que el tiempo va en su propia línea, con palabras. Sin tiempo no sale nada. */}
+      {days.length === 1 && tiempo[getLocalDateString(days[0])] && (
+        <div className="border-b border-hairline px-3 py-2">
+          <ChipTiempo dia={tiempo[getLocalDateString(days[0])]} forma="detalle" />
+        </div>
       )}
 
       {/* Lo que no tiene hora: eventos de todo el día y tareas (vencen pero no ocurren a

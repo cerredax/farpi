@@ -1,5 +1,6 @@
 import type { Family, FamilyMember, FamilyInvite, MealSlot } from '@/types'
 import { DEFAULT_MEAL_SLOTS, normalizeMealSlots } from '../meal-slots'
+import { lugarValido, type LugarDelTiempo } from '../tiempo'
 import { db } from './db'
 
 export function getFamily(familyId: string): Family | undefined {
@@ -30,11 +31,35 @@ export function setFamilyMealSlots(familyId: string, slots: MealSlot[]): Family 
   return db.families.find(f => f.id === familyId)!
 }
 
+/**
+ * Imita el update de `families` con la ciudad del tiempo: las tres columnas a la vez
+ * o ninguna, como el `check` `families_tiempo_valido`. Un lugar que no es válido se
+ * rechaza igual que lo rechazaría la base.
+ */
+export function setFamilyWeather(familyId: string, lugar: LugarDelTiempo | null): Family {
+  const limpio = lugar === null ? null : lugarValido(lugar)
+  if (lugar !== null && !limpio) throw new Error('Lugar del tiempo no válido')
+  db.families = db.families.map(f =>
+    f.id !== familyId ? f : {
+      ...f,
+      weather_city: limpio?.nombre ?? null,
+      weather_lat: limpio?.lat ?? null,
+      weather_lon: limpio?.lon ?? null,
+      updated_at: new Date().toISOString(),
+    }
+  )
+  return db.families.find(f => f.id === familyId)!
+}
+
 export function createFamily(name: string): Family {
   const now = new Date().toISOString()
   // Las de siempre, que es el `default` de la columna en la 019: el comedor no
   // entra hasta que la familia lo enciende.
-  const f: Family = { id: crypto.randomUUID(), name: name.trim(), meal_slots: [...DEFAULT_MEAL_SLOTS], created_at: now, updated_at: now }
+  const f: Family = {
+    id: crypto.randomUUID(), name: name.trim(), meal_slots: [...DEFAULT_MEAL_SLOTS],
+    weather_city: null, weather_lat: null, weather_lon: null,
+    created_at: now, updated_at: now,
+  }
   db.families = [...db.families, f]
   const adminMember: FamilyMember = {
     id: crypto.randomUUID(),

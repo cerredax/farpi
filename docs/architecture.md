@@ -1342,7 +1342,9 @@ dentro de un componente ni de una ruta**. Y si se toca, su test en `e2e/unit/` c
   coinciden), `budgets/`, `quotes.ts` —aparte de `budgets/` para que un archivo no tenga
   dentro los dos significados de «presupuesto»—, `finanzas.ts` (el dinero en céntimos y cómo se
   escribe), `birthdays.ts`, `reminders.ts`, `errores.ts` (el fallo de Postgres dicho en
-  castellano), `export.ts`, `peticiones.ts`, `push.ts`, `family-config.ts` y `text.ts`.
+  castellano), `export.ts`, `peticiones.ts`, `push.ts`, `family-config.ts`, `tiempo.ts` (un lugar
+  válido, leer lo que contesta el proveedor y qué dibujo toca a cada código; `tiempo-openmeteo.ts`
+  es la única que conoce al proveedor) y `text.ts`.
 
 ## UI compartida
 
@@ -1985,6 +1987,54 @@ decididas ahí:
   blanca vacía debajo del mes.
 
 Lo que dice la rejilla no cambia: la raya bajo el día sigue avisando de que alguien no está.
+
+#### El tiempo (23-12-2026)
+
+El calendario enseña el tiempo de **una ciudad por familia**, elegida en Ajustes → Casa. Las
+decisiones, cada una con su porqué:
+
+- **No es una vista nueva, es un dato más de las que hay.** En móvil el selector de vista
+  comparte fila con el título (le quedan unos 150 px) y una quinta pestaña no cabía. Va como chip
+  pequeño y **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima, que la
+  columna mide 44 px), bajo el número de cada columna en Semana (con la mínima), en su propia
+  línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
+  mes no**: las celdas no tienen sitio.
+- **El dibujo nunca va solo.** El estado, las temperaturas y la lluvia van en `aria-label` y
+  `title`, y el color no dice nada (es tinta apagada). El panel del día dice la probabilidad de
+  lluvia solo desde el 20 % (`LLUVIA_QUE_SE_DICE`): por debajo es ruido.
+- **La ciudad es de la familia y no del dispositivo**: columnas `weather_city`, `weather_lat` y
+  `weather_lon` en `families` (las tres o ninguna, con el `check` `families_tiempo_valido`), y
+  solo un admin la cambia, como las franjas de comida. Por dispositivo habría pedido a cada
+  persona repetir el paso. Se elige **buscando por nombre y tocando un resultado con su
+  provincia** (hay tres «San Sebastián»), no con coordenadas.
+- **El navegador nunca habla con Open-Meteo.** Aunque la API contesta con CORS abierto,
+  `connect-src` no se toca: abrirlo en una app con DNI e informes médicos para pintar un emoji era
+  pagar mucho por poco, y cada móvil mandaría su IP a un tercero. Pasa por `/api/tiempo` y
+  `/api/tiempo/ciudades`, con `requiereSesion`, y una previsión se guarda **30 minutos en memoria
+  del proceso** (la clave son las coordenadas redondeadas a dos decimales, así que dos familias
+  de la misma ciudad comparten entrada). Si Open-Meteo falla se sirve la última de hace menos de
+  seis horas.
+- **`/api/tiempo` solo sirve la ciudad de una familia de quien pregunta**: antes de salir a
+  ningún sitio consulta `families` con el cliente del usuario (RLS) por esas coordenadas. Sin eso
+  sería un proxy abierto a cualquier cuenta —el registro está abierto— y un bucle de coordenadas
+  gastaría el cupo diario de todas las casas.
+- **Que falle no es un error de la pantalla.** Sin ciudad, sin red o con el proveedor caído, el
+  calendario se pinta igual y sin chips; el hook no escribe en la consola (`runtime.spec` falla
+  con cualquier `console.error`). Los días fuera de los 16 de previsión, y los pasados, no llevan
+  nada: la previsión empieza hoy.
+- **En modo demo no se sale a la red**: `previsionDeDemo` da un tiempo de mentira que es el mismo
+  para la misma fecha, y `ciudadesDeDemo` una lista corta. Así la suite no depende de un servidor
+  ajeno.
+- **Proveedor: Open-Meteo, solo uso no comercial.** Gratis, sin clave y con geocoding propio;
+  sin garantías de servicio y con tope de 10.000 llamadas al día. Si Farpi llevara publicidad o
+  cobrara, habría que pasar al plan de pago o cambiar de proveedor. La licencia (CC BY 4.0) pide
+  decir de dónde sale el dato: lo dice la tarjeta de Ajustes, con enlace, y `/privacidad`. Cambiar
+  de proveedor es tocar `tiempo-openmeteo.ts`: lo demás solo conoce `TiempoDelDia` y
+  `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
+  no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
+  en cada petición).
+- **Pendiente a propósito**: la ciudad no sale en Inicio ni en el resumen de las siete, que sería
+  barato (ya sale del servidor). No se pidió.
 
 ### Inicio
 

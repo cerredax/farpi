@@ -165,6 +165,26 @@ export const ajustes = {
     alMenosUna: 'Tiene que quedar al menos una franja',
   },
 
+  /** La ciudad del tiempo, en la pestaña Casa (`TiempoCard`). */
+  tiempo: {
+    titulo: 'Tiempo',
+    explicacion: 'El calendario enseña el tiempo de esta ciudad en los próximos días.',
+    sinCiudad: 'Sin ciudad: el calendario no enseña el tiempo.',
+    laCiudad: 'Ciudad elegida',
+    cambiar: 'Cambiar ciudad',
+    quitar: 'Quitar ciudad',
+    campo: 'Ciudad',
+    escribe: 'Escribe una ciudad',
+    buscar: 'Buscar',
+    buscando: 'Buscando…',
+    sinResultados: 'No encontramos esa ciudad. Prueba con otro nombre.',
+    noSePudoBuscar: 'No se pudo buscar ahora mismo. Inténtalo de nuevo en un rato.',
+    soloAdmin: 'La ciudad del tiempo la decide un administrador, porque es la de toda la casa.',
+    /** Quién pone el dato: la licencia lo pide. «Open-Meteo.com» va en medio, como enlace. */
+    datosAntes: 'Previsión de ',
+    datosDespues: ' (licencia CC BY 4.0). Las ciudades, de GeoNames.',
+  },
+
   /** La tarjeta de avisos y los errores de `lib/push.ts` al activarlos. */
   recordatorios: {
     titulo: 'Recordatorios',

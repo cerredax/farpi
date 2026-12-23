@@ -245,4 +245,26 @@ export const calendario = {
     elEvento: 'El evento',
     porSeparado: 'Podrás editar cada evento por separado.',
   },
+
+  /** El tiempo de cada día (`ChipTiempo`), de la ciudad que la familia elige en Ajustes. */
+  tiempo: {
+    estados: {
+      despejado: 'Despejado',
+      pocasNubes: 'Pocas nubes',
+      nubesYClaros: 'Nubes y claros',
+      cubierto: 'Cubierto',
+      niebla: 'Niebla',
+      llovizna: 'Llovizna',
+      lluvia: 'Lluvia',
+      nieve: 'Nieve',
+      chubascos: 'Chubascos',
+      chubascosDeNieve: 'Chubascos de nieve',
+      tormenta: 'Tormenta',
+    },
+    /** Lo que lee un lector de pantalla y lo que sale al dejar el ratón encima: todo dicho con palabras. */
+    etiqueta: (estado: string, max: number, min: number, lluvia: number | null) =>
+      `${estado}, máxima ${max}°, mínima ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}`,
+    /** Al final del detalle del día, cuando la probabilidad merece decirse. */
+    lluvia: (porcentaje: number) => `${porcentaje} % de lluvia`,
+  },
 }

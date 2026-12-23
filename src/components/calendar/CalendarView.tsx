@@ -26,6 +26,8 @@ import { isBirthday } from '@/lib/events'
 import { CalendarHeader, type VistaCalendario } from './CalendarHeader'
 import { Timeline } from './Timeline'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useTiempo } from '@/hooks/useTiempo'
+import { lugarDeLaFamilia } from '@/lib/tiempo'
 import { useSwipe } from '@/hooks/useSwipe'
 import { MonthGrid } from './MonthGrid'
 import { Availability } from './Availability'
@@ -42,11 +44,15 @@ import type { Event, EventDraft } from '@/types'
  * (a partir de 1400 px) o debajo.
  */
 export function CalendarView() {
-  const { kids, members, allEvents, tasks, toggleTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries } = useStore()
+  const { family, kids, members, allEvents, tasks, toggleTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries } = useStore()
   const t = useT().calendario
   const locale = localeDeFechas(useIdioma())
 
   const today = new Date()
+
+  // El tiempo de la ciudad de la familia. Sin ciudad, o si el proveedor falla, es un
+  // mapa vacío y las vistas se pintan sin chips: nada depende de que llegue.
+  const tiempo = useTiempo(lugarDeLaFamilia(family))
 
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(today))
   const [selectedDay, setSelectedDay]   = useState(today)
@@ -285,6 +291,7 @@ export function CalendarView() {
               kids={kids}
               members={members}
               tasks={tareasPendientes}
+              tiempo={tiempo}
               onEdit={openEdit}
               onAdd={openCreate}
               onPrev={irAnterior}
@@ -334,6 +341,7 @@ export function CalendarView() {
                       events={eventos}
                       cumples={cumples}
                       tasks={tareasPendientes}
+                      tiempo={tiempo[getLocalDateString(selectedDay)]}
                       kids={kids}
                       members={members}
                       onEdit={openEdit}
@@ -416,6 +424,7 @@ export function CalendarView() {
                 kids={kids}
                 members={members}
                 tasks={tareasPendientes}
+                tiempo={tiempo}
                 onToggleTask={toggleTask}
                 buscador={buscador}
                 onEdit={openEdit}

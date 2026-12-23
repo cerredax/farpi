@@ -214,4 +214,23 @@ export const calendario: typeof es = {
     elEvento: 'The event',
     porSeparado: 'You can edit each event separately.',
   },
+
+  tiempo: {
+    estados: {
+      despejado: 'Clear',
+      pocasNubes: 'Mostly clear',
+      nubesYClaros: 'Partly cloudy',
+      cubierto: 'Overcast',
+      niebla: 'Fog',
+      llovizna: 'Drizzle',
+      lluvia: 'Rain',
+      nieve: 'Snow',
+      chubascos: 'Showers',
+      chubascosDeNieve: 'Snow showers',
+      tormenta: 'Thunderstorm',
+    },
+    etiqueta: (estado: string, max: number, min: number, lluvia: number | null) =>
+      `${estado}, high ${max}°, low ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,
+    lluvia: (porcentaje: number) => `${porcentaje} % rain`,
+  },
 }

@@ -6,6 +6,7 @@ import type {
   ListDraft, ListItemDraft, DocumentDraft, NoteDraft, StorageConnection,
   BudgetDraft, ExpenseDraft, FixedEntryDraft, FixedOverrideDraft, QuoteDraft,
 } from '@/types'
+import type { LugarDelTiempo } from '../tiempo'
 
 // ─── Contratos de repositorios ─────────────────────────────────────────────────
 // Cada repo expone operaciones async. La implementación actual es mock;
@@ -17,6 +18,11 @@ export interface FamilyRepo {
   setFamilyName(familyId: string, name: string): Promise<Family>
   /** Qué franjas de comida se ven. Nunca deja la familia sin ninguna. */
   setFamilyMealSlots(familyId: string, slots: MealSlot[]): Promise<Family>
+  /**
+   * La ciudad del tiempo, o `null` para quitarla. Solo un admin (la policy de
+   * update de `families`). Rechaza un lugar que no sea válido (`lugarValido`).
+   */
+  setFamilyWeather(familyId: string, lugar: LugarDelTiempo | null): Promise<Family>
   createFamily(name: string): Promise<Family>
   /**
    * Cierra la familia y se lleva todo lo suyo. Solo un admin, y nunca la última

@@ -21,6 +21,13 @@ export interface Family {
    * `MealPlan`; solo deja de pintarla. Migración 019.
    */
   meal_slots: MealSlot[]
+  /**
+   * La ciudad cuyo tiempo enseña el calendario (`families.weather_*`). Las tres a
+   * la vez o ninguna; `lugarDeLaFamilia` (`lib/tiempo.ts`) las junta y las valida.
+   */
+  weather_city: string | null
+  weather_lat: number | null
+  weather_lon: number | null
   created_at: string
   updated_at: string
 }

@@ -42,7 +42,7 @@ test('Dictar compra reutiliza los productos, permite elegir y conserva las canti
   const otraLista = { ...pan, id: 'otra-lista-demo', text: 'Leche', list_id: 'l2' }
   await page.addInitScript(productos => {
     const clave = 'farpi_store_v1'
-    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 19, listItems: productos }))
+    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 20, listItems: productos }))
   }, [pan, cafe, entera, sinLactosa, otraLista])
   await conVoz(page, 'pan de molde, cafe, leche y huevos')
   await page.goto('/home')
@@ -143,7 +143,7 @@ test('un dictado general recupera productos de varias listas y permite añadir u
   const alcoholFarmacia = { ...alcoholCompra, id: 'alcohol-farmacia', list_id: 'l2' }
   await page.addInitScript(productos => {
     const clave = 'farpi_store_v1'
-    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 19, listItems: productos }))
+    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 20, listItems: productos }))
   }, [pan, gasas, alcoholCompra, alcoholFarmacia])
   await conVoz(page, ['pan de molde y también gasas esteriles', 'también alcohol', 'ah y también mandarinas y miel'])
   await page.goto('/lists')

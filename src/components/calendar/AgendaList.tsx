@@ -13,6 +13,8 @@ import { eventoYaPasado, isHoliday } from '@/lib/events'
 import { capitalize } from '@/lib/text'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
+import { SIN_TIEMPO, type TiempoDelDia, type TiempoPorDia } from '@/lib/tiempo'
+import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
 
 /**
@@ -35,6 +37,8 @@ interface AgendaListProps {
   members: FamilyMember[]
   /** Tareas pendientes con fecha, para pintarlas en su día junto a los eventos. */
   tasks?: Task[]
+  /** El tiempo de cada día, por fecha. Sin él (o sin ciudad) las filas no llevan chip. */
+  tiempo?: TiempoPorDia
   onToggleTask?: (id: string) => void
   /** Buscador de eventos. Sin él, la agenda se comporta como siempre. */
   buscador?: {
@@ -112,10 +116,12 @@ const ROTULO = 'px-1 text-xs font-bold uppercase tracking-widest text-muted'
  * **dos ejes** de la agenda (por días, los tramos; por persona, cada persona con lo
  * suyo); solo cambia el rótulo de encima.
  */
-function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onToggleTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
+function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, onAdd, onToggleTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
   day: Date
   events: Event[]
   tasks: Task[]
+  /** El tiempo de ese día, para el chip de debajo de la fecha. */
+  tiempo?: TiempoDelDia
   kids: Child[]
   members: FamilyMember[]
   hoyStr: string
@@ -166,6 +172,9 @@ function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onT
             {format(day, 'MMM', { locale })}
           </span>
         )}
+        {/* Solo el dibujo y la máxima: la columna mide 44 px. El detalle completo va en
+            su `aria-label`/`title` y en el panel del día. */}
+        <ChipTiempo dia={tiempo} forma="corto" className="mt-1" />
       </time>
 
       <div className="min-w-0 flex-1 self-center">
@@ -187,7 +196,7 @@ function FilaDia({ day, events, tasks, kids, members, hoyStr, onEdit, onAdd, onT
   )
 }
 
-export function AgendaList({ desde, focusDay, events, kids, members, tasks = [], onToggleTask, buscador, onEdit, onAdd }: AgendaListProps) {
+export function AgendaList({ desde, focusDay, events, kids, members, tasks = [], tiempo = SIN_TIEMPO, onToggleTask, buscador, onEdit, onAdd }: AgendaListProps) {
   /**
    * **El eje de la lista**: por días, o por persona ("¿qué hay el jueves?" y "¿qué
    * lleva cada uno?"). Es la misma lista y el mismo tramo de cuarenta y cinco días;
@@ -372,6 +381,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       day={dia.day}
                       events={dia.events}
                       tasks={dia.tasks}
+                      tiempo={tiempo[getLocalDateString(dia.day)]}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}
@@ -407,6 +417,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       day={group.day}
                       events={group.events}
                       tasks={group.tasks}
+                      tiempo={tiempo[getLocalDateString(group.day)]}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}

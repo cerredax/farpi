@@ -30,7 +30,7 @@ export const db: DB = {
     // La demo enseña las cinco franjas, comedor incluido: una familia nueva
     // arranca sin él (`DEFAULT_MEAL_SLOTS`), pero aquí hay una niña que come en
     // el colegio y la pantalla tiene que poder contarlo.
-    { id: 'f1', name: 'Familia de Carlos, María y Cris', meal_slots: [...ALL_MEAL_SLOTS], created_at: '2026-06-01T00:00:00', updated_at: '2026-06-17T08:00:00' },
+    { id: 'f1', name: 'Familia de Carlos, María y Cris', meal_slots: [...ALL_MEAL_SLOTS], weather_city: null, weather_lat: null, weather_lon: null, created_at: '2026-06-01T00:00:00', updated_at: '2026-06-17T08:00:00' },
   ],
 
   members: [

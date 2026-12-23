@@ -570,6 +570,53 @@ async function main() {
     })).estado >= 400)
   comprobar('Un ajeno NO ve el menú del comedor de A',
     filas(await api(`/rest/v1/meal_plans?family_id=eq.${famA}&slot=eq.school&select=id`, { token: tokC })) === 0)
+
+  // ── 8 ter. La ciudad del tiempo (23-12-2026) ──────────────────────
+  // Tres columnas nuevas en `families` y un `check` (`families_tiempo_valido`): las
+  // tres a la vez o ninguna, y dentro de rango. No trae policy nueva —usa la de update
+  // de `families`—, así que se comprueba que sigue siendo «solo admin» con columnas
+  // de más y que el `check` aguanta lo que rompería la pantalla. Ojo con el caso de
+  // las tres nulas, que es el normal (una familia sin ciudad) y no tiene que
+  // rechazarse. También lo que la ruta `/api/tiempo` necesita de la RLS: que un
+  // ajeno no pueda sacar la ciudad de A filtrando por sus coordenadas, porque esa
+  // consulta es lo único que impide que la ruta sea un proxy abierto.
+  console.log('\n== 8 ter. Ciudad del tiempo (23-12-2026)')
+  const ciudadDe = async (fam, token) =>
+    (await api(`/rest/v1/families?id=eq.${fam}&select=weather_city,weather_lat,weather_lon`, { token })).cuerpo?.[0]
+  const ponerCiudad = (token, datos) => api(`/rest/v1/families?id=eq.${famA}`, {
+    metodo: 'PATCH', token, datos, cabeceras: REPRESENTACION,
+  })
+  const sinCiudad = c => c && c.weather_city === null && c.weather_lat === null && c.weather_lon === null
+  comprobar('Una familia nueva nace sin ciudad', sinCiudad(await ciudadDe(famB, tokB)))
+  comprobar('A (admin) puede poner la ciudad de su familia',
+    filas(await ponerCiudad(tokA, { weather_city: 'Madrid', weather_lat: 40.42, weather_lon: -3.7 })) === 1)
+  const conCiudad = await ciudadDe(famA, tokA)
+  comprobar('La ciudad queda guardada',
+    conCiudad?.weather_city === 'Madrid' && conCiudad?.weather_lat === 40.42 && conCiudad?.weather_lon === -3.7)
+  comprobar('El check rechaza una latitud fuera de rango',
+    (await ponerCiudad(tokA, { weather_lat: 91 })).estado >= 400)
+  comprobar('El check rechaza una longitud fuera de rango',
+    (await ponerCiudad(tokA, { weather_lon: -181 })).estado >= 400)
+  comprobar('El check rechaza un nombre vacío o de espacios',
+    (await ponerCiudad(tokA, { weather_city: '   ' })).estado >= 400)
+  comprobar('El check rechaza un nombre de más de 80 caracteres',
+    (await ponerCiudad(tokA, { weather_city: 'x'.repeat(81) })).estado >= 400)
+  comprobar('El check rechaza dejar el nombre sin coordenadas',
+    (await ponerCiudad(tokA, { weather_lat: null, weather_lon: null })).estado >= 400)
+  comprobar('El check rechaza dejar las coordenadas sin nombre',
+    (await ponerCiudad(tokA, { weather_city: null })).estado >= 400)
+  comprobar('Un miembro NO admin no puede cambiar la ciudad',
+    filas(await ponerCiudad(tokB, { weather_city: 'Sevilla', weather_lat: 37.39, weather_lon: -5.98 })) === 0)
+  comprobar('Tras los rechazos, la ciudad sigue siendo la de A',
+    JSON.stringify(await ciudadDe(famA, tokA)) === JSON.stringify(conCiudad))
+  comprobar('Un ajeno NO encuentra la ciudad de A filtrando por sus coordenadas (lo que protege /api/tiempo)',
+    filas(await api('/rest/v1/families?weather_lat=eq.40.42&weather_lon=eq.-3.7&select=id', { token: tokC })) === 0)
+  comprobar('Un miembro de la familia sí la encuentra por coordenadas',
+    filas(await api('/rest/v1/families?weather_lat=eq.40.42&weather_lon=eq.-3.7&select=id', { token: tokA })) >= 1)
+  comprobar('A puede quitar la ciudad: las tres nulas valen',
+    filas(await ponerCiudad(tokA, { weather_city: null, weather_lat: null, weather_lon: null })) === 1)
+  comprobar('Y queda sin ciudad', sinCiudad(await ciudadDe(famA, tokA)))
+
   // ── 9. Festivos (020) ──────────────────────────────────────────────
   // La 020 añade el cuarto valor de `kind` y su restricción de rango. Se comprueban
   // las dos cosas: que el valor nuevo entra, que uno inventado no, y que un festivo

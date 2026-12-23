@@ -17,6 +17,9 @@ const FAMILIA: Family = {
   id: 'f1',
   name: 'García Farpón',
   meal_slots: ['breakfast', 'lunch', 'snack', 'dinner'],
+  weather_city: null,
+  weather_lat: null,
+  weather_lon: null,
   created_at: '2026-06-01T00:00:00',
   updated_at: '2026-06-01T00:00:00',
 }

@@ -58,7 +58,7 @@ test('Inicio pliega los planes al terminar el último y mantiene los de todo el 
     all_day: true,
   }
   await page.addInitScript(eventos => {
-    localStorage.setItem('farpi_store_v1', JSON.stringify({ _v: 19, events: eventos }))
+    localStorage.setItem('farpi_store_v1', JSON.stringify({ _v: 20, events: eventos }))
   }, [...db.events, planDeDia])
   await page.clock.setFixedTime(new Date('2026-06-17T19:00:00'))
   await page.goto('/home')

@@ -94,6 +94,17 @@ export default function PrivacidadPage() {
         </p>
       </LegalSection>
 
+      <LegalSection heading="El tiempo">
+        <p>
+          Si un administrador elige una ciudad en Ajustes, el calendario enseña su previsión. El servidor de Farpi
+          pide esa previsión a <strong>Open-Meteo</strong> enviándole solo las coordenadas de la ciudad elegida,
+          nunca tu ubicación, tu IP ni datos de la familia; y al buscar una ciudad, el texto que escribes. Si no
+          eliges ciudad, no se envía nada. La previsión es de{' '}
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-strong">Open-Meteo.com</a>{' '}
+          (licencia CC BY 4.0) y los nombres de las ciudades, de GeoNames.
+        </p>
+      </LegalSection>
+
       <LegalSection heading="Dictado por voz">
         <p>
           Al apuntar algo en una lista puedes dictarlo con el micrófono. Farpi no graba ni guarda el audio: lo
@@ -106,8 +117,8 @@ export default function PrivacidadPage() {
       <LegalSection heading="Proveedores y transferencias internacionales">
         <p>
           Usamos proveedores técnicos para prestar el servicio: Supabase para la base de datos, Google Drive para
-          los archivos de los documentos, Vercel para alojar y ejecutar la aplicación y Gmail (Google) para los
-          emails de cuenta e invitaciones. Esos
+          los archivos de los documentos, Vercel para alojar y ejecutar la aplicación, Gmail (Google) para los
+          emails de cuenta e invitaciones y Open-Meteo para el tiempo, si se elige una ciudad. Esos
           proveedores pueden tratar datos fuera del Espacio Económico Europeo. En ese caso, se aplican las
           garantías contractuales y medidas exigidas por la normativa de protección de datos.
         </p>

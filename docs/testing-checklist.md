@@ -158,6 +158,21 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] La raya de la hora actual cruza el eje sin tachar los títulos.
 - [ ] Las ausencias y los festivos van arriba, fuera del eje: no ocupan horas.
 
+### El tiempo
+
+Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-Meteo con un
+`fetch` simulado (`e2e/unit/tiempo.spec.ts`). **Lo que solo se ve con datos reales y sesión**:
+
+- [ ] Con el SQL de `schema.sql` aplicado, Ajustes → Casa → Tiempo: buscar «Logroño», elegir
+      la que sale con «Provincia de La Rioja, España» y que se guarde. Recargar y que siga.
+- [ ] En el calendario salen los chips en Agenda, Semana, Día y el panel del día; en la rejilla
+      del mes no. Dejar el ratón sobre uno (escritorio) dice el estado con palabras.
+- [ ] **Una cuenta que no es administrador** ve la ciudad sin botones y con el aviso.
+- [ ] Una ciudad de otra zona horaria (Canarias): las fechas de los chips casan con los días.
+- [ ] Sin conexión (modo avión) el calendario se pinta igual, sin chips y sin error.
+- [ ] `GET /api/tiempo?lat=…&lon=…` con unas coordenadas que no son las de tu familia contesta
+      403; sin sesión, la página de login (ver `pedirApi`); sin parámetros, 400.
+
 ### Lo de siempre
 
 - [ ] Se puede crear, editar y borrar un evento; el borrado pide doble confirmación.

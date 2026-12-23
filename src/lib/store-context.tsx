@@ -17,6 +17,7 @@ import { getLocalDateString } from './date-utils'
 import { isYearlySeries } from './recurrence'
 import { selectPendingItems, selectPendingTasks, selectTodayMeals } from './selectors'
 import { filterMealsBySlots, normalizeMealSlots } from './meal-slots'
+import type { LugarDelTiempo } from './tiempo'
 import type { Repos } from './repos/types'
 import type {
   Budget,
@@ -117,6 +118,8 @@ interface StoreValue {
   pendingItems: PendingItem[]
   updateFamilyName: (name: string) => Promise<boolean>
   updateMealSlots: (slots: MealSlot[]) => Promise<boolean>
+  /** La ciudad del tiempo de la familia, o `null` para quitarla. Solo un admin. */
+  updateWeatherPlace: (lugar: LugarDelTiempo | null) => Promise<boolean>
   inviteMember: (email: string) => Promise<boolean>
   updateMember: (id: string, name: string, color: string | null) => Promise<boolean>
   updateMemberRole: (id: string, role: 'admin' | 'member') => Promise<boolean>
@@ -596,6 +599,9 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       // `todayMeals` filtra en memoria lo de una franja apagada, así que `meals` no hace falta.
       updateMealSlots: (slots: MealSlot[]) =>
         runMutation(() => repos.family.setFamilyMealSlots(familyId, slots), ['family']),
+      // Solo `family`: la ciudad es una columna de la familia y nada más depende de ella.
+      updateWeatherPlace: (lugar: LugarDelTiempo | null) =>
+        runMutation(() => repos.family.setFamilyWeather(familyId, lugar), ['family']),
       inviteMember: (email: string) => runMutation(() => repos.invites.createInvite(familyId, email), ['invites']),
       updateMember: (id: string, name: string, color: string | null) =>
         runMutation(() => repos.members.updateMemberProfile(id, name, color), ['members']),

@@ -18,6 +18,7 @@ export const mockRepos: Repos = {
     getFamilies:   ()         => Promise.resolve(store.getFamilies()),
     setFamilyName: (familyId, name) => Promise.resolve(store.setFamilyName(familyId, name)),
     setFamilyMealSlots: (familyId, slots) => Promise.resolve(store.setFamilyMealSlots(familyId, slots)),
+    setFamilyWeather: (familyId, lugar) => Promise.resolve(store.setFamilyWeather(familyId, lugar)),
     createFamily:  (name)     => Promise.resolve(store.createFamily(name)),
     deleteFamily:  (familyId) => Promise.resolve(store.deleteFamily(familyId)),
   },

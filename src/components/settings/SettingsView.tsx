@@ -10,11 +10,13 @@ import { resetDemoData } from '@/lib/family-config'
 import { selectFamilySummary } from '@/lib/selectors'
 import { IS_DEMO_MODE } from '@/lib/supabase/client'
 import { ROUTES } from '@/lib/constants'
+import { lugarDeLaFamilia } from '@/lib/tiempo'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { idiomasParaElegir } from '@/lib/i18n'
 import { PESTAÑAS_VISIBLES, esSeccionConocida, pestañaDesdeUrl, type PestañaKey } from './pestanas'
 import { FamilyCard } from './FamilyCard'
 import { MealSlotsCard } from './MealSlotsCard'
+import { TiempoCard } from './TiempoCard'
 import { NotificationsCard } from './NotificationsCard'
 import { StorageCard } from './StorageCard'
 import { BackupCard } from './BackupCard'
@@ -137,7 +139,7 @@ export function SettingsView() {
   const {
     family, families, activeFamilyId, switchFamily, createFamily, deleteFamily,
     members, currentMember, invites, kids, mealSlots, documents, allEvents, tasks, lists, meals,
-    updateFamilyName, updateMealSlots, inviteMember, updateMember, updateMemberRole, removeMember, cancelInvite,
+    updateFamilyName, updateMealSlots, updateWeatherPlace, inviteMember, updateMember, updateMemberRole, removeMember, cancelInvite,
     createKid, updateKid, deleteKid,
   } = useStore()
 
@@ -423,6 +425,15 @@ export function SettingsView() {
                   <MealSlotsCard slots={mealSlots} onChange={updateMealSlots} puedeCambiar={esAdmin} />
                   {!esAdmin && (
                     <SoloAdmin>{t.ajustes.soloAdminFranjas}</SoloAdmin>
+                  )}
+                </Grupo>
+
+                <Grupo titulo={t.ajustes.tiempo.titulo}>
+                  {/* Vive en `families.weather_*`: como las franjas, cambiarla es
+                      actualizar la familia y la policy solo deja a un administrador. */}
+                  <TiempoCard lugar={lugarDeLaFamilia(family)} onChange={updateWeatherPlace} puedeCambiar={esAdmin} />
+                  {!esAdmin && (
+                    <SoloAdmin>{t.ajustes.tiempo.soloAdmin}</SoloAdmin>
                   )}
                 </Grupo>
               </Bloque>

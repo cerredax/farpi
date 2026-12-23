@@ -158,6 +158,24 @@ export const ajustes: typeof es = {
     alMenosUna: 'At least one meal time has to stay on',
   },
 
+  tiempo: {
+    titulo: 'Weather',
+    explicacion: 'The calendar shows the weather for this city over the coming days.',
+    sinCiudad: 'No city: the calendar does not show the weather.',
+    laCiudad: 'Chosen city',
+    cambiar: 'Change city',
+    quitar: 'Remove city',
+    campo: 'City',
+    escribe: 'Type a city',
+    buscar: 'Search',
+    buscando: 'Searching…',
+    sinResultados: 'We could not find that city. Try another name.',
+    noSePudoBuscar: 'The search is not available right now. Try again in a while.',
+    soloAdmin: 'The weather city is set by an admin, because it is the same for the whole household.',
+    datosAntes: 'Forecast from ',
+    datosDespues: ' (CC BY 4.0 licence). Cities from GeoNames.',
+  },
+
   recordatorios: {
     titulo: 'Reminders',
     explicacion: 'Alerts for the family’s events and tasks on this device.',

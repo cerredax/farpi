@@ -23,7 +23,8 @@ function migrarClaveVieja(): void {
     localStorage.removeItem(STORAGE_KEY_NIDO)
   } catch { /* ignore */ }
 }
-const SCHEMA_VER  = 19 // v19: los eventos traen `remind_before_minutes`, la antelación del aviso
+const SCHEMA_VER  = 20 // v20: la familia trae la ciudad del tiempo (`weather_city`, `weather_lat`, `weather_lon`)
+// v19: los eventos traen `remind_before_minutes`, la antelación del aviso
 // v18: los apuntes traen `import_ref`, de dónde salieron
 
 export function loadFromStorage(): void {

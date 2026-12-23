@@ -2086,8 +2086,9 @@ decisiones, cada una con su porqué:
   `TiempoDeLaHora` y `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
   no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
   en cada petición).
-- **Pendiente a propósito**: la ciudad no sale en Inicio ni en el resumen de las siete, que sería
-  barato (ya sale del servidor). No se pidió.
+- **Sale en Inicio** (cabecera de la tarjeta del día, una línea: `☁️ 18°/14° · Lluvia 16–19 h`) y
+  **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
+  pidió.
 
 ### Inicio
 
@@ -2104,6 +2105,62 @@ atenúa nunca —no tiene hora— y tampoco puede ser "el siguiente". Y **no se 
 hidratar**: `/home` se prerenderiza y el HTML servido llevaría la hora del build. Se descartó una
 etiqueta "Ahora" en la fila: puede faltar hora y media para el dentista, y además añade un
 elemento a una tarjeta que ya lleva cuatro bloques.
+
+**La cabecera de la tarjeta dice tres cosas que antes había que buscar** (23-12-2026): el tiempo
+de hoy, cuál es el siguiente plan y cuánto falta, y un `+` para apuntar.
+
+- **El tiempo** es `ChipTiempo forma="hoy"`: el dibujo, `18°/14°` y, si llueve, cuándo —sin la
+  palabra del estado, que ya dicen el dibujo y el `aria-label`—. Sin ciudad, o con el proveedor
+  caído, **no sale nada** y la fila no cambia de alto: mide lo que el `+`.
+- **«Siguiente»** usa `siguientePlan` y `cuantoFalta` (`lib/inicio.ts`). **En el móvil solo dice
+  cuánto falta** («Siguiente · en 4 h 30 min»): el plan ya está resaltado justo debajo con su
+  título y su hora, y a 390 px el renglón entero no cabía junto al `+` —el título salía «Reuni…»—.
+  En escritorio se lee entero. Un plan **en curso** dice «Ahora» y su título siempre, porque no hay
+  cuenta atrás; solo ocurre con plan que tiene hora de fin (sin ella `planYaPasado` lo da por
+  pasado al empezar). Tampoco se pinta antes de hidratar, por lo mismo que el resto de la tarjeta.
+- **El `+` abre un sheet** —«¿Qué quieres apuntar?»: un plan, una tarea o algo en la cesta— y cada
+  fila abre **el formulario que ya existe** (calendario, Tareas, cesta): apuntar desde Inicio no
+  tiene formularios propios. Es un sheet y no un menú flotante porque no se crean overlays propios.
+  Va sin entrada de historial, como `MoreMenu`, porque cierra y abre otro sheet en el mismo
+  instante. **El formulario del plan es uno solo para crear y para abrir**: dos `EventSheet` en la
+  misma página repetirían `#event-title`. Sin ninguna lista creada la fila de la compra no se
+  ofrece. Vive en la tarjeta y no en `TopBar` porque los sheets cuelgan de esta pantalla. Se
+  descartó un `+` flotante (la regla de `ViewHeader`: el alta va arriba).
+
+**«Mañana» sube de noche** (`mananaVaPrimero`). La pregunta que se hace al acostarse es «¿qué hay
+mañana?», y con la tarjeta del día encima, la compra y las tareas, había que bajar para leerla. Sube
+justo bajo la tarjeta (y bajo el aviso de papeles) **desde las 20:00**, que es cuando el saludo ya
+dice «Buenas noches», y **desde las 18:00 si ya no queda ningún plan con hora**. Lo de todo el día
+no cuenta —no tiene hora y no se acaba—. Se descartó subirla por la mañana en un día vacío: sin
+planes no hay «ya está todo hecho», y a las 9:00 nadie piensa en mañana, por eso manda también la
+hora. Lo demás de «lo que viene» se queda abajo; `UpcomingEvents` se pinta dos veces, con `solo`.
+
+**La tarjeta es una sola superficie, y en escritorio, tres columnas.** Planes, tareas y menú eran
+tres cajas blancas con borde y sombra dentro de una caja melocotón, dentro de la pantalla: caja
+dentro de caja dentro de caja, con 12 px de aire entre cada una en el móvil. Ahora los tres bloques
+solo ponen su rótulo y sus filas; el recuadro y las líneas entre ellos son de `HomeView`. En
+`lg` se reparten con `grid-flow-col`, **tantas columnas como bloques** y no tres fijas: un día sin
+tareas ni menú sigue siendo un solo bloque a todo el ancho, como antes. «Planes de hoy» solo se
+ve en escritorio, donde comparte fila con los otros dos; en móvil abre la tarjeta justo bajo el
+saludo y se queda para quien escucha. Si ningún bloque tiene nada que decir —un día con solo un
+cumpleaños— el recuadro se apaga solo (`empty:hidden`) y no queda una caja blanca vacía.
+
+**La compra se ve sin desplegar** (23-12-2026). Plegada enseñaba solo los nombres de las cestas:
+decía *dónde* faltaba algo pero no *qué*, y la pregunta de la puerta del súper —«¿hace falta
+leche?»— obligaba a abrirla. Ahora se ven **las tres primeras cosas de la cesta principal** —la
+misma a la que apunta el `+`, que se pasa desde `HomeView` y no se recalcula: un empate se rompería
+distinto— y el pliegue dice cuántas más hay y **en qué otras listas**, que era lo único que daba la
+versión anterior. Siguen valiendo la regla de agosto (**ni total por cesta ni el nombre de la lista
+repetido**: la principal encabeza sus filas, el pliegue nombra las demás y abierto cada una va
+encima de lo suyo) y que el pliegue y el despliegue se toquen en el mismo sitio, **debajo**; antes
+el botón estaba arriba y saltaba al abrir. Sin nada que desplegar —todo a la vista y ninguna otra
+lista— no hay botón.
+
+**La primera pantalla del móvil sigue enseñando que hay compra debajo** (`e2e/movil.spec.ts`, el
+rótulo de «Listas de casa» tiene que quedar sobre la barra de abajo a 390×844). Con la cabecera
+nueva ya no cabía, y se recuperó el sitio donde no costaba nada: filas de tareas de 44 px en vez de
+52 (el botón ya medía 44), un saludo sin la holgura que tenía y menos aire entre bloques. **Si algo
+más entra en la tarjeta, ese test avisará antes que nadie.**
 
 **Las tareas de hoy tienen tope, y la píldora dice desde cuándo.** Seis atrasadas —que no es un
 caso raro, es lo que pasa en cuanto una semana se tuerce— empujaban la compra y los planes fuera de

@@ -69,7 +69,7 @@ test('home carga con datos demo y la navegación inferior', async ({ page }) => 
   // la sexta, con Ajustes. Es además el único camino a Ajustes en móvil desde
   // que la cabecera no lleva icono de cuenta, así que se comprueba entero.
   await expect(page.getByRole('link', { name: 'Docs' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Más' }).click()
+  await page.getByRole('button', { name: 'Más', exact: true }).click()
   const mas = page.getByRole('dialog', { name: 'Más' })
   // Y en este orden, que también se decidió: Cumpleaños va encima de Documentos,
   // que entre las cuatro es la que menos se abre. La última fila de una lista es

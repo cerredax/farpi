@@ -26,17 +26,23 @@ recomendado».
 
 ### Pantallas
 
-- **Inicio**: la tarjeta del día (saludo, cumpleaños, planes, tareas y menú de hoy), el aviso de
-  papeles que caducan y lo que viene en tres cajas: «Mañana», «Próximos días» (lo que queda de
-  la semana, hasta el domingo) y «Próxima semana». Cada día es un bloque con su rótulo. Los planes
+- **Inicio**: la tarjeta del día (saludo, el tiempo de hoy, cuál es el siguiente plan y cuánto
+  falta, un `+` para apuntar un plan, una tarea o algo de la compra, cumpleaños, planes, tareas y
+  menú de hoy), el aviso de papeles que caducan y lo que viene en tres cajas: «Mañana», «Próximos
+  días» (lo que queda de la semana, hasta el domingo) y «Próxima semana». **«Mañana» sube justo
+  bajo la tarjeta desde las 20:00, o desde las 18:00 si ya no queda ningún plan con hora.**
+  Cada día es un bloque con su rótulo. Los planes
   que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
   la hora en verde. Cuando terminan todos los planes con hora, se pliegan en «Ver los planes
   terminados». Los de todo el día siguen visibles. «Tareas de hoy» reúne hasta cuatro tareas
   en filas compactas en móvil y cada una dice desde cuándo está
   atrasada; lo atrasado se arrastra a hoy. En móvil, si hay más de dos franjas apuntadas, el menú
   adelanta comida y cena cuando las hay y deja desplegar el resto. Tocar
-  un plan lo abre en edición. «Listas de casa» va por cestas y su `+` apunta en la que más pendiente
-  tiene. En escritorio las tres cajas van juntas en una columna. La cabecera dice «Inicio».
+  un plan lo abre en edición. «Listas de casa» enseña **las tres primeras cosas de la cesta
+  principal** —la que más tiene pendiente, la misma a la que apunta su `+`— y un pliegue que dice
+  cuántas más hay y en qué otras listas; abierto, cada lista con lo suyo. Planes, tareas y menú
+  son **una sola superficie con separadores** y, en escritorio, **tres columnas** (por debajo de
+  `lg`, apilados). La cabecera dice «Inicio».
   La barra móvil distingue la sección activa con un fondo tras el icono y `aria-current`.
 - **Calendario**: eventos, series (semanales, anuales y cada dos semanas, con o sin fecha de fin),
   vacaciones y descansos como franja, festivos y cumpleaños. Vistas Mes, Semana, Día y Agenda
@@ -247,12 +253,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1237 tests con el runner de Playwright** (único runner): **945 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **292 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1266 tests con el runner de Playwright** (único runner): **955 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **311 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
-  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
+  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, «Mañana» de noche,
+  la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1237 pruebas correctas y ninguna saltada** (23-12-2026),
+  Validación actual: suite completa con **1266 pruebas correctas y ninguna saltada** (23-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

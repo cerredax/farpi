@@ -43,7 +43,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
   if (events.length === 0) {
     if (!calmMessage) return null
     return (
-      <div className="flex items-center gap-2.5 rounded-3xl bg-white/80 border border-white px-4 py-2.5 shadow-sm">
+      <div className="flex items-center gap-2.5 px-4 py-2.5">
         <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-2xl bg-[#F1E6D8] text-[#9A6B55]">
           <Heart size={16} fill="currentColor" strokeWidth={2.4} />
         </span>
@@ -69,7 +69,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
 
   const acciones = (
     <div className={`flex flex-wrap items-center justify-between gap-x-3 px-4 ${
-      sePuedenPlegar ? (visibles.length > 0 ? 'border-b border-hairline' : '') : 'border-t border-hairline lg:py-2.5'
+      sePuedenPlegar ? (visibles.length > 0 ? 'border-b border-hairline' : '') : 'mt-auto border-t border-hairline lg:py-2.5'
     }`}>
       {sePuedenPlegar && (
         <button
@@ -87,7 +87,11 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
   )
 
   return (
-    <div className="rounded-3xl bg-white/80 border border-white shadow-sm overflow-hidden">
+    <div className="flex flex-col">
+      {/* El rótulo de la columna en escritorio, donde los planes comparten fila
+          con las tareas y el menú. En móvil los planes abren la tarjeta justo
+          debajo del saludo y no lo necesitan: se queda para quien escucha. */}
+      <h2 className="px-4 py-2 text-xs font-bold text-muted max-lg:sr-only">{t.inicio.planesDeHoy}</h2>
       {sePuedenPlegar && acciones}
       <ul className="divide-y divide-hairline" hidden={visibles.length === 0}>
         {visibles.map(event => {

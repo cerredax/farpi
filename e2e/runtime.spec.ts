@@ -1132,15 +1132,16 @@ test('las unidades de la compra se cambian desde la fila', async ({ page }) => {
   await expect(menos).toHaveCount(0)
 })
 
-// En Inicio, lo que falta se pliega por cesta. Al desplegarlo, cada ítem dice sus
-// unidades si pasan de una: "Pñales talla 1 ×2". Lo que **no** se pone es el total
-// por cesta, que se probó y se quitó el 04-08-2026: el número no decidía nada y
-// pegado al nombre de la lista se leía como parte de él, "Casa 2".
+// En Inicio se ven las primeras cosas de la cesta principal y el resto se pliega por
+// cesta. Cada ítem dice sus unidades si pasan de una: "Pñales talla 1 ×2". Lo que
+// **no** se pone es el total por cesta, que se probó y se quitó el 04-08-2026: el
+// número no decidía nada y pegado al nombre de la lista se leía como parte de él,
+// "Casa 2".
 test('en Inicio, cada ítem dice sus unidades', async ({ page }) => {
   await page.goto('/home')
   await page.waitForTimeout(1000)
 
-  // La sección abre plegada: primero se despliega.
+  // La sección abre plegada: el pliegue nombra las otras listas, y Casa es una.
   const cestas = page.getByRole('button', { expanded: false }).filter({ hasText: 'Casa' }).first()
   await cestas.click()
 
@@ -1182,7 +1183,7 @@ test('en Inicio, lo que falta va por cestas y el nombre de la lista se dice una 
   await expect(plegar).toBeVisible()
   await expect(plegar).toHaveText('')
 
-  // Y al plegarlo vuelven, que es lo único que se ve estando cerrado.
+  // Y al plegarlo vuelve el pliegue, que nombra las listas de las que no se ve nada.
   await plegar.click()
   await expect(seccion.getByRole('button', { expanded: false })).toContainText('Casa')
 })

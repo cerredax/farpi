@@ -49,13 +49,13 @@ export const TodayTasks = memo(function TodayTasks({ tasks, onToggle }: TodayTas
   const restantes = tasks.length - visibles.length
 
   return (
-    <div className="rounded-3xl bg-white/80 border border-white shadow-sm overflow-hidden">
+    <div className="flex flex-col">
       <h2 className="border-b border-hairline px-4 py-2 text-xs font-bold text-muted">{textos.titulo}</h2>
       <ul className="divide-y divide-hairline">
         {visibles.map(task => {
           const vencida = !!task.due_date && task.due_date < hoy
           return (
-            <li key={task.id} className="flex items-center gap-3 px-4 py-1 lg:py-3">
+            <li key={task.id} className="flex items-center gap-3 px-4 lg:py-3">
               <CircleCheck
                 checked={false}
                 onClick={() => onToggle(task.id)}

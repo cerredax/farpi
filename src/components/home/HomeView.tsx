@@ -10,6 +10,7 @@ import { getDayPeriod, getGreeting } from '@/lib/date-utils'
 import { capitalize, normalizaParaBuscar } from '@/lib/text'
 import { selectExpiringDocs, selectTodayEvents, selectTodayTasks, selectUpcomingEvents } from '@/lib/selectors'
 import { cumplesDeLaCasa, type CumpleEnCasa } from '@/lib/birthdays'
+import { mananaVaPrimero } from '@/lib/inicio'
 import { TodayEvents } from './TodayEvents'
 import { TodayBirthdays } from './TodayBirthdays'
 import { UpcomingBirthdays } from './UpcomingBirthdays'
@@ -21,8 +22,11 @@ import { ExpiringDocs } from './ExpiringDocs'
 import { ActivarAvisos } from './ActivarAvisos'
 import { UpcomingEvents } from './UpcomingEvents'
 import { DayIllustration } from './DayIllustration'
+import { MenuDeAlta, type QueApuntar } from './MenuDeAlta'
+import { ResumenDelDia } from './ResumenDelDia'
 import { EventSheet } from '@/components/calendar/EventSheet'
 import { OffDayConfirmDialog } from '@/components/tasks/OffDayConfirmDialog'
+import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { ItemSheet } from '@/components/lists/ItemSheet'
 import { AccionesDeDictado, PropuestaDeItems, useDictarItems } from '@/components/lists/useDictarItems'
 import { ChildSheet } from '@/components/settings/ChildSheet'
@@ -33,10 +37,14 @@ import type { Child, Event, Task } from '@/types'
 export function HomeView() {
   const t = useT()
   const locale = localeDeFechas(useIdioma())
-  const { kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleTask, toggleListItem, createListItem, createEvent, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
+  const { kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleTask, toggleListItem, createListItem, createTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
   const [confirmTask, setConfirmTask] = useState<Task | null>(null)
   /** Si está abierto el sheet de apuntar algo en la cesta. */
   const [apuntandoEnCesta, setApuntandoEnCesta] = useState(false)
+  /** El menú del `+` de la tarjeta (qué apuntar), y los dos formularios que abre además del de la cesta. */
+  const [altaAbierta, setAltaAbierta] = useState(false)
+  const [creandoPlan, setCreandoPlan] = useState(false)
+  const [creandoTarea, setCreandoTarea] = useState(false)
   const [dictandoCompra, setDictandoCompra] = useState(false)
   const compra = lists.find(lista =>
     ['compra', 'lista de la compra', 'shopping', 'shopping list'].includes(normalizaParaBuscar(lista.name.trim())),
@@ -82,6 +90,13 @@ export function HomeView() {
     }
     const hijo = kids.find(k => k.id === cumple.id)
     if (hijo) setHijoAbierto(hijo)
+  }
+
+  function elegirAlta(que: QueApuntar) {
+    setAltaAbierta(false)
+    if (que === 'plan') setCreandoPlan(true)
+    else if (que === 'tarea') setCreandoTarea(true)
+    else setApuntandoEnCesta(true)
   }
 
   function handleTaskToggle(id: string) {
@@ -174,6 +189,11 @@ export function HomeView() {
   // del build. Hasta que hidrata se deja el hueco, para que nada salte.
   const ahora = useIsClient() ? new Date() : null
 
+  // De noche —o con la tarde ya hecha— lo que se pregunta es qué hay mañana, y esa
+  // caja sube bajo la tarjeta del día. Con el mismo reloj que el saludo, y nunca
+  // antes de hidratar.
+  const mananaArriba = ahora ? mananaVaPrimero(ahora, todayEvents) : false
+
   return (
     // Los sheets van **fuera** del contenedor de abajo, y no es cosmética: ese
     // div lleva `space-y-6`, que separa a sus hijos con un margen. Un
@@ -206,8 +226,10 @@ export function HomeView() {
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6 lg:max-w-5xl lg:px-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start lg:[&>*:last-child:nth-child(even)]:col-span-2">
         <div className="relative overflow-hidden rounded-[2rem] border border-line bg-warm p-4 shadow-sm lg:col-span-2 lg:p-6">
           {ahora && <DayIllustration period={getDayPeriod(ahora)} />}
-          <div className="relative space-y-3">
-            <div className="min-h-[3.25rem]">
+          <div className="relative flex flex-col gap-2.5">
+            {/* El alto mínimo es el del saludo ya pintado (44 px en móvil, 52 en
+                escritorio con la letra grande): que no salte al hidratar. */}
+            <div className="min-h-[2.75rem] lg:min-h-[3.25rem]">
               {ahora && (
                 <>
                   <p className="text-lg font-bold text-ink leading-tight lg:text-2xl">{getGreeting(ahora, t.inicio.saludo)}</p>
@@ -218,12 +240,28 @@ export function HomeView() {
               )}
             </div>
 
+            <ResumenDelDia events={todayEvents} ahora={ahora} onAlta={() => setAltaAbierta(true)} />
+
             {/* Las etiquetas de los hijos vivían aquí debajo: ocupaban una fila
                 entera para repetir nombres que ya salen en cada plan. */}
             <TodayBirthdays cumples={cumplesHoy} onOpen={abrirCumple} />
-            <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} ahora={ahora} />
-            <TodayTasks tasks={tareasHoy} onToggle={handleTaskToggle} />
-            <TodayMealsRow meals={todayMeals} />
+
+            {/* **Una sola superficie** con separadores, y no tres cajas blancas con
+                borde y sombra dentro de la tarjeta (caja dentro de caja dentro de
+                caja). Cada bloque solo pone su rótulo y sus filas; el recuadro y las
+                líneas entre ellos son de aquí.
+
+                En escritorio los bloques que haya se reparten **en columnas del
+                mismo ancho** (`grid-flow-col`: tantas como bloques, no tres fijas) y
+                las líneas pasan a ser verticales. Por debajo de `lg` no cambia nada:
+                siguen apilados. `empty:hidden` apaga el recuadro cuando ningún bloque
+                tiene nada que decir —un día solo con un cumpleaños—, que de otro modo
+                sería una caja blanca vacía. */}
+            <div className="divide-y divide-hairline overflow-hidden rounded-3xl border border-white bg-white/80 shadow-sm empty:hidden lg:grid lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:divide-x lg:divide-y-0">
+              <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} ahora={ahora} />
+              <TodayTasks tasks={tareasHoy} onToggle={handleTaskToggle} />
+              <TodayMealsRow meals={todayMeals} />
+            </div>
           </div>
         </div>
 
@@ -231,6 +269,12 @@ export function HomeView() {
             palabra— de todo lo que hay debajo: un DNI vencido estropea el
             viaje del mes que viene, y la compra puede esperar al scroll. */}
         <ExpiringDocs docs={papeles} />
+
+        {/* De noche, «Mañana» sube aquí (`mananaVaPrimero`) y el resto de lo que
+            viene se queda abajo, donde estaba. */}
+        {mananaArriba && (
+          <UpcomingEvents events={upcoming} kids={kids} members={members} onOpen={setEventoAbierto} solo="manana" />
+        )}
 
         {/* Solo mientras nadie haya activado los avisos en este móvil. */}
         <ActivarAvisos />
@@ -243,25 +287,32 @@ export function HomeView() {
           onAdd={cestaDestino ? () => setApuntandoEnCesta(true) : undefined}
           onDictar={compra && vozCompra.dictado.soportado ? abrirDictadoCompra : undefined}
           cestaLabel={cestaDestino?.name}
+          principal={cestaDestino?.id}
         />
         <HomeTasks pendingTasks={tareasResto} onToggle={handleTaskToggle} />
-        <UpcomingEvents events={upcoming} kids={kids} members={members} onOpen={setEventoAbierto} />
+        <UpcomingEvents events={upcoming} kids={kids} members={members} onOpen={setEventoAbierto} solo={mananaArriba ? 'resto' : undefined} />
         <UpcomingBirthdays cumples={cumplesProximos} onOpen={abrirCumple} />
       </div>
 
-      {/* La `key` cuelga del evento para que el formulario arranque con lo que
-          tiene ese plan y no con lo del anterior, igual que en el calendario.
-          `onCreate` es el del store por honestidad —el contrato lo pide—, pero
-          en modo edición no hay camino que llegue a él. */}
+      {/* Un solo formulario para **abrir** un plan y para **apuntar uno** desde el
+          `+` de la tarjeta, y no dos: cada `EventSheet` pinta sus campos con ids
+          fijos (`#event-title`), y dos en la misma página los repetirían.
+
+          La `key` cuelga del evento para que el formulario arranque con lo que
+          tiene ese plan y no con lo del anterior, igual que en el calendario. Al
+          crear no hay día elegido ni franja pulsada: es hoy, y el resto se cambia
+          en el propio formulario. */}
       <EventSheet
-        key={eventoAbierto ? `edit-${eventoAbierto.id}` : 'sin-evento'}
-        open={!!eventoAbierto}
-        mode="edit"
+        key={eventoAbierto ? `edit-${eventoAbierto.id}` : creandoPlan ? 'crear-plan' : 'sin-evento'}
+        open={!!eventoAbierto || creandoPlan}
+        mode={eventoAbierto ? 'edit' : 'create'}
         initial={eventoAbierto}
         kids={kids}
         members={members}
-        onClose={() => setEventoAbierto(null)}
+        onClose={() => { setEventoAbierto(null); setCreandoPlan(false) }}
         onCreate={createEvent}
+        onCreateSeries={createEventSeries}
+        onCreateYearlySeries={createYearlySeries}
         onUpdate={updateEvent}
         onDelete={deleteEvent}
         onDeleteSeries={deleteEventSeries}
@@ -281,6 +332,26 @@ export function HomeView() {
         onCreate={createKid}
         onUpdate={updateKid}
         onDelete={deleteKid}
+      />
+
+      {/* El menú del `+` y el formulario de tarea, que es el de Tareas en modo crear
+          (`onUpdate` y `onDelete` son de mentira por lo mismo que en el de la cesta).
+          Fuera del contenedor de arriba por lo del `space-y`, como los demás. */}
+      <MenuDeAlta
+        open={altaAbierta}
+        cesta={cestaDestino?.name ?? null}
+        onElegir={elegirAlta}
+        onClose={() => setAltaAbierta(false)}
+      />
+      <TaskSheet
+        open={creandoTarea}
+        mode="create"
+        kids={kids}
+        members={members}
+        onClose={() => setCreandoTarea(false)}
+        onCreate={createTask}
+        onUpdate={async () => false}
+        onDelete={() => {}}
       />
 
       {/* El mismo sheet de la pantalla de listas, en modo crear y con la cesta

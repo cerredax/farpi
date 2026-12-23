@@ -168,13 +168,26 @@ function ListaDePlanes({ events, kids, members, onOpen, conDia = true }: Upcomin
  * En móvil no cambia nada: el envoltorio repite el `space-y-6` que el contenedor
  * de Inicio les ponía entre hermanas, así que se ven exactamente igual.
  */
-export const UpcomingEvents = memo(function UpcomingEvents({ events, kids, members, onOpen }: UpcomingEventsProps) {
+export const UpcomingEvents = memo(function UpcomingEvents({ events, kids, members, onOpen, solo }: UpcomingEventsProps & {
+  /**
+   * Qué parte pintar. **«Mañana» sube de noche** debajo de la tarjeta del día
+   * (`mananaVaPrimero`) y lo demás se queda donde estaba, así que `HomeView` pinta
+   * este bloque dos veces: `manana` arriba y `resto` abajo. Sin `solo`, las tres.
+   */
+  solo?: 'manana' | 'resto'
+}) {
   // Sin nada que enseñar no se pinta el bloque: una tarjeta vacía diciendo
   // "semana tranquila" ocupa lo mismo que una con contenido.
   const t = useT()
   if (events.length === 0) return null
 
-  const { manana, proximos, proximaSemana } = partirPlanesProximos(events)
+  const partes = partirPlanesProximos(events)
+  const manana = solo === 'resto' ? [] : partes.manana
+  const proximos = solo === 'manana' ? [] : partes.proximos
+  const proximaSemana = solo === 'manana' ? [] : partes.proximaSemana
+  // Sin ninguna caja que pintar, tampoco el envoltorio: en la rejilla de escritorio
+  // un `div` vacío ocuparía una celda.
+  if (manana.length + proximos.length + proximaSemana.length === 0) return null
 
   return (
     <div className="space-y-6 lg:space-y-5">

@@ -271,6 +271,8 @@ async function controlesCortos(page: Page, raiz = 'body', minimo = MINIMO_COMODO
 // verdad de las pantallas y no de los formularios —chips de 30 a 34, rejillas de
 // emoji de 36, sugerencias de 28— y por eso esto se mide desde aquí y no a ojo.
 const SHEETS = [
+  // El menú del `+` de Inicio. `.first()` coge el de la tarjeta, que va antes que el de la cesta.
+  { ruta: '/home', boton: 'Apuntar algo', dialogo: '¿Qué quieres apuntar?' },
   { ruta: '/tasks', boton: 'Nueva tarea', dialogo: 'Nueva tarea' },
   { ruta: '/lists', boton: 'Nueva lista', dialogo: 'Nueva lista' },
   { ruta: '/notes', boton: 'Nueva nota', dialogo: 'Nueva nota' },

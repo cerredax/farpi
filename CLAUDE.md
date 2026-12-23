@@ -103,8 +103,8 @@ npm run dev            # dev server (Next 16, puerto 3000)
 npm run build          # build de producción
 npm run start          # sirve el build (comprobar cabeceras y service worker de verdad)
 npm run lint           # eslint (flat config, eslint.config.mjs)
-npm run test:unit      # 945 tests de lógica pura (~2 s, sin servidor)
-npm run test:e2e       # suite completa: 1237 (945 unitarios + 292 de navegador, ninguno en fixme; levanta dev en :3100 en modo demo forzado)
+npm run test:unit      # 955 tests de lógica pura (~2 s, sin servidor)
+npm run test:e2e       # suite completa: 1266 (955 unitarios + 311 de navegador, ninguno en fixme; levanta dev en :3100 en modo demo forzado)
 
 node scripts/validate-rls.mjs      # valida RLS/RPCs contra el Supabase real
 node scripts/gen-vapid.cjs         # par de claves VAPID para las push (no caducan; rotarlas invalida las suscripciones)

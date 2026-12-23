@@ -89,6 +89,24 @@ mostrar el aviso. En un Android real, con el build publicado:
       para corregirlos; al eliminar, ofrece borrar solo ese año o la serie entera.
 - [ ] Abajo del todo, el enlace a Ajustes (solo en móvil; en escritorio está en la barra
       lateral).
+- [ ] **Cabecera de la tarjeta** (23-12-2026). Con una ciudad elegida en Ajustes, bajo la fecha sale
+      el tiempo de hoy (`☁️ 18°/14°`, y `Lluvia 16–19 h` si llueve). Sin ciudad no sale nada y
+      la fila no salta. En el móvil, debajo dice `Siguiente · en 2 h 15 min` (solo cuánto falta); en
+      escritorio, `Siguiente: Dentista · 17:15 · en 2 h 15 min`. Con un plan en marcha dice `Ahora`
+      y su título. Con todos los planes terminados no sale nada.
+- [ ] **El `+` de la tarjeta** abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
+      compra. Cada fila abre su formulario sin salir de Inicio y lo guardado aparece en la
+      tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
+      hoy en «Tareas de hoy», lo de la compra en la cesta principal. Una casa sin listas no ve la
+      fila de la compra. El botón atrás del móvil cierra el formulario y no saca de Inicio.
+- [ ] **«Mañana» sube de noche.** A partir de las 20:00 (o de las 18:00 si ya no queda ningún plan
+      con hora), la caja de mañana pasa justo debajo de la tarjeta del día; antes, sigue al final.
+      No sale dos veces. Por la mañana, aunque el día esté vacío, no sube.
+- [ ] **La compra se ve sin desplegar.** Salen las tres primeras cosas de la cesta principal, con su
+      check, y un pliegue «Y 10 más · Casa, Farmacia…» que abre todas las listas. Marcar una sin
+      abrir nada la quita. Con pocas cosas y una sola lista, no hay pliegue.
+- [ ] **Una sola superficie.** Planes, tareas y menú comparten recuadro con líneas entre ellos, sin
+      cajas dentro de cajas. En escritorio van en tres columnas del mismo ancho; a 1023 px, apilados.
 
 ## 4. Calendario
 

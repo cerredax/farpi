@@ -40,7 +40,7 @@ test('con la cookie en inglés, lo traducido sale en inglés y sin errores de hi
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Your family’s private space/)
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_GB')
 
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   const mas = page.getByRole('dialog', { name: 'More' })
   await expect(mas.getByRole('link', { name: 'Settings' })).toBeVisible()
   await expect(mas.getByRole('link', { name: 'Documents' })).toBeVisible()

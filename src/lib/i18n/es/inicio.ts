@@ -15,6 +15,29 @@ export const inicio = {
   /** El título del sheet de apuntar algo en la cesta. */
   anadirA: (cesta: string) => `Añadir a ${cesta}`,
 
+  /**
+   * La línea de lo siguiente, en la cabecera de la tarjeta: «Siguiente: Reunión de
+   * vecinos, 18:30 · en 4 h». La duración la escribe `duracionCorta`; aquí solo la
+   * preposición. `enCurso` sustituye a «Siguiente» cuando el plan ya ha empezado.
+   */
+  siguiente: {
+    etiqueta: 'Siguiente',
+    enCurso: 'Ahora',
+    faltan: (duracion: string) => `en ${duracion}`,
+  },
+
+  /** El `+` de la tarjeta del día y lo que ofrece. */
+  alta: {
+    boton: 'Apuntar algo',
+    titulo: '¿Qué quieres apuntar?',
+    plan: 'Un plan',
+    tarea: 'Una tarea',
+    enCesta: (cesta: string) => `Algo en ${cesta}`,
+  },
+
+  /** El rótulo de la columna de planes. En móvil solo lo oyen los lectores de pantalla. */
+  planesDeHoy: 'Planes de hoy',
+
   verCalendario: 'Ver calendario',
   todoElDia: 'Todo el día',
   siguientePlan: 'Próximo plan:',
@@ -76,6 +99,8 @@ export const inicio = {
     apuntarEnLaLista: 'Apuntar algo en la lista',
     verTodas: 'Ver todas las listas',
     plegar: 'Plegar las listas',
+    /** Lo que no cabe a la vista de la cesta principal y lo que queda en las demás. */
+    yMas: (n: number) => (n === 1 ? 'Y una más' : `Y ${n} más`),
     yaTeneis: (texto: string) => `Ya tenéis "${texto}", quitar de lo que falta`,
   },
 

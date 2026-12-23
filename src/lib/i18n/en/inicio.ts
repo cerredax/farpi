@@ -11,6 +11,22 @@ export const inicio: typeof es = {
   sinAgenda: 'Nothing on the calendar today',
   anadirA: (cesta: string) => `Add to ${cesta}`,
 
+  siguiente: {
+    etiqueta: 'Next',
+    enCurso: 'Now',
+    faltan: (duracion: string) => `in ${duracion}`,
+  },
+
+  alta: {
+    boton: 'Add something',
+    titulo: 'What do you want to add?',
+    plan: 'A plan',
+    tarea: 'A task',
+    enCesta: (cesta: string) => `Something on ${cesta}`,
+  },
+
+  planesDeHoy: 'Today’s plans',
+
   verCalendario: 'See calendar',
   todoElDia: 'All day',
   siguientePlan: 'Next on the calendar:',
@@ -68,6 +84,7 @@ export const inicio: typeof es = {
     apuntarEnLaLista: 'Add something to the list',
     verTodas: 'See all lists',
     plegar: 'Collapse the lists',
+    yMas: (n: number) => (n === 1 ? 'And 1 more' : `And ${n} more`),
     yaTeneis: (texto: string) => `You've got "${texto}", remove it from what's missing`,
   },
 

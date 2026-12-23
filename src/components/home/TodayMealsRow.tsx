@@ -32,7 +32,7 @@ export const TodayMealsRow = memo(function TodayMealsRow({ meals }: TodayMealsRo
   const menuResumible = meals.length > 2 && meals.some(esComidaOCena)
 
   return (
-    <div className="rounded-3xl bg-white/80 border border-white shadow-sm overflow-hidden">
+    <div className="flex flex-col">
       <h2 className="px-4 py-2 text-xs font-bold text-muted">{t.inicio.menu.titulo}</h2>
       <ul>
         {/* En el orden del día y no en el que llegan de la base, igual que en Comidas. */}
@@ -54,7 +54,7 @@ export const TodayMealsRow = memo(function TodayMealsRow({ meals }: TodayMealsRo
           )
         })}
       </ul>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-hairline px-4">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t border-hairline px-4">
         {menuResumible && (
           <button
             type="button"

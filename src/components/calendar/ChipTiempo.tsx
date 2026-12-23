@@ -41,8 +41,10 @@ interface ChipTiempoProps {
    *   sitio: la vista Día y el panel del día.
    * - `mes`: el resumen del día en la celda del mes: el dibujo solo en el móvil (la celda
    *   mide ~55 px) y con la máxima desde `lg`.
+   * - `hoy`: una línea corta para la cabecera de Inicio (`☁️ 18°/14° · Lluvia 16–19 h`): sin
+   *   la palabra del estado, que el dibujo y el `aria-label` ya dicen, para que quepa a 390 px.
    */
-  forma?: 'corto' | 'medio' | 'detalle' | 'mes'
+  forma?: 'corto' | 'medio' | 'detalle' | 'mes' | 'hoy'
   className?: string
 }
 
@@ -85,13 +87,18 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
       <span
         aria-hidden
         className={`leading-none ${
-          forma === 'corto' ? 'text-xl' : forma === 'mes' ? 'text-xs lg:text-base' : 'text-2xl'
+          forma === 'corto' || forma === 'hoy' ? 'text-xl' : forma === 'mes' ? 'text-xs lg:text-base' : 'text-2xl'
         }`}
       >
         {info.emoji}
       </span>
 
-      {forma === 'detalle' ? (
+      {forma === 'hoy' ? (
+        <span aria-hidden className="text-sm font-semibold text-ink">
+          {dia.max}°/<span className="text-muted">{dia.min}°</span>
+          {(cuandoLlueve ?? lluvia) && <> · {cuandoLlueve ?? lluvia}</>}
+        </span>
+      ) : forma === 'detalle' ? (
         <span aria-hidden className="text-sm font-semibold text-ink">
           {estado} · {dia.max}°/<span className="text-muted">{dia.min}°</span>
           {/* `57 % de lluvia · 16–19 h`: la palabra una sola vez. */}

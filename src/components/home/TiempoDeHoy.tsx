@@ -23,11 +23,10 @@ interface TiempoDeHoyProps {
  * que cuando llega la previsión no se mueva nada de lo de debajo; sin ciudad no reserva
  * nada, que es un hueco en blanco bajo el saludo.
  *
- * **En el móvil es una píldora clara** (la misma superficie blanca de debajo) en la fila del `+`,
- * bajo la casa de la esquina: el dibujo grande a la izquierda y, a su derecha, las temperaturas
- * encima y la lluvia debajo. Es una celda de la rejilla de la cabecera (`HomeView`) y no una línea
- * suelta: así no se mete nunca bajo la casa, ni depende de lo que mida el saludo. Desde `lg`
- * es lo de siempre, una línea bajo el saludo.
+ * **En el móvil va bajo el saludo, a la izquierda del `+`**: el dibujo grande y, a su derecha, las
+ * temperaturas encima y la lluvia debajo. Es una celda de la rejilla de la cabecera (`HomeView`) y no una
+ * línea suelta. Sin píldora ni fondo (24-12-2026): ya está sobre la tarjeta blanca de hoy. Desde `lg` es una
+ * línea bajo el saludo.
  */
 export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora }: TiempoDeHoyProps) {
   const { family } = useStore()
@@ -37,12 +36,11 @@ export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora }: TiempoDeHoyProps
 
   const hoy = ahora ? getLocalDateString(ahora) : null
   return (
-    <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-2 lg:mt-0.5 lg:min-h-5">
+    <div className="min-w-0 lg:min-h-5">
       <ChipTiempo
         dia={hoy ? dias[hoy] : undefined}
         horas={hoy ? horas[hoy] : undefined}
         forma="hoy"
-        className="max-lg:rounded-2xl max-lg:border max-lg:border-white max-lg:bg-white/80 max-lg:px-3 max-lg:py-1 max-lg:shadow-sm"
       />
     </div>
   )

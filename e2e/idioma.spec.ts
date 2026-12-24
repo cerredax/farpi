@@ -36,7 +36,7 @@ test('con la cookie en inglés, lo traducido sale en inglés y sin errores de hi
   // El `lang` lo pone el servidor: es lo que usa un lector de pantalla para la voz.
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Calendar' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Calendar', exact: true })).toBeVisible()
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Your family’s private space/)
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_GB')
 

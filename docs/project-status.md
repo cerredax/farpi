@@ -28,10 +28,10 @@ recomendado».
 
 - **Inicio**: la tarjeta del día (saludo con el tiempo de hoy debajo, cuál es el siguiente plan y cuánto
   falta, un `+` para apuntar un plan, una tarea o algo de la compra, cumpleaños, planes, tareas y
-  menú de hoy), el aviso de papeles que caducan y lo que viene en tres cajas: «Mañana», «Próximos
-  días» (lo que queda de la semana, hasta el domingo) y «Próxima semana». **«Mañana» sube justo
-  bajo la tarjeta desde las 20:00, o desde las 18:00 si ya no queda ningún plan con hora.**
-  Cada día es un bloque con su rótulo. Los planes
+  menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
+  celdas del calendario (tiempo, puntos de quién tiene algo, ausencias) y debajo el detalle del día
+  elegido, que arranca en mañana a cualquier hora. La tarjeta de hoy es una superficie blanca con
+  el saludo en pequeño. Los planes
   que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
   la hora en verde. Cuando terminan todos los planes con hora, se pliegan en «Ver los planes
   terminados». Los de todo el día siguen visibles. «Tareas de hoy» reúne hasta cuatro tareas
@@ -260,13 +260,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1298 tests con el runner de Playwright** (único runner): **958 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **340 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1282 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **343 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
-  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, «Mañana» de noche,
+  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1298 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1282 pruebas correctas y ninguna saltada** (24-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

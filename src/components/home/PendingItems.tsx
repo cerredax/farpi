@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Mic, Plus, ShoppingBasket } from 'lucide-react'
+import { ChevronDown, Mic, Plus } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { HomeSection } from '@/components/ui/HomeSection'
 import { SectionLink } from '@/components/ui/SectionLink'
@@ -116,8 +116,6 @@ export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd,
   return (
     <HomeSection
       label={t.inicio.cesta.titulo}
-      icon={ShoppingBasket}
-      accentColor="#D8A48F"
       isEmpty={items.length === 0}
       emptyState={<EmptyState compact emoji="🧺" title={t.inicio.cesta.vacia} />}
       accion={(onAdd || onDictar) && (

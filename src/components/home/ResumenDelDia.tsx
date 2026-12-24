@@ -44,9 +44,9 @@ export const ResumenDelDia = memo(function ResumenDelDia({ events, ahora, onAlta
 
   return (
     // En el móvil esta caja **no existe** (`contents`): el `+` es una celda más de la rejilla de la
-    // cabecera, en la fila del tiempo (`HomeView`), y «Siguiente» ya no se dice aquí sino en la fila del
+    // cabecera, a la derecha del saludo y el tiempo (`HomeView`), y «Siguiente» ya no se dice aquí sino en la fila del
     // propio plan (`TodayEvents`). Desde `lg` vuelve a ser la fila de siempre: la línea y el `+`.
-    <div className="contents lg:flex lg:min-h-11 lg:items-center lg:justify-between lg:gap-3">
+    <div className="contents lg:flex lg:min-h-11 lg:min-w-0 lg:flex-1 lg:items-center lg:justify-between lg:gap-3">
       <div className="hidden min-w-0 flex-1 lg:block">
         {proximo && falta && (
           // Entera, con título y hora, porque aquí sí cabe. Un plan que **ya ha empezado** no tiene cuenta
@@ -73,7 +73,7 @@ export const ResumenDelDia = memo(function ResumenDelDia({ events, ahora, onAlta
           onClick={onAlta}
           aria-label={t.alta.boton}
           aria-haspopup="dialog"
-          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep max-lg:col-start-2 max-lg:row-start-2"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep "
         >
           <Plus size={20} />
         </button>

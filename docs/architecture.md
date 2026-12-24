@@ -2248,19 +2248,18 @@ siguiente plan y cuánto falta, y un `+` para apuntar. **Y en el móvil cabe en 
 plan a ~114, y las filas de debajo, de 77 a 46 los planes y de 68 a 45 las tareas. Lo que se
 decidió, y lo que se descartó:
 
-- **La cabecera es una rejilla de dos filas** (`HomeView`): el saludo, a lo ancho, y debajo **el
-  tiempo a la izquierda y el `+` a la derecha, en la misma fila**. Antes eran tres filas (saludo,
-  tiempo, y «Siguiente» con el `+`). La casa de la esquina baja de 80 a 64 px en el móvil para que
-  esa segunda fila empiece por debajo de ella, también sin ciudad (el `+` solo, a la derecha;
-  `e2e/inicio.spec.ts` lo mide con el umbral del 82 % de la casa). Las cajas intermedias
-  (el bloque del saludo y `ResumenDelDia`) son `contents` en el móvil, para que sus hijos sean
-  celdas de la rejilla, y bloque y fila desde `lg`: **el escritorio no cambia**.
+- **La cabecera es una sola fila y la tarjeta es blanca** (`HomeView`, 24-12-2026, «lo veo mucho saludo y poca
+  información»). A la izquierda el saludo, **en pequeño**, y debajo el tiempo si lo hay; a la derecha el
+  `+`, centrado contra los dos, así que sin ciudad no queda un hueco bajo el saludo. Ya no hay casita con
+  sol ni saludo grande ni caja crema con degradado: la tarjeta es la misma superficie blanca, con borde y
+  sombra, que las demás secciones, y lo primero que se ve de la pantalla son los planes.
+  `DayIllustration` se queda solo en el login y la portada. Desde `lg` el saludo se agranda y la línea
+  de «Siguiente» ocupa lo que sobra, junto al `+`; por debajo de `lg` no cambia nada de eso.
 - **El tiempo es `ChipTiempo forma="hoy"` dentro de `TiempoDeHoy`**: el dibujo, `🌡18°/14°` y, si
   llueve, `💧57 %` y de cuándo a cuándo (`16–19 h`) —sin la palabra del estado, que ya dicen el
-  dibujo y el `aria-label`—, con los mismos iconos que Día y Semana. **En el móvil es una píldora
-  clara** (la misma superficie blanca que la caja de debajo: «que el tiempo salga un poco más
-  clara») en **dos líneas**, las temperaturas encima y más grandes y la lluvia debajo; desde `lg`,
-  una sola línea bajo el saludo, como estaba. Es un único marcado con variantes `max-lg:` y no
+  dibujo y el `aria-label`—, con los mismos iconos que Día y Semana. **En el móvil va
+  bajo el saludo**, sin píldora ni fondo (ya está sobre la tarjeta blanca), en **dos líneas**, las
+  temperaturas encima y más grandes y la lluvia debajo; desde `lg`, una sola línea bajo el saludo. Es un único marcado con variantes `max-lg:` y no
   dos (`data-tiempo` tiene que ser único). Antes decía `Lluvia 16–19 h` **sin porcentaje**, que no
   es lo que se pide en el resto de la app. El porcentaje del día solo desde el 20 %: aquí el sitio
   es lo que falta y un «3 %» no es algo que saber hoy. Sin ciudad, o con el proveedor caído, **no
@@ -2296,14 +2295,6 @@ decidió, y lo que se descartó:
   marca y **debajo, solo entonces, una línea** dice cuánto y a quién le llega. Solo en un plan con hora:
   en todo el día, cumpleaños y vacaciones no hay campana y la fila de la hora vuelve a dos columnas.
 
-**«Mañana» sube de noche** (`mananaVaPrimero`). La pregunta que se hace al acostarse es «¿qué hay
-mañana?», y con la tarjeta del día encima, la compra y las tareas, había que bajar para leerla. Sube
-justo bajo la tarjeta (y bajo el aviso de papeles) **desde las 20:00**, que es cuando el saludo ya
-dice «Buenas noches», y **desde las 18:00 si ya no queda ningún plan con hora**. Lo de todo el día
-no cuenta —no tiene hora y no se acaba—. Se descartó subirla por la mañana en un día vacío: sin
-planes no hay «ya está todo hecho», y a las 9:00 nadie piensa en mañana, por eso manda también la
-hora. Lo demás de «lo que viene» se queda abajo; `UpcomingEvents` se pinta dos veces, con `solo`.
-
 **La tarjeta es una sola superficie, y en escritorio, tres columnas.** Planes, tareas y menú eran
 tres cajas blancas con borde y sombra dentro de una caja melocotón, dentro de la pantalla: caja
 dentro de caja dentro de caja, con 12 px de aire entre cada una en el móvil. Ahora los tres bloques
@@ -2338,40 +2329,26 @@ respeta el orden de `selectTasks` —primero lo atrasado, después por fecha y p
 por arriba deja fuera lo menos urgente. Y "Atrasada · 17 jun" en vez de seis "Atrasada" idénticas,
 que no dejaban ver cuál llevaba un día y cuál un mes.
 
-**Lo que viene son tres cajas: «Mañana», «Próximos días» y «Próxima semana».** El bloque son los
-siete días siguientes (`selectUpcomingEvents`), y en una sola lista "Mañana a las nueve" y
-"Sáb 12" se leían con el mismo peso pese a no pedir lo mismo: lo de mañana se prepara esta noche y
-lo del sábado solo hay que saberlo.
+**Lo que viene es una semana, no tres listas** (24-12-2026, «una vista del calendario semanal y no una
+entrada en la agenda solo»). Justo bajo la tarjeta de hoy, `SemanaDeInicio` pinta **siete días desde hoy**
+con las mismas celdas del calendario —`MonthGrid` con la prop `dias`: el número, el tiempo, los puntos de
+quién tiene algo y las franjas de ausencia— y debajo **el detalle del día elegido**, que es el mismo
+`DayPanel` de Calendario (festivos, ausencias, cumpleaños, planes, tareas). Sustituye a «Mañana»,
+«Próximos días» y «Próxima semana», tres listas que había que leer enteras para saber cómo estaba la
+semana: en una rejilla se ve de un vistazo qué día está cargado y cuál está libre.
 
-- El reparto lo hace `partirPlanesProximos`. **El primer corte es mañana**, porque la pregunta
-  que se hace al acostarse —«¿qué hay
-  mañana?»— seguía teniendo que leerse dentro de una lista de dos días. En esa caja las filas **se
-  callan el día**: escribir «Mañana» delante de cada línea de una caja titulada «Mañana» es decir
-  lo mismo dos veces y gastar el ancho que necesita la hora.
-- **El segundo corte es el domingo, no «dentro de tres días».** En casa se habla de esta semana y
-  la que viene, no de distancias en días. La consecuencia es deliberada: un sábado la caja del
-  medio no se pinta y el lunes sale ya en «próxima semana». Y **mañana manda sobre el
-  calendario**: un domingo, el lunes va en «Mañana» y no en «Próxima semana», porque nadie llama
-  «la semana que viene» a mañana.
-- **El color va de cerca a lejos** —el amarillo de la sección, el salmón y el gris—, todos tokens
-  que ya existían, y no dice de quién es el plan: eso lo sigue diciendo el punto de cada fila.
-  Cada caja desaparece si no tiene nada.
-- El bloque se llamó "Esta semana" y el nombre mentía dos veces: `selectUpcomingEvents` es una
-  **ventana móvil** de mañana a hoy + 7 días —un sábado, "esta semana" llegaba hasta el sábado
-  siguiente— y además "Esta semana" ya es un tramo de la agenda del calendario, donde sí es la
-  semana natural con `endOfWeek`. La misma etiqueta decía dos cosas distintas en dos pantallas.
-
-**Cada día es un bloque, no una columna.** El día era una columna de ancho fijo en la primera
-fila, y la segunda cosa del mismo día dejaba ese hueco en blanco: la cuenta salía con una fila por
-día y se rompía justo cuando había dos, que es cuando el agrupado tenía que servir de algo. El día
-pasa a ser un **rótulo encima de lo suyo**, entero ("Miércoles 6"). No es un rótulo inventado: es
-el mismo de las cestas de `PendingItems` —`bg-surface`, `text-[11px]`, `uppercase`— y va en `h3` y
-no en una `section` con nombre, porque tres días serían tres landmarks anidados dentro del de la
-caja. **La etiqueta de quien lo lleva tampoco se repite** si el plan de arriba es suyo; el punto de
-color sigue en todas y quien escucha la fila lo sigue oyendo (`sr-only`). Lo que **no** se hace es
-reordenar por persona dentro del día: dentro de un día lo que se lee es la hora, y con cinco
-planes un grupo de persona casi siempre tendría una sola fila. El eje de persona existe y vive
-donde sí contesta algo, que es la agenda del calendario.
+- **Arranca en mañana, a cualquier hora**, y no en hoy: lo de hoy ya está arriba. Por eso se fue la regla
+  de que «Mañana» subiera de noche (`mananaVaPrimero`): la semana va **siempre** justo debajo de la
+  tarjeta, y la pregunta de al acostarse ya no necesita una hora de corte. Si el día elegido sale de la
+  ventana (pasa la medianoche con la pantalla abierta), vuelve a mañana.
+- **Son siete días desde hoy, no la semana natural**: un sábado sigue habiendo siete celdas, y la misma
+  ventana móvil que el calendario en móvil. Desaparecieron `selectUpcomingEvents`, `partirPlanesProximos`
+  y `agruparPlanesPorDia`, que repartían los planes en las tres cajas, y sus tests.
+- **Se descartó** dejar la agenda del calendario embebida: era una lista más, y lo que se pedía era la
+  vista. Tampoco se pinta antes de hidratar (la ventana sale de la hora del cliente).
+- **Las secciones de Inicio comparten estilo**: `HomeSection` ya no admite icono ni color de acento (un
+  filo de color y un icono en burbuja por sección eran cinco colores para decir lo mismo que el rótulo),
+  y las filas de «Lo demás por hacer» dicen la fecha como Tareas, «18 jun», no «06/18».
 
 **El aviso de los papeles que caducan** es lo único de la casa que se estropea solo y sin avisar:
 el DNI vale hasta que un día no vale. El dato estaba (`selectExpiryState`) y el recordatorio diario

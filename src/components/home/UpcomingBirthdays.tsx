@@ -1,7 +1,6 @@
 'use client'
 
 import { memo } from 'react'
-import { PartyPopper } from 'lucide-react'
 import { HomeSection } from '@/components/ui/HomeSection'
 import { SectionLink } from '@/components/ui/SectionLink'
 import { agrupaCumplesPorDia, diaDeCumple, type CumpleEnCasa } from '@/lib/birthdays'
@@ -42,8 +41,6 @@ export const UpcomingBirthdays = memo(function UpcomingBirthdays({ cumples, onOp
   return (
     <HomeSection
       label={t.inicio.cumples.titulo}
-      icon={PartyPopper}
-      accentColor="#D96C6C"
       footer={soloApuntados
         ? <SectionLink href="/calendar">{t.inicio.verCalendario}</SectionLink>
         : <SectionLink href="/settings">{t.inicio.cumples.verLaFamilia}</SectionLink>}

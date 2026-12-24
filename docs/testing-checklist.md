@@ -116,9 +116,13 @@ mostrar el aviso. En un Android real, con el build publicado:
       tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
       hoy en «Tareas de hoy», lo de la compra en la cesta principal. Una casa sin listas no ve la
       fila de la compra. El botón atrás del móvil cierra el formulario y no saca de Inicio.
-- [ ] **«Mañana» sube de noche.** A partir de las 20:00 (o de las 18:00 si ya no queda ningún plan
-      con hora), la caja de mañana pasa justo debajo de la tarjeta del día; antes, sigue al final.
-      No sale dos veces. Por la mañana, aunque el día esté vacío, no sube.
+- [ ] **La semana de Inicio** (24-12-2026). Justo bajo la tarjeta del día, «Esta semana»: siete días
+      desde hoy con su número, el tiempo y los puntos de quién tiene algo, y debajo el detalle de
+      **mañana** (a cualquier hora). Tocar otro día cambia el detalle; un plan se abre en edición.
+      No hay cajas «Mañana», «Próximos días» ni «Próxima semana». A 390 px la tira no desborda y las
+      celdas miden 44 px.
+- [ ] **La tarjeta de hoy es blanca y compacta.** Saludo en pequeño, el tiempo debajo si hay ciudad y
+      el `+` a la derecha, sin casita ni saludo grande. «Lo demás por hacer» dice «18 jun», no «06/18».
 - [ ] **La compra se ve sin desplegar.** Salen las tres primeras cosas de la cesta principal, con su
       check, y un pliegue «Y 10 más · Casa, Farmacia…» que abre todas las listas. Marcar una sin
       abrir nada la quita. Con pocas cosas y una sola lista, no hay pliegue.

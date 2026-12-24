@@ -1,4 +1,4 @@
-import { eachDayOfInterval, endOfMonth, endOfWeek, getDate, getDay, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek } from 'date-fns'
+import { eachDayOfInterval, endOfMonth, endOfWeek, getDate, getDay, isSameDay, isSameMonth, isToday, isWeekend, startOfMonth, startOfWeek } from 'date-fns'
 import { DayCell } from './DayCell'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 import { carrilDeAusencias, eventCoversDay, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, topeDeFranjas } from '@/lib/events'
@@ -16,13 +16,16 @@ import { SIN_TIEMPO, type TiempoPorDia } from '@/lib/tiempo'
  * podía: el 1 de octubre se veía y no respondía. Lo que los separa de los del mes
  * es el gris del número, no que estén muertos.
 
- * Es siempre el mes entero. La variante de "siete días" que tenía antes se
- * mudó a `WeekStrip`, que es quien la necesita, y con ella se fueron las dos
- * densidades: la ancha con títulos dentro de las celdas no la usaba nadie.
+ * Es el mes entero, **salvo si se le pasa `dias`** (24-12-2026): Inicio pinta con esta misma rejilla
+ * los siete días que vienen, desde hoy, para que la semana de la casa se lea como en el calendario —
+ * el tiempo, las franjas de quien falta, los puntos de lo que hay— y no como una lista. En ese caso las
+ * letras de arriba salen de cada día (no empiezan en lunes) y ningún día es «de otro mes».
  */
 
 interface MonthGridProps {
   currentMonth: Date
+  /** Los días a pintar, en vez de los del mes (una semana móvil). Las celdas son las mismas. */
+  dias?: Date[]
   selectedDay: Date
   events: Event[]
   /** Pendientes de toda la familia; cada día se queda con las que le tocan. */
@@ -45,13 +48,15 @@ function getMonthDays(month: Date): Date[] {
   })
 }
 
-export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, members, tiempo = SIN_TIEMPO, onSelectDay, onCreateDay, onOpenEvent }: MonthGridProps) {
+export function MonthGrid({ currentMonth, dias, selectedDay, events, tasks, kids, members, tiempo = SIN_TIEMPO, onSelectDay, onCreateDay, onOpenEvent }: MonthGridProps) {
   // Con previsión (hay ciudad), **todas** las celdas dejan sitio arriba para el tiempo, también las de
   // los días que quedan fuera de ella: si no, las filas con tiempo medirían unos píxeles más que las
   // de antes de hoy y la rejilla se vería descuadrada. Sin ciudad, el mes es el de siempre.
   const hayTiempo = Object.keys(tiempo).length > 0
   const t = useT().calendario
-  const days = getMonthDays(currentMonth)
+  const days = dias ?? getMonthDays(currentMonth)
+  // Las letras de la cabecera: las del calendario (de lunes a domingo) o, en una semana móvil, las de cada día.
+  const letras = dias ? dias.map(d => t.iniciales[(getDay(d) + 6) % 7]) : t.iniciales
   const hoyStr = getLocalDateString(new Date())
 
   /**
@@ -62,9 +67,11 @@ export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, memb
    * `getDay` da 0 para el domingo y la rejilla empieza en lunes, de ahí el
    * desplazamiento: es la misma cuenta que ordena `DAY_LABELS`.
    */
-  const columnaDeHoy = days.some(d => isToday(d) && isSameMonth(d, currentMonth))
-    ? (getDay(new Date()) + 6) % 7
-    : null
+  const columnaDeHoy = dias
+    ? dias.findIndex(d => isToday(d))
+    : days.some(d => isToday(d) && isSameMonth(d, currentMonth))
+      ? (getDay(new Date()) + 6) % 7
+      : null
 
   /**
    * Lo que hay cada día, resuelto **antes** de pintar nada.
@@ -117,7 +124,7 @@ export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, memb
        líneas, y a 52 px de celda las dos se fundían en ruido. */
     <div className="rejilla-mes">
       <div className="grid grid-cols-7 border-b border-line">
-        {t.iniciales.map((label, i) => (
+        {letras.map((label, i) => (
           <div
             // El índice y no la letra: en inglés se repiten («T» y «S» salen dos
             // veces) y React se queja de claves duplicadas.
@@ -127,7 +134,7 @@ export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, memb
             // índice de columna y no una fecha —no hay ninguna—: son las dos
             // últimas de `DAY_LABELS`.
             className={`flex h-7 items-center justify-center text-[11px] font-bold uppercase tracking-widest ${
-              i >= 5 ? 'dia-libre' : ''
+              (dias ? isWeekend(dias[i]) : i >= 5) ? 'dia-libre' : ''
             } ${columnaDeHoy === i ? 'text-muted lg:text-hoy-strong' : 'text-muted'}`}
           >
             {/**
@@ -177,7 +184,7 @@ export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, memb
               day={day}
               dayNumber={getDate(day)}
               isToday={isToday(day)}
-              fueraDeMes={!isSameMonth(day, currentMonth)}
+              fueraDeMes={!dias && !isSameMonth(day, currentMonth)}
               isSelected={isSameDay(day, selectedDay)}
               events={delDia}
               tasks={tasks.filter(t => t.due_date && (t.due_date < hoyStr ? diaStr === hoyStr : t.due_date === diaStr))}

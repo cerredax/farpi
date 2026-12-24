@@ -1,11 +1,13 @@
 'use client'
 
 import { memo, useMemo } from 'react'
-import { ListChecks } from 'lucide-react'
+import { format } from 'date-fns'
 import { HomeSection } from '@/components/ui/HomeSection'
 import { SectionLink } from '@/components/ui/SectionLink'
 import { CircleCheck } from '@/components/ui/CircleCheck'
-import { useT } from '@/lib/i18n/contexto'
+import { parseLocalDate } from '@/lib/date-utils'
+import { useIdioma, useT } from '@/lib/i18n/contexto'
+import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { Task } from '@/types'
 
 interface HomeTasksProps {
@@ -16,6 +18,7 @@ interface HomeTasksProps {
 
 export const HomeTasks = memo(function HomeTasks({ pendingTasks, onToggle }: HomeTasksProps) {
   const t = useT()
+  const locale = localeDeFechas(useIdioma())
   const visible = useMemo(() => pendingTasks.slice(0, 5), [pendingTasks])
 
   // Sin nada pendiente, la sección entera desaparece en vez de enseñar "La casa
@@ -29,8 +32,6 @@ export const HomeTasks = memo(function HomeTasks({ pendingTasks, onToggle }: Hom
   return (
     <HomeSection
       label={t.inicio.tareas.titulo}
-      icon={ListChecks}
-      accentColor="#8BA888"
       footer={
         <SectionLink href="/tasks">{t.inicio.tareas.verTodas}</SectionLink>
       }
@@ -50,7 +51,8 @@ export const HomeTasks = memo(function HomeTasks({ pendingTasks, onToggle }: Hom
             <p className="flex-1 text-sm font-medium text-ink leading-snug">{task.title}</p>
             {task.due_date && (
               <span className="text-[11px] font-semibold text-muted flex-shrink-0">
-                {task.due_date.slice(5).replace('-', '/')}
+                {/* «18 jun», como en Tareas: aquí salía «06/18», mes y día al revés, en una app en español. */}
+                {format(parseLocalDate(task.due_date), t.tareas.tarjeta.formatoVencimiento, { locale })}
               </span>
             )}
           </li>

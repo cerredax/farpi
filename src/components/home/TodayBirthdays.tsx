@@ -37,7 +37,8 @@ export const TodayBirthdays = memo(function TodayBirthdays({ cumples, onOpen }: 
   const t = useT()
   if (cumples.length === 0) return null
 
-  const tarjeta = 'rounded-3xl border border-white bg-white/80 shadow-sm'
+  // Una fila de la tarjeta de hoy, separada por un filete: ya no es una caja suelta (24-12-2026).
+  const tarjeta = 'border-t border-hairline bg-primary-tint'
 
   if (cumples.length === 1) {
     const [cumple] = cumples

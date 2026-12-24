@@ -23,12 +23,14 @@ test('Inicio destaca el siguiente plan y permite desplegar el menú del día', a
   await expect(siguiente).toBeInViewport()
   await expect(page.getByRole('button', { name: /Próximo plan: Pediatra de Cris/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Tareas de hoy' })).toBeVisible()
+  // La semana asoma en la primera pantalla (24-12-2026): el título de «Esta semana» queda por encima de la barra de abajo.
+  // Antes era el de «Listas de casa»; ahora lo que viene va justo debajo de lo de hoy y la compra baja detrás.
   await expect.poll(async () => {
-    const listas = await page.getByRole('heading', { name: /Listas de casa/ }).boundingBox()
+    const semana = await page.getByRole('heading', { name: 'Esta semana' }).boundingBox()
     const barra = await page.getByRole('navigation').filter({
       has: page.getByRole('button', { name: 'Más', exact: true }),
     }).boundingBox()
-    return !!listas && !!barra && listas.y + listas.height <= barra.y
+    return !!semana && !!barra && semana.y + semana.height <= barra.y
   }).toBe(true)
 
   await expect(page.getByRole('heading', { name: 'Comidas' })).toBeVisible()

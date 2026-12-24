@@ -1,4 +1,3 @@
-import { endOfWeek } from 'date-fns'
 import { extractDate, extractTime } from './date-utils'
 import { ANTELACIONES_DE_AVISO, DURACION_SIN_HORA_FIN } from './constants'
 import type { Event, EventDraft, EventKind, FamilyMember } from '@/types'
@@ -362,61 +361,4 @@ export function siguientePlan(events: Event[], ahora: Date): Event | null {
     if (!siguiente || event.start_at < siguiente.start_at) siguiente = event
   }
   return siguiente
-}
-
-/**
- * Parte los planes que vienen en tres: **mañana**, el resto de **esta semana** y
- * lo que ya cae en **la que viene**.
- *
- * Mañana tiene caja propia (como en la agenda, `tramoDeAgenda`). El segundo corte
- * es el **domingo**, no "dentro de tres días": en casa se habla de esta semana y
- * la que viene, así que un sábado la caja del medio queda vacía. Todo por día
- * natural: un plan de mañana a las 23:00 es de mañana.
- */
-export function partirPlanesProximos(
-  events: Event[],
-  hoy: Date = new Date(),
-): { manana: Event[]; proximos: Event[]; proximaSemana: Event[] } {
-  // Constructor de tres partes: así el fin de mes cae en el siguiente sin milisegundos.
-  const diaManana = localDay(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1))
-  const finDeSemana = localDay(endOfWeek(hoy, { weekStartsOn: 1 }))
-  const manana: Event[] = []
-  const proximos: Event[] = []
-  const proximaSemana: Event[] = []
-  for (const event of events) {
-    const dia = extractDate(event.start_at)
-    // Mañana manda sobre el calendario: un domingo, el lunes es mañana antes que
-    // ser la semana que viene.
-    if (dia <= diaManana) manana.push(event)
-    else if (dia <= finDeSemana) proximos.push(event)
-    else proximaSemana.push(event)
-  }
-  return { manana, proximos, proximaSemana }
-}
-
-/** Un día de "lo que viene", con lo que cae en él en orden de hora. */
-export interface DiaDePlanes {
-  /** El día en yyyy-MM-dd, que es la clave con la que se compara en toda la app. */
-  dia: string
-  events: Event[]
-}
-
-/**
- * Junta en bloques los planes que caen el mismo día.
- *
- * El día es un rótulo encima de lo suyo y las filas se quedan con la hora.
- *
- * **Cuenta con que los planes vienen ordenados por fecha** (como los deja
- * `selectUpcomingEvents`): basta mirar el bloque anterior. Sin ordenar, un día
- * podría salir dos veces.
- */
-export function agruparPlanesPorDia(events: Event[]): DiaDePlanes[] {
-  const dias: DiaDePlanes[] = []
-  for (const event of events) {
-    const dia = extractDate(event.start_at)
-    const ultimo = dias[dias.length - 1]
-    if (ultimo && ultimo.dia === dia) ultimo.events.push(event)
-    else dias.push({ dia, events: [event] })
-  }
-  return dias
 }

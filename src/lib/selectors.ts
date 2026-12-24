@@ -1,4 +1,4 @@
-import { extractDate, getLocalDateString, isSameLocalDay, parseLocalDate } from './date-utils'
+import { extractDate, getLocalDateString, parseLocalDate } from './date-utils'
 import { eventCoversDay, isAbsence, isBirthday, isDigestPlan } from './events'
 import { DIAS_AVISO_CADUCIDAD, DIAS_VALIDEZ_INVITACION, DOC_CATEGORIES, MEAL_SLOTS, TASK_PRIORITIES } from './constants'
 import { assigneeKeyOf } from './assignees'
@@ -254,31 +254,6 @@ export function selectTodayEvents(events: Event[]): Event[] {
   // Solo planes: vacaciones, descansos y festivos durarían días y saldrían aquí
   // todas las mañanas.
   return events.filter(e => isDigestPlan(e) && eventCoversDay(e, today))
-}
-
-/**
- * Lo que viene en los próximos días, sin contar hoy. Las vacaciones se quedan fuera
- * (son del calendario).
- *
- * El bloque se llama **"Próximos días"** y no "Esta semana": es una ventana móvil de
- * siete días desde mañana, y "Esta semana" ya significa la semana natural en
- * `agenda.ts`.
- */
-export function selectUpcomingEvents(events: Event[], limit = 5, dias = 7): Event[] {
-  const now = new Date()
-  const todayStr = getLocalDateString()
-  const hasta = getLocalDateString(new Date(now.getTime() + dias * 86_400_000))
-
-  return events
-    .filter(e => {
-      if (!isDigestPlan(e)) return false
-      const d = new Date(e.start_at)
-      if (isSameLocalDay(d, now)) return false
-      const dia = getLocalDateString(d)
-      return dia > todayStr && dia <= hasta
-    })
-    .sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime())
-    .slice(0, limit)
 }
 
 /** Qué le pasa a un documento con su fecha de caducidad. `null` = no caduca. */

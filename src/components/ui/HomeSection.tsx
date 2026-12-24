@@ -1,12 +1,7 @@
-import { ElementType } from 'react'
 import { CardSection } from './Card'
 
 interface HomeSectionProps {
   label: string
-  /** Icono + color que identifican la sección entre las cuatro de Inicio,
-   *  tanto en la etiqueta como en el borde de la tarjeta. */
-  icon?: ElementType
-  accentColor?: string
   /** Con `emptyState`, para las secciones que se quedan diciendo qué pasa. Una
    *  sección que preferiría desaparecer no los pasa: devuelve `null` y ya. */
   isEmpty?: boolean
@@ -17,13 +12,13 @@ interface HomeSectionProps {
   children: React.ReactNode
 }
 
-export function HomeSection({ label, icon, accentColor, isEmpty = false, emptyState = null, accion, footer, children }: HomeSectionProps) {
+export function HomeSection({ label, isEmpty = false, emptyState = null, accion, footer, children }: HomeSectionProps) {
   return (
-    <CardSection label={label} icon={icon} accentColor={accentColor} accion={accion}>
-      <div
-        className="bg-white rounded-2xl border border-surface shadow-sm overflow-hidden"
-        style={accentColor ? { borderLeft: `3px solid ${accentColor}` } : undefined}
-      >
+    <CardSection label={label} accion={accion}>
+      {/* Una sola tarjeta para todas las secciones de Inicio (24-12-2026): blanca, con borde fino y sin
+          filo de color a un lado. Los cuatro colores de acento y los iconos en burbuja no significaban nada
+          —no decían de quién era ni qué urgía— y cada sección se leía con un lenguaje distinto. */}
+      <div className="bg-white rounded-2xl border border-line shadow-sm overflow-hidden">
         {isEmpty ? emptyState : children}
         <div className="border-t border-hairline px-4">
           {footer}

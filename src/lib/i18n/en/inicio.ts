@@ -94,11 +94,8 @@ export const inicio: typeof es = {
     marcarCompletada: 'Mark as done',
   },
 
-  proximos: {
-    manana: 'Tomorrow',
-    proximosDias: 'Coming days',
-    proximaSemana: 'Next week',
-    formatoDia: 'EEEE d',
+  semana: {
+    titulo: 'This week',
   },
 
   cumples: {

@@ -5,11 +5,13 @@ import { useMemo, useState } from 'react'
 import { useStore } from '@/lib/store-context'
 import { useT } from '@/lib/i18n/contexto'
 import { useIsClient } from '@/hooks/useIsClient'
-import { getDayPeriod, getGreeting } from '@/lib/date-utils'
+import { getGreeting } from '@/lib/date-utils'
 import { normalizaParaBuscar } from '@/lib/text'
-import { selectExpiringDocs, selectTodayEvents, selectTodayTasks, selectUpcomingEvents } from '@/lib/selectors'
+import { selectExpiringDocs, selectTodayEvents, selectTodayTasks } from '@/lib/selectors'
 import { cumplesDeLaCasa, type CumpleEnCasa } from '@/lib/birthdays'
-import { mananaVaPrimero } from '@/lib/inicio'
+import { isBirthday } from '@/lib/events'
+import { lugarDeLaFamilia } from '@/lib/tiempo'
+import { useTiempo } from '@/hooks/useTiempo'
 import { TodayEvents } from './TodayEvents'
 import { TodayBirthdays } from './TodayBirthdays'
 import { UpcomingBirthdays } from './UpcomingBirthdays'
@@ -19,8 +21,7 @@ import { PendingItems } from './PendingItems'
 import { HomeTasks } from './HomeTasks'
 import { ExpiringDocs } from './ExpiringDocs'
 import { ActivarAvisos } from './ActivarAvisos'
-import { UpcomingEvents } from './UpcomingEvents'
-import { DayIllustration } from './DayIllustration'
+import { SemanaDeInicio } from './SemanaDeInicio'
 import { MenuDeAlta, type QueApuntar } from './MenuDeAlta'
 import { ResumenDelDia } from './ResumenDelDia'
 import { TiempoDeHoy } from './TiempoDeHoy'
@@ -36,7 +37,7 @@ import type { Child, Event, Task } from '@/types'
 
 export function HomeView() {
   const t = useT()
-  const { kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleTask, toggleListItem, createListItem, createTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
+  const { family, kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleTask, toggleListItem, createListItem, createTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
   const [confirmTask, setConfirmTask] = useState<Task | null>(null)
   /** Si está abierto el sheet de apuntar algo en la cesta. */
   const [apuntandoEnCesta, setApuntandoEnCesta] = useState(false)
@@ -108,7 +109,11 @@ export function HomeView() {
   }
 
   const todayEvents = useMemo(() => selectTodayEvents(allEvents), [allEvents])
-  const upcoming    = useMemo(() => selectUpcomingEvents(allEvents), [allEvents])
+  // La semana usa lo mismo que el calendario: los planes por un lado y los cumpleaños aparte, y el tiempo de la
+  // ciudad de la familia (sin ciudad, o si el proveedor falla, vacío y la semana va sin tiempo).
+  const eventosSemana = useMemo(() => allEvents.filter(e => !isBirthday(e)), [allEvents])
+  const cumplesSemana = useMemo(() => allEvents.filter(isBirthday), [allEvents])
+  const { dias: tiempoSemana } = useTiempo(lugarDeLaFamilia(family))
 
   // Lo único de la casa que se estropea solo y sin avisar. Los días en que no
   // hay nada que renovar, esto no pinta nada.
@@ -188,11 +193,6 @@ export function HomeView() {
   // que nada salte.
   const ahora = useIsClient() ? new Date() : null
 
-  // De noche —o con la tarde ya hecha— lo que se pregunta es qué hay mañana, y esa
-  // caja sube bajo la tarjeta del día. Con el mismo reloj que el saludo, y nunca
-  // antes de hidratar.
-  const mananaArriba = ahora ? mananaVaPrimero(ahora, todayEvents) : false
-
   return (
     // Los sheets van **fuera** del contenedor de abajo, y no es cosmética: ese
     // div lleva `space-y-6`, que separa a sus hijos con un margen. Un
@@ -223,70 +223,70 @@ export function HomeView() {
           hace el CSS y no un `useMemo` que tendría que repetir aquí la regla de
           vacío de cada una. */}
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6 lg:max-w-5xl lg:px-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start lg:[&>*:last-child:nth-child(even)]:col-span-2">
-        <div className="relative overflow-hidden rounded-[2rem] border border-line bg-warm p-4 shadow-sm lg:col-span-2 lg:p-6">
-          {ahora && <DayIllustration period={getDayPeriod(ahora)} />}
-          <div className="relative flex flex-col gap-2.5">
-            {/* **La cabecera en el móvil es una rejilla de dos filas** (24-12-2026: el saludo, el
-                tiempo y el `+` se comían 134 px antes del primer plan; ahora ~100): el saludo
-                arriba, a lo ancho, y debajo el tiempo a la izquierda y el `+` a la derecha. La
-                casa de la esquina (64 px) acaba antes de que empiece esa segunda fila, así que
-                ni el `+` ni el tiempo se le meten debajo aunque no haya ciudad.
-
-                Desde `lg` vuelve a ser una columna, como siempre: el saludo con el tiempo debajo
-                y, aparte, la fila de «Siguiente» con el `+`. La caja del medio y la de
-                `ResumenDelDia` son `contents` en el móvil, para que sus hijos sean celdas de la
-                rejilla, y bloque y fila en escritorio. El alto mínimo del saludo es lo que
-                impide que salte al hidratar. */}
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 lg:flex lg:flex-col lg:items-stretch lg:gap-2.5">
-              <div className="contents lg:block lg:min-h-[3.25rem]">
-                <div className="min-h-6 max-lg:col-span-2 lg:min-h-8">
-                  {ahora && <p className="text-lg font-bold text-ink leading-tight lg:text-2xl">{getGreeting(ahora, t.inicio.saludo)}</p>}
+        {/* **La tarjeta de hoy es una sola superficie blanca** (24-12-2026): arriba una cabecera corta —el saludo,
+            en pequeño, el tiempo y el `+`— y debajo, separados por filetes, los planes, las tareas y las
+            comidas de hoy. Era una tarjeta crema con degradado, una casita con sol y un saludo en grande que se
+            llevaban lo mejor de la pantalla para no decir nada que no dijera ya la barra de arriba (la fecha) y
+            el propio contenido. Ahora lo primero que se ve de la pantalla son los planes. */}
+        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:col-span-2">
+          <div className="p-4 lg:px-6 lg:py-5">
+            {/* **La cabecera es una sola fila** (24-12-2026). En el móvil: a la izquierda el saludo, en pequeño, y
+                debajo el tiempo si lo hay —centrados contra el `+`, que va a la derecha, así que sin ciudad la
+                fila no deja un hueco bajo el saludo—. Desde `lg`: el saludo, la línea de «Siguiente» (que
+                ocupa lo que sobra) y el `+`, todo en la misma fila. `ResumenDelDia` es `contents` en el móvil
+                para que el `+` sea una celda de esta rejilla. El alto mínimo del saludo es lo que impide que salte
+                al hidratar. */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 lg:flex lg:gap-6">
+              <div className="flex min-h-11 min-w-0 flex-col justify-center gap-1 lg:min-h-0 lg:flex-shrink-0 lg:flex-row lg:items-baseline lg:gap-4">
+                <div className="min-h-5 lg:min-h-8">
+                  {ahora && <p className="text-sm font-semibold text-muted leading-tight lg:text-xl lg:text-ink lg:font-bold">{getGreeting(ahora, t.inicio.saludo)}</p>}
                 </div>
                 <TiempoDeHoy ahora={ahora} />
               </div>
 
               <ResumenDelDia events={todayEvents} ahora={ahora} onAlta={() => setAltaAbierta(true)} />
             </div>
+          </div>
 
-            {/* Las etiquetas de los hijos vivían aquí debajo: ocupaban una fila
-                entera para repetir nombres que ya salen en cada plan. */}
-            <TodayBirthdays cumples={cumplesHoy} onOpen={abrirCumple} />
+          <TodayBirthdays cumples={cumplesHoy} onOpen={abrirCumple} />
 
-            {/* **Una sola superficie** con separadores, y no tres cajas blancas con
-                borde y sombra dentro de la tarjeta (caja dentro de caja dentro de
-                caja). Cada bloque solo pone su rótulo y sus filas; el recuadro y las
-                líneas entre ellos son de aquí.
-
-                En escritorio los bloques que haya se reparten **en columnas del
-                mismo ancho** (`grid-flow-col`: tantas como bloques, no tres fijas) y
-                las líneas pasan a ser verticales. Por debajo de `lg` no cambia nada:
-                siguen apilados. `empty:hidden` apaga el recuadro cuando ningún bloque
-                tiene nada que decir —un día solo con un cumpleaños—, que de otro modo
-                sería una caja blanca vacía. */}
-            <div className="divide-y divide-hairline overflow-hidden rounded-3xl border border-white bg-white/80 shadow-sm empty:hidden lg:grid lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-              <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} ahora={ahora} />
-              <TodayTasks tasks={tareasHoy} onToggle={handleTaskToggle} />
-              <TodayMealsRow meals={todayMeals} />
-            </div>
+          {/* Los bloques que haya, con filetes entre ellos. En escritorio se reparten **en columnas del mismo
+              ancho** (`grid-flow-col`: tantas como bloques) y los filetes pasan a ser verticales. `empty:hidden`
+              apaga el recuadro cuando ningún bloque tiene nada que decir —un día solo con un cumpleaños—. */}
+          <div className="divide-y divide-hairline border-t border-hairline empty:hidden lg:grid lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:divide-x lg:divide-y-0">
+            <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} ahora={ahora} />
+            <TodayTasks tasks={tareasHoy} onToggle={handleTaskToggle} />
+            <TodayMealsRow meals={todayMeals} />
           </div>
         </div>
 
-        {/* Pegado a la tarjeta del día porque es lo que más caduca —valga la
-            palabra— de todo lo que hay debajo: un DNI vencido estropea el
-            viaje del mes que viene, y la compra puede esperar al scroll. */}
+        {/* Pegado a la tarjeta del día porque es lo que más caduca —valga la palabra— de todo lo que hay
+            debajo: un DNI vencido estropea el viaje del mes que viene, y la compra puede esperar al scroll. */}
         <ExpiringDocs docs={papeles} />
 
-        {/* De noche, «Mañana» sube aquí (`mananaVaPrimero`) y el resto de lo que
-            viene se queda abajo, donde estaba. */}
-        {mananaArriba && (
-          <UpcomingEvents events={upcoming} kids={kids} members={members} onOpen={setEventoAbierto} solo="manana" />
+        {/* **La semana que viene, como una semana** (24-12-2026): siete celdas con el tiempo y lo que hay cada día, y
+            debajo el detalle del día elegido, que arranca en mañana. Sustituye a «Mañana», «Próximos días» y
+            «Próxima semana», tres listas que había que leer enteras para saber cómo estaba la semana. */}
+        {ahora && (
+          <div className="lg:col-span-2">
+            <SemanaDeInicio
+              ahora={ahora}
+              events={eventosSemana}
+              cumples={cumplesSemana}
+              tasks={pendingTasks}
+              tiempo={tiempoSemana}
+              kids={kids}
+              members={members}
+              onOpen={setEventoAbierto}
+              onToggleTask={handleTaskToggle}
+            />
+          </div>
         )}
 
         {/* Solo mientras nadie haya activado los avisos en este móvil. */}
         <ActivarAvisos />
 
-        {/* Después de hoy, lo que se toca a diario: la compra pendiente y las
-            tareas. Lo que viene cierra. */}
+        {/* Lo que se toca a diario: la compra pendiente y las tareas. */}
         <PendingItems
           items={pendingItems}
           onToggle={toggleListItem}
@@ -296,7 +296,6 @@ export function HomeView() {
           principal={cestaDestino?.id}
         />
         <HomeTasks pendingTasks={tareasResto} onToggle={handleTaskToggle} />
-        <UpcomingEvents events={upcoming} kids={kids} members={members} onOpen={setEventoAbierto} solo={mananaArriba ? 'resto' : undefined} />
         <UpcomingBirthdays cumples={cumplesProximos} onOpen={abrirCumple} />
       </div>
 

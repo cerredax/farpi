@@ -26,7 +26,6 @@ import {
   selectVisibleDocuments,
   selectTodayEvents,
   selectTodayMeals,
-  selectUpcomingEvents,
 } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { document, event, list, listItem, meal, task } from './fixtures'
@@ -284,48 +283,6 @@ test.describe('eventos', () => {
       event({ title: 'Hispanidad', kind: 'festivo', ...rango }),
     ])
     expect(r.map(e => e.title)).toEqual(['cita'])
-  })
-
-  test('selectUpcomingEvents excluye hoy y el pasado, y ordena por fecha', () => {
-    const manana = getLocalDateString(new Date(Date.now() + 86400000))
-    const pasado = getLocalDateString(new Date(Date.now() + 3 * 86400000))
-    const hoy = getLocalDateString()
-    const r = selectUpcomingEvents([
-      event({ title: 'dentro-de-3', start_at: `${pasado}T10:00:00` }),
-      event({ title: 'manana', start_at: `${manana}T10:00:00` }),
-      event({ title: 'hoy', start_at: `${hoy}T10:00:00` }),
-      event({ title: 'ayer', start_at: '2020-01-01T10:00:00' }),
-    ])
-    expect(r.map(e => e.title)).toEqual(['manana', 'dentro-de-3'])
-  })
-
-  test('selectUpcomingEvents no pasa de la próxima semana', () => {
-    const dentroDe6 = getLocalDateString(new Date(Date.now() + 6 * 86400000))
-    const dentroDe20 = getLocalDateString(new Date(Date.now() + 20 * 86400000))
-    const r = selectUpcomingEvents([
-      event({ title: 'esta-semana', start_at: `${dentroDe6}T10:00:00` }),
-      event({ title: 'dentro-de-20-dias', start_at: `${dentroDe20}T10:00:00` }),
-    ])
-    expect(r.map(e => e.title)).toEqual(['esta-semana'])
-  })
-
-  test('selectUpcomingEvents deja fuera vacaciones, descansos y festivos', () => {
-    const manana = getLocalDateString(new Date(Date.now() + 86400000))
-    const rango = { all_day: true, start_at: `${manana}T00:00:00`, end_at: `${manana}T00:00:00` }
-    const r = selectUpcomingEvents([
-      event({ title: 'cita', start_at: `${manana}T10:00:00` }),
-      event({ title: 'playa', kind: 'vacaciones', ...rango }),
-      event({ title: 'libra la abuela', kind: 'descanso', ...rango }),
-      event({ title: 'Hispanidad', kind: 'festivo', ...rango }),
-    ])
-    expect(r.map(e => e.title)).toEqual(['cita'])
-  })
-
-  test('selectUpcomingEvents respeta el límite', () => {
-    const eventos = Array.from({ length: 8 }, (_, i) =>
-      event({ start_at: `${getLocalDateString(new Date(Date.now() + (i + 1) * 86400000))}T10:00:00` }))
-    expect(selectUpcomingEvents(eventos)).toHaveLength(5)
-    expect(selectUpcomingEvents(eventos, 2)).toHaveLength(2)
   })
 })
 

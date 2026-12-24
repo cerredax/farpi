@@ -110,12 +110,9 @@ export const inicio = {
     marcarCompletada: 'Marcar como completada',
   },
 
-  proximos: {
-    manana: 'Mañana',
-    proximosDias: 'Próximos días',
-    proximaSemana: 'Próxima semana',
-    /** El día que encabeza un bloque: «Miércoles 6». */
-    formatoDia: 'EEEE d',
+  /** Lo que viene, como una semana (`SemanaDeInicio`). */
+  semana: {
+    titulo: 'Esta semana',
   },
 
   cumples: {

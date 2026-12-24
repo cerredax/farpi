@@ -21,6 +21,8 @@ interface TodayEventsProps {
   calmMessage: string | null
   /** Abrir lo apuntado. Tocar un plan lo abre, igual que en el calendario. */
   onOpen: (event: Event) => void
+  /** Apuntar un plan nuevo: lo ofrece el mensaje de «un día sin agenda» en escritorio. */
+  onApuntar: () => void
   /**
    * La hora a la que se está mirando la pantalla, o `null` hasta que hidrata.
    * Viene de arriba, que es donde ya se calcula para el saludo: dos relojes en
@@ -38,17 +40,30 @@ function formatTime(dateStr: string) {
  * —"¿qué tenemos hoy?"— y separarlos obligaba a leer dos bloques seguidos que
  * decían casi lo mismo: el saludo ya adelantaba el próximo evento.
  */
-export const TodayEvents = memo(function TodayEvents({ events, kids, members, calmMessage, onOpen, ahora }: TodayEventsProps) {
+export const TodayEvents = memo(function TodayEvents({ events, kids, members, calmMessage, onOpen, onApuntar, ahora }: TodayEventsProps) {
   const t = useT()
   const [mostrarTerminados, setMostrarTerminados] = useState(false)
   if (events.length === 0) {
     if (!calmMessage) return null
+    // En escritorio la columna mide lo que la de Comidas, y un mensaje pequeño a media altura la dejaba casi vacía
+    // (24-12-2026): lleva su rótulo, como las otras, y el mensaje va **centrado**, con el corazón más grande y un
+    // enlace para apuntar un plan. En el móvil sigue siendo una sola fila compacta, sin enlace.
     return (
-      <div className="flex items-center gap-2.5 px-4 py-2.5">
-        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-2xl bg-[#F1E6D8] text-[#9A6B55]">
-          <Heart size={16} fill="currentColor" strokeWidth={2.4} />
-        </span>
-        <p className="min-w-0 text-sm font-bold text-ink leading-snug">{calmMessage}</p>
+      <div className="flex flex-col lg:h-full">
+        <h2 className="hidden px-4 py-2 text-xs font-bold text-muted lg:block">{t.inicio.planesDeHoy}</h2>
+        <div className="flex items-center gap-2.5 px-4 py-2.5 lg:flex-1 lg:flex-col lg:justify-center lg:gap-3 lg:py-8 lg:text-center">
+          <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-2xl bg-[#F1E6D8] text-[#9A6B55] lg:h-14 lg:w-14 lg:rounded-3xl">
+            <Heart className="h-4 w-4 lg:h-7 lg:w-7" fill="currentColor" strokeWidth={2.4} />
+          </span>
+          <p className="min-w-0 text-sm font-bold text-ink leading-snug lg:text-base">{calmMessage}</p>
+          <button
+            type="button"
+            onClick={onApuntar}
+            className="hidden min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary-strong hover:bg-primary-tint lg:inline-flex"
+          >
+            {t.inicio.apuntarUnPlan}
+          </button>
+        </div>
       </div>
     )
   }

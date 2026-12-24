@@ -9,6 +9,7 @@ export const inicio: typeof es = {
   formatoFecha: 'EEEE, d MMMM',
   calmaTotal: 'A quiet day ahead. The house can breathe a little.',
   sinAgenda: 'Nothing on the calendar today',
+  apuntarUnPlan: 'Add a plan',
   anadirA: (cesta: string) => `Add to ${cesta}`,
 
   siguiente: {

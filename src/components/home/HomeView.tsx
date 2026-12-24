@@ -239,7 +239,7 @@ export function HomeView() {
                 agranda la cabecera 8 px (se come casi todo el relleno de la tarjeta, y le deja 4 px de aire). El alto mínimo del saludo es lo que impide
                 que salte al hidratar. */}
             <div className="flex items-center gap-x-3 lg:gap-6">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 lg:flex-nowrap lg:items-baseline lg:gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 lg:flex-nowrap lg:items-center lg:gap-4">
                 <div className="min-h-5 lg:min-h-8">
                   {/* El saludo en el verde de marca (`primary-strong`, que sí se lee) y en negrita, para que llame más
                       la atención que el resto de la fila; y **la ciudad del tiempo** a su lado desde `sm` (en el móvil
@@ -276,7 +276,7 @@ export function HomeView() {
               ancho** (`grid-flow-col`: tantas como bloques) y los filetes pasan a ser verticales. `empty:hidden`
               apaga el recuadro cuando ningún bloque tiene nada que decir —un día solo con un cumpleaños—. */}
           <div className="divide-y divide-hairline border-t border-hairline empty:hidden lg:grid lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-            <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} ahora={ahora} />
+            <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} onApuntar={() => setCreandoPlan(true)} ahora={ahora} />
             <TodayTasks tasks={tareasHoy} onToggle={handleTaskToggle} />
             <TodayMealsRow meals={todayMeals} />
           </div>

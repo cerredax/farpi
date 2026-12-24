@@ -91,7 +91,9 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, o
       {/* El tiempo, a la derecha del día y **envolviendo** si no cabe: a 390 px el rótulo
           con la fecha ya ocupa la mitad, y un detalle largo («Chubascos de nieve · 14°/5° ·
           85 % de lluvia») baja a su propia línea en vez de salirse. */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
+      {/* Con un filete debajo (24-12-2026): separa el rótulo del día de lo que se toca —los planes y las tareas— y deja claro
+          dónde hay que pulsar. Sin él, el día y el primer plan eran un solo bloque. */}
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline px-1 pb-2">
         <h3 className={`text-xs font-bold uppercase tracking-widest ${isToday(day) ? 'text-hoy-strong' : 'text-muted'}`}>
           {capitalize(format(day, c.formatos.dia, { locale }))}
         </h3>

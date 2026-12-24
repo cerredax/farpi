@@ -2304,6 +2304,12 @@ decidió, y lo que se descartó:
   es lo que se pide en el resto de la app. El porcentaje del día solo desde el 20 %: aquí el sitio
   es lo que falta y un «3 %» no es algo que saber hoy. Sin ciudad, o con el proveedor caído, **no
   sale nada**; con ciudad reserva su fila desde el primer pintado.
+- **Un día sin planes ni tareas, en escritorio** (24-12-2026, «¿no se puede dejar mejor estéticamente?»): la columna de
+  planes mide lo que la de Comidas, y el mensaje de calma pequeño y a media altura la dejaba casi vacía. Ahora lleva su
+  rótulo («Planes de hoy»), como las otras columnas, y el mensaje va **centrado**, con el corazón más grande y un enlace
+  «Apuntar un plan» que abre el formulario del calendario. En el móvil sigue siendo una fila compacta, sin enlace (el `+`
+  de la cabecera está a un dedo). El saludo, la ciudad y el tiempo se centran en vertical (`lg:items-center`): por la
+  línea base el tiempo quedaba unos píxeles por encima.
 - **«Siguiente»** usa `siguientePlan` y `cuantoFalta` (`lib/inicio.ts`). **En el móvil ya no es una
   línea de la cabecera: va bajo el título del propio plan resaltado** («Siguiente · en 4 h 30 min»),
   que es de lo que habla; la cabecera gastaba una fila para decir lo que el plan de debajo ya dice.
@@ -2379,7 +2385,9 @@ que no dejaban ver cuál llevaba un día y cuál un mes.
 entrada en la agenda solo»). Justo bajo la tarjeta de hoy, `SemanaDeInicio` pinta **siete días desde hoy**
 con las mismas celdas del calendario —`MonthGrid` con la prop `dias`: el número, el tiempo, los puntos de
 quién tiene algo y las franjas de ausencia— y debajo **el detalle del día elegido**, que es el mismo
-`DayPanel` de Calendario (festivos, ausencias, cumpleaños, planes, tareas). Sustituye a «Mañana»,
+`DayPanel` de Calendario (festivos, ausencias, cumpleaños, planes, tareas). El rótulo del día lleva **un filete
+debajo** (24-12-2026, «para saber dónde hay que hacer clic»): separa la fecha y el tiempo de lo que se toca, y vale igual
+en el calendario, que usa el mismo panel. Sustituye a «Mañana»,
 «Próximos días» y «Próxima semana», tres listas que había que leer enteras para saber cómo estaba la
 semana: en una rejilla se ve de un vistazo qué día está cargado y cuál está libre.
 

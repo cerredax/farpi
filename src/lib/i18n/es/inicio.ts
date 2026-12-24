@@ -12,6 +12,8 @@ export const inicio = {
   calmaTotal: 'Hoy pinta tranquilo. La casa respira un poco.',
   /** Un día sin nada a una hora pero con cosas pendientes debajo. */
   sinAgenda: 'Un día sin agenda',
+  /** El enlace bajo el mensaje de «un día sin agenda» (solo escritorio). */
+  apuntarUnPlan: 'Apuntar un plan',
   /** El título del sheet de apuntar algo en la cesta. */
   anadirA: (cesta: string) => `Añadir a ${cesta}`,
 

@@ -224,6 +224,19 @@ test.describe('en el móvil (390 px)', () => {
     expect(cabecera, 'una sola línea de saludo').toBeLessThanOrEqual(56)
   })
 
+  test('un día sin agenda en el móvil es una sola fila, sin rótulo visible ni enlace de apuntar', async ({ page }) => {
+    await sembrar(page, {
+      events: db.events.filter(e => !e.start_at.startsWith(HOY)),
+      tasks: db.tasks.filter(t => t.due_date !== HOY),
+    })
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
+    await expect(page.getByText('Un día sin agenda', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Apuntar un plan', exact: true })).toBeHidden()
+    const alto = await page.getByText('Un día sin agenda', { exact: true }).evaluate(p => p.parentElement!.getBoundingClientRect().height)
+    expect(alto, 'una fila compacta').toBeLessThanOrEqual(56)
+  })
+
   test('un plan en curso no tiene cuenta atrás: dice «Ahora» y cuál es', async ({ page }) => {
     // Con hora de fin: sin ella, un plan cuenta como pasado en cuanto empieza.
     const enCurso = event({ id: 'en-curso', title: 'Taller de cerámica', start_at: `${HOY}T18:00:00`, end_at: `${HOY}T19:30:00` })
@@ -449,6 +462,28 @@ test.describe('en el móvil (390 px)', () => {
 
 test.describe('en escritorio', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
+
+  // Un día sin planes ni tareas (24-12-2026): la columna de planes mide lo que la de Comidas y el mensaje, pequeño y a media
+  // altura, la dejaba casi vacía. Ahora lleva su rótulo, el mensaje va centrado y ofrece apuntar un plan.
+  test('un día sin agenda: la columna lleva su rótulo, el mensaje centrado y «Apuntar un plan»', async ({ page }) => {
+    await sembrar(page, {
+      events: db.events.filter(e => !e.start_at.startsWith(HOY)),
+      tasks: db.tasks.filter(t => t.due_date !== HOY),
+    })
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
+    const mensaje = page.getByText('Un día sin agenda', { exact: true })
+    await expect(mensaje).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Planes de hoy', exact: true })).toBeVisible()
+    const m = await mensaje.evaluate(p => {
+      const columna = p.parentElement!.parentElement!.getBoundingClientRect()
+      const r = p.getBoundingClientRect()
+      return { centro: (r.left + r.right) / 2, columna: (columna.left + columna.right) / 2 }
+    })
+    expect(Math.abs(m.centro - m.columna), 'centrado en su columna').toBeLessThan(4)
+    await page.getByRole('button', { name: 'Apuntar un plan', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Apuntar en el calendario' })).toBeVisible()
+  })
 
   const cajas = (page: Page, nombres: string[]) =>
     Promise.all(nombres.map(n => page.getByRole('heading', { name: n, exact: true }).evaluate(h => {

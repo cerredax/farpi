@@ -118,7 +118,9 @@ mostrar el aviso. En un Android real, con el build publicado:
       desde hoy con su número, el tiempo y los puntos de quién tiene algo, y debajo el detalle de
       **mañana** (a cualquier hora). Tocar otro día cambia el detalle; un plan se abre en edición.
       No hay cajas «Mañana», «Próximos días» ni «Próxima semana». A 390 px la tira no desborda y las
-      celdas miden 44 px.
+      celdas miden 44 px. El rótulo del día elegido lleva un filete debajo que lo separa de lo que se toca.
+- [ ] **Un día sin planes ni tareas en escritorio**: la columna dice «Planes de hoy», el mensaje va centrado con el
+      corazón grande y «Apuntar un plan» abre el formulario. En el móvil, una sola fila y sin enlace.
 - [ ] **La tarjeta de hoy es blanca y compacta.** Saludo en pequeño con el tiempo a su lado si hay
       ciudad, sin casita ni saludo grande. «Lo demás por hacer» dice «18 jun», no «06/18».
 - [ ] **La compra se ve sin desplegar.** Salen las tres primeras cosas de la cesta principal, con su

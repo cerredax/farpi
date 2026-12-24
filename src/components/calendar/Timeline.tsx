@@ -249,7 +249,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
    * `22rem` es lo que ocupan la cabecera de la app, la del calendario, la fila de los
    * días y el aire de la página; si no llega, manda el suelo de 28 px y se desliza. Con
    * el tiempo delante la fila de los días es más alta (las temperaturas y la lluvia bajo el
-   * nombre del día: ~40 px más), y esa altura se descuenta: 3rem en la semana, 1rem en la línea
+   * nombre del día: ~44 px más), y esa altura se descuenta: 3rem en la semana, 1rem en la línea
    * del día.
    */
   const hayTiempo = days.some(d => tiempo[getLocalDateString(d)])
@@ -339,11 +339,11 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
         {days.map((day, i) => {
           const hoy = isToday(day)
           return (
-            // **El día y el tiempo, en la misma fila** (24-12-2026): el nombre y el número a la izquierda y el dibujo
-            // a la derecha (`absolute`, por eso la columna es `relative`), y debajo, a la izquierda, las temperaturas
-            // y la lluvia. Centrado y apilado —día, número, dibujo, temperatura, lluvia, tramo— eran seis líneas
-            // de 156 px con forma de pirámide; así son tres y ~75. Alineado a la izquierda, como lo que hay debajo.
-            <div key={day.toISOString()} className="relative flex flex-col gap-0.5 px-2 py-2" style={{ gridColumn: i + 2, gridRow: 1 }}>
+            // **El día solo en su fila** (24-12-2026), y debajo el tiempo: el dibujo **con las temperaturas**, delante
+            // de ellas, y la lluvia en la tercera, solo si la hay. Centrado y apilado —día, número, dibujo, temperatura,
+            // lluvia, tramo— eran seis líneas de 156 px con forma de pirámide; así son tres y 89. Alineado a la
+            // izquierda, como lo que hay debajo.
+            <div key={day.toISOString()} className="flex flex-col gap-0.5 px-2 py-2" style={{ gridColumn: i + 2, gridRow: 1 }}>
               <div className="flex items-center gap-1.5">
                 <span className={`text-[11px] font-bold uppercase tracking-widest ${hoy ? 'text-hoy-strong' : 'text-muted'}`}>
                   {capitalize(format(day, days.length === 1 ? 'EEEE' : 'EEE', { locale }))}
@@ -513,9 +513,11 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                 >
                   <span aria-hidden className="text-sm leading-none">{info.emoji}</span>
                   <span aria-hidden className="text-right tabular-nums">{h.temp}°</span>
-                  {/* El porcentaje de **todas** las horas, no solo de las que llueve: se mira para saber
-                      cuándo sí y cuándo no. Donde llueve, en negrita y de marca; el resto, apagado. */}
-                  {h.lluvia !== null && (
+                  {/* El porcentaje de las horas en que hay alguna probabilidad (un 3 %, un 14 %), no solo de las que
+                      llueve: se mira para saber cuándo sí y cuándo no. **El 0 % no se dice**: una gota con un cero no
+                      aporta nada que no diga la ausencia de gota, y la tercera columna se queda vacía, con las
+                      temperaturas donde estaban. Donde llueve, en negrita y de marca; el resto, apagado. */}
+                  {h.lluvia !== null && h.lluvia > 0 && (
                     <span aria-hidden className={`flex items-center justify-between tabular-nums ${llueve ? 'font-bold text-primary-strong' : 'text-muted'}`}>
                       {/* La gota dice qué es ese número: junto a la temperatura, `18° 57 %` no se sabe de qué es. */}
                       <Droplet className="h-2.5 w-2.5 fill-current" strokeWidth={0} />

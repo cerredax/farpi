@@ -165,10 +165,11 @@ test('el tiempo se lee de un vistazo: dibujo grande y temperaturas en tinta', as
   const tamano = (l: ReturnType<Page['locator']>) => l.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
   const GRIS_APAGADO = 'rgb(110, 104, 97)'
 
-  // Semana: el dibujo, la máxima y la mínima apilados bajo el número del día.
+  // Semana: el dibujo y las temperaturas en una fila, bajo el día.
   const semana = page.locator(`[data-eje] [data-tiempo="${DE_HOY.fecha}"]`)
-  expect(await tamano(semana.locator('span').first())).toBeGreaterThanOrEqual(22)
-  const maxima = semana.locator('span').nth(1)
+  const fila = semana.locator(':scope > span').first()
+  expect(await tamano(fila.locator(':scope > span').first())).toBeGreaterThanOrEqual(22)
+  const maxima = fila.locator(':scope > span').nth(1)
   expect(await tamano(maxima)).toBeGreaterThanOrEqual(14)
   await expect(maxima).not.toHaveCSS('color', GRIS_APAGADO)
   await sinDesbordar(page)
@@ -295,8 +296,18 @@ test('en la vista Día, cada hora lleva su tiempo y su porcentaje de lluvia, y d
   await expect(hora10.locator('span').last()).not.toHaveCSS('font-weight', '700')
   await expect(hora10.locator('span').last()).not.toHaveCSS('color', await hora17.locator('span').last().evaluate(el => getComputedStyle(el).color))
 
-  // Ninguna hora se queda sin su porcentaje.
-  await expect(filas.filter({ hasNotText: '%' })).toHaveCount(0)
+  // **El 0 % no se dice**: la hora sin probabilidad no lleva gota ni número (solo el dibujo y los grados) y toda
+  // hora con alguna, aunque sea un 1 %, sí. Se compara cada hora del canal con los datos de la demo.
+  const delCanal = await filas.evaluateAll(els => els.map(el => ({
+    hora: Number(el.getAttribute('data-tiempo-hora')!.slice(-2)),
+    gotas: el.querySelectorAll('svg.lucide-droplet').length,
+    dicePorcentaje: /%/.test(el.textContent ?? ''),
+  })))
+  for (const f of delCanal) {
+    const hay = HORAS_DE_HOY[f.hora].lluvia !== null && HORAS_DE_HOY[f.hora].lluvia! > 0
+    expect(f.dicePorcentaje, `la hora ${f.hora} ${hay ? 'dice' : 'no dice'} su porcentaje`).toBe(hay)
+    expect(f.gotas, `la hora ${f.hora} ${hay ? 'lleva' : 'no lleva'} gota`).toBe(hay ? 1 : 0)
+  }
 
   // La línea del día dice cuándo, con la palabra una sola vez: «57 % de lluvia · 16–19 h».
   await expect(page.locator('[data-eje] [data-tiempo]')).toContainText(
@@ -322,12 +333,125 @@ test('en la vista Día, un día sin lluvia dice igualmente su porcentaje (aunque
   await sinDesbordar(page)
 })
 
+test('en la vista Día, la hora con 0 % de lluvia no dice nada de lluvia: ni gota ni número', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Día')
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
+  // El 19 a las 16 h la demo da 0 %; a las 15 h (14 %) y a las 17 h (1 %) hay poca, pero hay.
+  const horas19 = horasDeDemo(PREVISION[2])
+  expect(horas19[16].lluvia, 'la demo tiene una hora con 0 % que probar').toBe(0)
+  const cero = page.locator(`[data-tiempo-hora="${PREVISION[2].fecha}T16"]`)
+  await expect(cero).toBeVisible()
+  await expect(cero).toContainText(`${horas19[16].temp}°`)
+  await expect(cero).not.toContainText('%')
+  await expect(cero.locator('svg.lucide-droplet')).toHaveCount(0)
+  for (const h of [15, 17]) {
+    const baja = page.locator(`[data-tiempo-hora="${PREVISION[2].fecha}T${h}"]`)
+    await expect(baja, `la hora ${h}`).toContainText(`${horas19[h].lluvia} %`)
+    await expect(baja.locator('svg.lucide-droplet'), `la hora ${h}`).toHaveCount(1)
+  }
+  // Las temperaturas siguen en su sitio aunque falte la lluvia: la fila del 0 % no se corre.
+  const izquierda = async (hora: number) => (await page.locator(`[data-tiempo-hora="${PREVISION[2].fecha}T${hora}"] span:nth-child(2)`).boundingBox())!.x
+  expect(await izquierda(16), 'la temperatura cae en la misma vertical que la de las horas con lluvia').toBeCloseTo(await izquierda(15), 0)
+  await sinDesbordar(page)
+})
+
+/** Una fecha de la demo en que **hoy** tiene 0 % de lluvia (el día, no solo una hora): ninguno de los tres primeros del 17 de junio lo tiene. */
+function fechaConDiaSeco() {
+  for (let d = 1; d <= 60; d++) {
+    const fecha = new Date(2026, 5, 1 + d)
+    const prevision = previsionDeDemo(fecha)
+    if (prevision[0].lluvia === 0) return { fecha: new Date(2026, 5, 1 + d, 14), prevision }
+  }
+  throw new Error('la demo no tiene ningún día con 0 % en dos meses')
+}
+
+test('un día con 0 % de lluvia no dice nada de lluvia, ni en la línea de Día ni en la cabecera de la semana', async ({ page }) => {
+  const { fecha, prevision } = fechaConDiaSeco()
+  const seco = prevision[0]
+  await conCiudad(page)
+  await page.clock.setFixedTime(fecha)
+  await page.goto('/calendar')
+
+  // Semana: hoy es el primer día (la semana de móvil arranca hoy). Su cabecera dice las temperaturas y nada más.
+  const chip = page.locator(`[data-eje] [data-tiempo="${seco.fecha}"]`)
+  await expect(chip).toBeVisible()
+  await expect(chip).toContainText(`${seco.max}°`)
+  await expect(chip).not.toContainText('%')
+  await expect(chip.locator('svg.lucide-droplet')).toHaveCount(0)
+  // El resto de los tres primeros, si llueve algo, sí lo dice: la regla es el 0, no el día.
+  for (const dia of prevision.slice(1, 3)) {
+    const otro = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
+    if (dia.lluvia! > 0) await expect(otro, dia.fecha).toContainText(`${dia.lluvia} %`)
+    else await expect(otro, dia.fecha).not.toContainText('%')
+  }
+
+  // Día: la línea tampoco dice «0 % de lluvia» (al lector de pantalla se le dice igual, en el `aria-label`).
+  await elegirVista(page, 'Día')
+  const linea = page.locator('[data-eje] [data-tiempo]')
+  await expect(linea).toContainText(`${seco.max}°`)
+  await expect(linea).not.toContainText('%')
+  await expect(linea.locator('svg.lucide-droplet')).toHaveCount(0)
+  await expect(linea).toHaveAttribute('aria-label', new RegExp(`${seco.lluvia} % de probabilidad de lluvia`))
+  await sinDesbordar(page)
+})
+
+test('en la semana, el día va solo en su fila y el dibujo del tiempo, delante de las temperaturas', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  for (const dia of PREVISION.slice(0, 3)) {
+    // La previsión llega de forma asíncrona: se espera al chip antes de medirlo.
+    await expect(page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`), dia.fecha).toBeVisible()
+    const m = await page.evaluate(fecha => {
+      const chip = document.querySelector<HTMLElement>(`[data-eje] [data-tiempo="${fecha}"]`)!
+      const cabecera = chip.parentElement!
+      const filaDelDia = cabecera.firstElementChild as HTMLElement
+      const [fila] = [...chip.children] as HTMLElement[]
+      const [dibujo, grados] = [...fila.children] as HTMLElement[]
+      const caja = (el: Element) => el.getBoundingClientRect()
+      return {
+        dibujoEnLaFilaDelDia: filaDelDia.contains(dibujo),
+        elDiaSoloTieneDiaYNumero: filaDelDia.children.length === 2 && !/\p{Extended_Pictographic}/u.test(filaDelDia.textContent ?? ''),
+        // El dibujo y los grados son una misma fila: se solapan en vertical y el dibujo va primero.
+        mismaFila: caja(dibujo).top < caja(grados).bottom && caja(grados).top < caja(dibujo).bottom,
+        dibujoAntes: caja(dibujo).right <= caja(grados).left + 0.5,
+        debajoDelDia: caja(chip).top >= caja(filaDelDia).bottom - 0.5,
+        dentro: caja(chip).right <= caja(cabecera).right + 0.5 && caja(chip).left >= caja(cabecera).left - 0.5,
+        grados: grados.querySelector('svg.lucide-thermometer') !== null,
+      }
+    }, dia.fecha)
+    expect(m.dibujoEnLaFilaDelDia, `${dia.fecha}: el dibujo no va en la fila del día`).toBe(false)
+    expect(m.elDiaSoloTieneDiaYNumero, `${dia.fecha}: la fila del día lleva solo el nombre y el número`).toBe(true)
+    expect(m.mismaFila, `${dia.fecha}: el dibujo va en la fila de las temperaturas`).toBe(true)
+    expect(m.dibujoAntes, `${dia.fecha}: y delante de ellas`).toBe(true)
+    expect(m.debajoDelDia, `${dia.fecha}: bajo el día`).toBe(true)
+    expect(m.dentro, `${dia.fecha}: dentro de su columna`).toBe(true)
+    expect(m.grados, `${dia.fecha}: las temperaturas llevan termómetro`).toBe(true)
+  }
+
+  // Con frío (`-5°/-8°`: dos signos más) la fila sigue dentro de su columna de 110 px. Solo cabe porque el dibujo
+  // y las temperaturas comparten fila sin más holgura que el relleno de la derecha: si un retoque ensancha algo, salta aquí.
+  await expect(page.locator(`[data-eje] [data-tiempo="${PREVISION[0].fecha}"]`)).toBeVisible()
+  const invierno = await page.evaluate(fecha => {
+    const chip = document.querySelector<HTMLElement>(`[data-eje] [data-tiempo="${fecha}"]`)!
+    const grados = (chip.firstElementChild as HTMLElement).children[1] as HTMLElement
+    grados.childNodes[1].textContent = '-5°'
+    grados.lastChild!.textContent = '/-8°'
+    return chip.firstElementChild!.getBoundingClientRect().right <= chip.parentElement!.getBoundingClientRect().right + 0.5
+  }, PREVISION[0].fecha)
+  expect(invierno, 'la fila de las temperaturas con frío cabe en su columna').toBe(true)
+  await sinDesbordar(page)
+})
+
 test('donde hay sitio con palabras (Semana y la línea de Día), la temperatura lleva termómetro y la lluvia su gota', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
 
-  // Semana: los tres primeros días llevan las dos cosas (el 19 también: con horas, la lluvia se dice siempre).
+  // Semana: los tres primeros días llevan las dos cosas (el 19 también: con horas, la lluvia se dice aunque sea baja, que no es 0).
   for (const dia of PREVISION.slice(0, 3)) {
     const chip = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
     await expect(chip.locator('svg.lucide-thermometer'), dia.fecha).toHaveCount(1)
@@ -460,7 +584,7 @@ test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo 
     await expect(chip).toBeVisible()
     const ventana = ventanaDeLluvia(horasDeDemo(dia))
     if (i < 3) {
-      // Con horas, el porcentaje del día sale siempre (también el bajo) **y además** el tramo, si llueve.
+      // Con horas, el porcentaje del día sale (también el bajo, no el 0 %) **y además** el tramo, si llueve.
       // La cabecera de la columna lo dice corto, en dos líneas: `57 %` y `16–19 h` (las palabras, en el aria-label).
       await expect(chip, dia.fecha).toContainText(`${dia.lluvia} %`)
       if (ventana) {

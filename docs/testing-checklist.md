@@ -232,19 +232,22 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] **«Todo el día» se lee entero** en el eje de Semana y de Día (con algo sin hora en el día),
       sin «odo el día» y alineado a la derecha con las horas. A 390 px y en escritorio.
 - [ ] **Hora a hora, hoy y los dos días siguientes**: en la vista Día, bajo cada hora del eje, el
-      dibujo, la temperatura y **el porcentaje de lluvia de todas las horas** (en negrita y de
-      marca donde llueve, apagado donde no); en Semana, bajo cada uno de esos tres días, el
-      porcentaje del día (`57 %`, también uno bajo) y, si llueve, `16–19 h`, en la misma línea. El
+      dibujo, la temperatura y **el porcentaje de lluvia de las horas que tienen alguno** (en negrita y
+      de marca donde llueve, apagado donde no); **una hora con 0 % no lleva gota ni número**, y su
+      temperatura sigue en la misma vertical que las demás; en Semana, bajo cada uno de esos tres días, el
+      porcentaje del día (`57 %`, también uno bajo, nunca `0 %`) y, si llueve, `16–19 h`, en la misma línea. El
       cuarto día ya no lleva horas: el canal vuelve a su ancho de siempre y el porcentaje solo
       sale desde el 20 %. Contrastar un par de horas con otra aplicación del tiempo y comprobar
       que ningún `100 %` se corta por el borde de la pantalla.
-- [ ] **La cabecera de Semana no es una pirámide** (24-12-2026): en cada columna, el día y el número
-      a la izquierda y el dibujo a la derecha **en la misma fila**; debajo, a la izquierda, las
-      temperaturas, y debajo la lluvia (`57 % · 16–19 h`). En el móvil y en escritorio. **En Día,
-      el canal de horas** alinea en vertical los dibujos, las temperaturas y las gotas, aunque unas
-      horas digan `3 %` y otras `100 %`.
+- [ ] **La cabecera de Semana no es una pirámide** (24-12-2026): en cada columna, **el día y el número
+      solos en su fila**; debajo, a la izquierda, **el dibujo y, a su derecha, las temperaturas, en la
+      misma fila** (`⛅ 🌡18°/14°`), y debajo la lluvia (`57 % · 16–19 h`) **solo si la hay**: un día
+      con 0 % no lleva gota ni número. En el móvil y en escritorio. Mirar a mano un día de invierno
+      (`-5°/-8°`): la fila no se sale de su columna. **En Día**, la línea de arriba tampoco dice «0 % de
+      lluvia» en un día seco, y **el canal de horas** alinea en vertical los dibujos, las temperaturas
+      y las gotas, aunque unas horas digan `3 %` y otras `100 %`.
 - [ ] **Se leen sin acercarse el móvil**: el dibujo grande, la máxima en tinta y negrita, la
-      mínima más suave y, si va a llover, el porcentaje debajo (con horas, siempre). La fila de los días de la semana
+      mínima más suave y, si va a llover, el porcentaje debajo (con horas, también el bajo; el 0 %, no). La fila de los días de la semana
       no empuja las horas fuera de la pantalla de forma rara.
 - [ ] **Qué icono lleva cada número** (23-12-2026): la lluvia, una gota en todas partes (horas de
       Día, cabecera de Semana, línea de Día y celda del mes); la temperatura, un termómetro solo en

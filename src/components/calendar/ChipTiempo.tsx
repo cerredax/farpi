@@ -65,16 +65,16 @@ interface ChipTiempoProps {
   dia: TiempoDelDia | undefined
   /**
    * Las horas de ese día, **si se tienen** (solo los tres primeros días): con ellas el chip dice
-   * siempre el porcentaje del día (también el bajo) y, si llueve, de cuándo a cuándo (`16–19 h`).
+   * el porcentaje del día (también el bajo, pero no el 0 %) y, si llueve, de cuándo a cuándo (`16–19 h`).
    */
   horas?: TiempoDeLaHora[]
   /**
    * - `corto`: el dibujo y la máxima, uno sobre otro (`☀️` / `14°`), para donde no cabe más:
    *   la fecha de la agenda, que mide 44 px.
-   * - `medio`: la cabecera de cada columna de la semana. **Las temperaturas y la lluvia en dos
-   *   líneas a la izquierda** (`🌡18°/14°` y `💧57 % · 16–19 h`) y el dibujo **arriba a la derecha,
-   *   en la fila del día** (`absolute`: su contenedor, la cabecera de la columna, es el que lleva
-   *   `relative`). Apilado y centrado, como estuvo, hacía una pirámide de seis líneas de 156 px.
+   * - `medio`: la cabecera de cada columna de la semana. **El dibujo y las temperaturas en una
+   *   fila a la izquierda** (`⛅ 🌡18°/14°`) y debajo la lluvia, **solo si la hay** (`💧57 % · 16–19 h`);
+   *   el día va solo, en la fila de encima, y lo pone quien usa el chip. Apilado y centrado, como
+   *   estuvo, hacía una pirámide de seis líneas de 156 px.
    * - `detalle`: con palabras en una línea (`☀️ Despejado · 14°/5°`), para donde hay
    *   sitio: la vista Día y el panel del día.
    * - `mes`: el resumen del día en la celda del mes: el dibujo solo en el móvil (la celda
@@ -112,16 +112,18 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
   const etiqueta = etiquetaDe(dia, horas)!
   const lluvia = dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE ? t.lluvia(dia.lluvia) : null
   const ventana = ventanaDeLluvia(horas)
-  // **Con horas, el porcentaje del día se dice siempre**, también el bajo: es un día del que se
-  // consulta el detalle (la vista Día y los tres primeros de la semana), y ahí un «0 % de lluvia»
-  // es una respuesta, no ruido. Sin horas se queda lo de siempre: solo desde `LLUVIA_QUE_SE_DICE`.
+  // **Con horas, el porcentaje del día se dice también el bajo** (un 3 %, un 14 %): es un día del que
+  // se consulta el detalle (la vista Día y los tres primeros de la semana). **Salvo el 0 %**: un «0 % de
+  // lluvia» y su gota no dicen nada que no diga la ausencia de gota (24-12-2026). Sin horas se queda lo
+  // de siempre: solo desde `LLUVIA_QUE_SE_DICE`. (A un lector de pantalla sí se le dice, en `aria-label`.)
   const conHoras = (horas?.length ?? 0) > 0
-  const lluviaDelDia = conHoras && dia.lluvia !== null ? t.lluvia(dia.lluvia) : lluvia
+  const hayLluvia = dia.lluvia !== null && dia.lluvia > 0
+  const lluviaDelDia = conHoras && hayLluvia ? t.lluvia(dia.lluvia!) : lluvia
   const diaLluvioso = dia.lluvia !== null && dia.lluvia >= LLUVIA_POR_HORAS
   // Donde el sitio es lo que falta (Inicio y la cabecera de la semana): solo el número y el signo, que la
-  // gota ya dice de qué es. En Inicio solo desde `LLUVIA_QUE_SE_DICE`; en la semana, con horas, siempre.
+  // gota ya dice de qué es. En Inicio solo desde `LLUVIA_QUE_SE_DICE`; en la semana, con horas, desde el 1 %.
   const lluviaCorta = dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE ? `${dia.lluvia} %` : null
-  const lluviaCortaConHoras = conHoras && dia.lluvia !== null ? `${dia.lluvia} %` : lluviaCorta
+  const lluviaCortaConHoras = conHoras && hayLluvia ? `${dia.lluvia} %` : lluviaCorta
 
   const disposicion =
     forma === 'corto' ? 'inline-flex flex-col items-center gap-1 whitespace-nowrap'
@@ -136,20 +138,20 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
       data-tiempo={dia.fecha}
       className={`leading-none ${disposicion} ${className}`}
     >
-      <span
-        aria-hidden
-        className={`leading-none ${
-          forma === 'corto' ? 'text-xl'
-          : forma === 'hoy' ? 'text-2xl'
-          : forma === 'mes' ? 'text-sm lg:text-base'
-          // El dibujo de la semana **sale del flujo** y se va arriba a la derecha, a la altura del
-          // número del día (la cabecera de la columna es el contenedor `relative`; el chip, no).
-          : forma === 'medio' ? 'absolute right-2 top-2.5 text-2xl'
-          : 'text-2xl'
-        }`}
-      >
-        {info.emoji}
-      </span>
+      {/* En `medio` el dibujo va dentro, con las temperaturas. */}
+      {forma !== 'medio' && (
+        <span
+          aria-hidden
+          className={`leading-none ${
+            forma === 'corto' ? 'text-xl'
+            : forma === 'hoy' ? 'text-2xl'
+            : forma === 'mes' ? 'text-sm lg:text-base'
+            : 'text-2xl'
+          }`}
+        >
+          {info.emoji}
+        </span>
+      )}
 
       {forma === 'hoy' ? (
         // Desde `lg`, una línea en grupos que no se parten por dentro (`🌡18°/14° · 💧57 % · 16–19 h`).
@@ -205,13 +207,19 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
         </span>
       ) : forma === 'medio' ? (
         <>
-          <span aria-hidden className="text-sm font-bold text-ink">
-            <Thermometer className={`${ICONO_TIEMPO} font-normal text-muted`} strokeWidth={2.5} />
-            {dia.max}°<span className="font-semibold text-muted">/{dia.min}°</span>
+          {/* **El dibujo, delante de las temperaturas**, en su misma fila (`⛅ 🌡18°/14°`): es el orden del canal
+              de la vista Día (dibujo, temperatura, lluvia) y el de la tarjeta de Inicio. El día queda solo en la
+              fila de arriba. */}
+          <span aria-hidden className="flex items-center gap-0.5 text-sm font-bold text-ink">
+            <span className="text-2xl leading-none">{info.emoji}</span>
+            <span>
+              <Thermometer className={`${ICONO_TIEMPO} font-normal text-muted`} strokeWidth={2.5} />
+              {dia.max}°<span className="font-semibold text-muted">/{dia.min}°</span>
+            </span>
           </span>
-          {/* El porcentaje del día y, **en la misma línea**, de cuándo a cuándo: las dos cosas, no una en vez
-              de la otra (`57 % · 16–19 h`; ~90 px de los ~100 que deja una columna de móvil). Si el día es de
-              lluvia (como las horas del canal), va en negrita y de marca. */}
+          {/* El porcentaje del día, **solo si lo hay** (`0 %` no sale), y, **en la misma línea**, de cuándo a
+              cuándo: las dos cosas, no una en vez de la otra (`57 % · 16–19 h`; ~90 px de los ~100 que deja una
+              columna de móvil). Si el día es de lluvia (como las horas del canal), va en negrita y de marca. */}
           {lluviaCortaConHoras && (
             <span aria-hidden className={`text-xs ${diaLluvioso ? 'font-bold text-primary-strong' : 'font-semibold text-muted'}`}>
               <Droplet className={`${ICONO_TIEMPO} fill-current`} strokeWidth={0} />

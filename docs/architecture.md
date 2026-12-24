@@ -2054,9 +2054,13 @@ decisiones, cada una con su porqué:
     Que no lleguen horas **no es un error**: queda el resumen del día, que es lo que había.
   - **Día: el tiempo de cada hora en el canal de la izquierda**, a media altura de su franja
     (`data-tiempo-hora`), con el dibujo, la temperatura y **el porcentaje de lluvia de cada hora**
-    (también el 0 %: se mira para saber cuándo sí y cuándo no; donde llueve, ≥ 40 %, va en negrita
-    y de marca, y el resto apagado), **precedido de una gota** (`Droplet`, relleno): junto a la
-    temperatura, `18° 57 %` no dice de qué es el segundo número. El canal pasa de 56 a 104 px
+    (también un 3 % o un 14 %: se mira para saber cuándo sí y cuándo no; donde llueve, ≥ 40 %, va en
+    negrita y de marca, y el resto apagado), **precedido de una gota** (`Droplet`, relleno): junto a la
+    temperatura, `18° 57 %` no dice de qué es el segundo número. **El 0 % no se dice**: ni gota ni
+    número, la hora queda con el dibujo y los grados y la tercera columna vacía, así que las
+    temperaturas no se mueven (24-12-2026: «si es cero por ciento sería mejor no sacar nada»; una
+    gota pegada a los grados con un cero detrás daba a entender que algo pasaba). A un lector de
+    pantalla sí se le dice, en el `aria-label`, que no se ve. El canal pasa de 56 a 104 px
     **solo en Día y solo si hay horas**: el peor caso (`-10° 💧100 %`) mide ~93 px y las horas dejan
     8 de margen a la derecha (con 84 el `100 %` se salía por la izquierda; la gota pidió 12 más).
     **Va en tres columnas** (dibujo, temperatura y lluvia; las dos de la derecha de ancho fijo, la del
@@ -2071,9 +2075,10 @@ decisiones, cada una con su porqué:
     mide también ese peor caso).
   - **Semana: no un dibujo por hora, sino el porcentaje y cuándo llueve.** Siete columnas por quince
     horas son 105 dibujos, con columnas de 110 px y bloques encima (que taparían justo la hora que
-    importa). La cabecera de cada día de los tres primeros dice **el porcentaje del día, siempre**
-    (`57 %`, también `0 %`) y, **en la misma línea**, **de cuándo a cuándo** (`16–19 h`,
-    `ventanaDeLluvia`); los demás días conservan lo que había, el porcentaje solo desde el 20 %. Se
+    importa). La cabecera de cada día de los tres primeros dice **el porcentaje del día, también el
+    bajo, pero no el 0 %** (`57 %`, `14 %`; con 0 % no sale gota ni número) y, **en la misma línea**,
+    **de cuándo a cuándo** (`16–19 h`, `ventanaDeLluvia`); los demás días conservan lo que había, el
+    porcentaje solo desde el 20 %. Se
     dicen las dos cosas y no una en vez de la otra: la ventana (`Lluvia 16–19 h`) sin el porcentaje
     no dice si es probable o un chubasco (23-12-2026, a petición de la familia: «se tiene que ver»).
     Con palabras («de lluvia», «de 16 a 19 h») solo en el `aria-label`. La línea del día en Día sí
@@ -2084,10 +2089,18 @@ decisiones, cada una con su porqué:
   - **Semana: la cabecera de cada columna es tres líneas, no seis** (24-12-2026, «la forma de
     pirámide no me conviene nada»). Antes era una pila centrada de siete piezas (día, número, dibujo,
     mínima, máxima, porcentaje, tramo) de 156 px, con el dibujo entre el número y las temperaturas.
-    Ahora: **el día y el número a la izquierda y el dibujo a la derecha, en la misma fila**; debajo,
-    `🌡18°/14°`; y debajo `💧57 % · 16–19 h`. El dibujo sale del flujo (`absolute`, arriba a la
-    derecha, relativo a la cabecera) para que el nombre y el número no lo empujen. Mide ~75 px, y la
-    fila de días recupera 80 px para las horas.
+    Ahora: **el día y el número solos en su fila**; debajo, **el dibujo y las temperaturas en otra**
+    (`⛅ 🌡18°/14°`); y debajo `💧57 % · 16–19 h`, solo si hay porcentaje. Mide 89 px (45 sin tiempo: el
+    tiempo suma 44, y se reservan 3 rem = 48 para las horas).
+    **El dibujo va delante de las temperaturas y no detrás** (24-12-2026, «¿antes o después?»): es el
+    orden del canal de Día (dibujo, temperatura, lluvia) y de la píldora de Inicio en escritorio
+    (`🌧️ 🌡18°/14° · 💧57 %`), y se lee igual en todas partes. Antes iba arriba a la derecha, en la
+    fila del día (`absolute`), y el día y el tiempo se mezclaban en una fila. **El ancho manda:** la
+    fila mide ~97 px y la columna deja 94 de contenido (110 menos el relleno), así que ya asoma ~3 px
+    por el relleno de la derecha; con `-5°/-8°` sigue dentro de la columna (lo vigila
+    `e2e/tiempo.spec.ts`), pero **con `-10°/-15°` mide ~114 y se pasa ~12 px** de ella. No se corrige: es
+    un frío que en España es raro, y la salida era quitar el termómetro o encoger el dibujo, que es
+    lo que se pidió que se leyera. Si aparece en una ciudad de montaña, se quita el termómetro.
   - **Semana: y además la lluvia de cada hora, dentro de las columnas** (`data-lluvia-hora`,
     23-12-2026, «en la agenda semanal no veo desglosado el porcentaje por horas»). En los tres
     primeros días, una gota con el porcentaje en la esquina de arriba a la derecha de cada franja.
@@ -2133,13 +2146,16 @@ decisiones, cada una con su porqué:
     interlineado y la rozaba sin tocar un píxel pintado).
 - **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
   negrita, la mínima más suave), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
-  con el móvil a un brazo no se veía (23-12-2026). La semana descuenta de la altura de la hora lo que
+  con el móvil a un brazo no se veía (23-12-2026). En la semana, el dibujo y las temperaturas van en una
+  fila bajo el número del día. La semana descuenta de la altura de la hora lo que
   ocupa la fila de días con el tiempo delante (3 rem). `e2e/tiempo.spec.ts` fija los tamaños.
 - **El dibujo nunca va solo.** El estado, las temperaturas y la lluvia van en `aria-label` y
   `title`, y el color no dice nada (es tinta). La probabilidad de lluvia de un día **sin horas** se
   dice solo desde el 20 % (`LLUVIA_QUE_SE_DICE`), en el panel del día y bajo cada columna de la
   semana más allá del tercer día: por debajo es ruido. **Con horas** (la vista Día y los tres
-  primeros días de la semana) se dice siempre: ahí es la respuesta a «¿llueve hoy?», y un 0 % también.
+  primeros días de la semana) se dice también el bajo (un 3 %, un 14 %): ahí es la respuesta a «¿llueve
+  hoy?». **El 0 % no**: no sale ni la gota ni el número, que la ausencia ya dice lo mismo (a un lector
+  de pantalla sí, en el `aria-label`).
 - **La ciudad es de la familia y no del dispositivo**: columnas `weather_city`, `weather_lat` y
   `weather_lon` en `families` (las tres o ninguna, con el `check` `families_tiempo_valido`), y
   solo un admin la cambia, como las franjas de comida. Por dispositivo habría pedido a cada

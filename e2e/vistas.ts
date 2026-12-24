@@ -13,7 +13,7 @@ import type { Page } from '@playwright/test'
  * también es un botón con `aria-haspopup="menu"`, y la suite corre en dev.
  */
 export async function elegirVista(page: Page, vista: 'Agenda' | 'Día' | 'Semana' | 'Mes') {
-  await page.locator('main button[aria-haspopup="menu"]').click()
+  await page.locator('header button[aria-haspopup="menu"]').click()
   await page.getByRole('menuitemradio', { name: vista, exact: true }).click()
 }
 

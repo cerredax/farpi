@@ -1702,7 +1702,7 @@ hoy y ninguno más, así que planificar la semana que viene no se podía hacer d
 hay flechas en las dos direcciones y, estando en otra semana, «Volver a hoy». **Cada paso son
 siete días desde hoy y no la semana natural**: es el mismo criterio de siempre —empezar en lunes
 enseñaba seis días ya pasados un domingo—, así que «la semana que viene» sigue siendo lo que se
-puede planificar. En escritorio, que sí usa la semana natural, no cambia nada.
+puede planificar. En escritorio, la semana de Comidas sigue siendo la natural (el calendario es el que arranca hoy).
 
 **Las franjas se eligen, y son de la familia.** Las de casa —desayuno, comida, merienda y cena,
 más el comedor— están fijas en el código, pero en una casa que no merienda esa fila es un hueco
@@ -1919,9 +1919,12 @@ debajo están las ausencias y los cumpleaños del mes, y arrastrar el dedo por u
 no puede cambiar el mes que tiene encima.
 
 **En escritorio hay tres vistas: Día, Semana y Mes**, el trío de Google Calendar, con su selector
-en la cabecera. En móvil el selector también está, con una cuarta —Agenda— y va debajo del título
-y a todo el ancho, porque cuatro pestañas no caben al lado de "Agosto 2026" y ahí es donde acierta
-el pulgar.
+en la cabecera. En móvil el selector también está, con una cuarta —Agenda— como un desplegable
+**en la cabecera de la app, a la derecha de «Calendario»** (24-12-2026): ese lado estaba vacío, y en la
+fila del mes le quitaba ~90 px al título («31 ago – 6 sep» más el botón «Hoy» ya iban justos). Lo pinta
+`CalendarHeader` con un portal en `#acciones-cabecera` de `TopBar` —el estado del selector es del
+calendario, no de la cabecera—. Se gana ancho y no una fila: el mes, las flechas, «Hoy» y el `+` siguen
+en la suya.
 
 - Día y Semana son **la misma vista** (`Timeline`) con una columna o con siete. La aritmética es
   `src/lib/timeline.ts`: dónde cae cada bloque, cómo se reparten en columnas los que se pisan y
@@ -1948,8 +1951,8 @@ el pulgar.
   puntos se quedan para el móvil (`lg:hidden`). No contradice lo de arriba: aquello era por el
   ancho, y una celda de escritorio pasa de 120 px.
 
-**La semana en el móvil (23-12-2026): es la vista de partida y arranca hoy.** Escritorio sigue
-abriendo en Mes; el teléfono abre en Semana, porque ahí la pregunta es qué viene estos días y la
+**La semana (23-12-2026): en el móvil es la vista de partida, y en móvil y escritorio arranca hoy.**
+Escritorio sigue abriendo en Mes; el teléfono abre en Semana, porque ahí la pregunta es qué viene estos días y la
 rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porqué:
 
 - **La semana empieza en el día que se mira, no en el lunes**: siete días seguidos, del miércoles
@@ -1959,9 +1962,10 @@ rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porq
 - **Las flechas pasan de siete en siete**, «Hoy» recoloca la semana en hoy —también cuando hoy ya
   estaba entre los siete— y apuntar algo fuera de esos días la lleva hasta él. Entrar en Semana
   desde el mes la arranca en el día elegido. Pulsar una franja de otro día **no** la corre.
-- **Escritorio no cambia**: de lunes a domingo, como siempre. Móvil y escritorio ya eran dos
-  estados separados (`vistaMovil` y `vistaEscritorio`), y el inicio de la semana de móvil es otro
-  (`inicioSemanaMovil`).
+- **Escritorio hace lo mismo** (24-12-2026, «tiene que empezar con el día actual también»): nació de
+  lunes a domingo, y era el único sitio donde la semana enseñaba días ya pasados. Ahora el inicio de la
+  semana es uno solo (`inicioSemana`) para los dos anchos; la vista de partida sigue siendo cada una la
+  suya (`vistaMovil` y `vistaEscritorio`: Semana en móvil, Mes en escritorio).
 - **Siete columnas, y no se encogen**: desde el 28-08-2026 cada una mide **al menos 110 px** y la
   semana se recorre con el dedo (a 390 px caben unas tres). Ya no hay que evitar la semana en
   columnas en el móvil: lo que no funcionaba eran siete columnas de ~50 px, con bloques sin texto.

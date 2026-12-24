@@ -51,7 +51,7 @@ interface Pantalla {
 /** Las vistas del calendario, por su posición en el menú: el nombre cambia con el idioma. */
 async function vistaDelCalendario(page: Page, paso: number) {
   if (paso === 0) return
-  await page.locator('main button[aria-haspopup="menu"]').click()
+  await page.locator('header button[aria-haspopup="menu"]').click()
   await page.getByRole('menuitemradio').nth(paso - 1).click()
   await page.waitForTimeout(400)
 }

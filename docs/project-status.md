@@ -49,7 +49,7 @@ recomendado».
 - **Calendario**: eventos, series (semanales, anuales y cada dos semanas, con o sin fecha de fin),
   vacaciones y descansos como franja, festivos y cumpleaños. Vistas Mes, Semana, Día y Agenda
   (por días o por persona). **El móvil abre en Semana, que empieza hoy** (siete días seguidos, sin
-  los pasados); el escritorio abre en Mes y su semana es de lunes a domingo. Elegir un día del
+  los pasados); el escritorio abre en Mes, y su semana también empieza hoy. Elegir un día del
   mes enseña qué hay ese día y ofrece apuntar ahí.
   En móvil se pasa de mes o de día con el dedo y aparece «Hoy» cuando lo mirado no contiene hoy.
   - **Hoy es la celda entera en azul claro** y el mismo azul en agenda, panel del día y cabecera
@@ -260,13 +260,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1284 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **345 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1286 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **347 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1284 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1286 pruebas correctas y ninguna saltada** (24-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

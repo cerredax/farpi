@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
+import { ID_ACCIONES_CABECERA } from '@/components/layout/TopBar'
 
 /**
  * La cabecera del calendario: dónde estás, cómo moverte, qué enseñar y cómo añadir.
@@ -10,7 +12,13 @@ import { useT } from '@/lib/i18n/contexto'
  * columnas de escritorio (el `+` no se repite en la agenda). De izquierda a derecha:
  * flecha atrás, título, flecha adelante, selector de vista y `+`; el selector es un
  * desplegable en móvil y tres pastillas en escritorio (ver `SelectorDeVista`).
+ *
+ * **En móvil el desplegable no está en esta fila sino en la cabecera de la app** (24-12-2026), a la
+ * derecha de «Calendario», donde no había nada: así el título del mes gana ese ancho (cabe «31 ago – 6
+ * sep» con el botón «Hoy» a la vista) sin gastar una fila más.
  */
+
+const sinSuscripcion = () => () => {}
 
 /**
  * Qué enseña el calendario. En escritorio son tres (Día, Semana, Mes); en móvil se
@@ -112,6 +120,10 @@ interface CalendarHeaderProps {
 export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev, onNext, navegacionPausada, onHoy, fueraDeHoy, onAdd }: CalendarHeaderProps) {
 
   const t = useT().calendario
+  // El desplegable de móvil se pinta en la cabecera de la app, no aquí. Se lee con `useSyncExternalStore` y no
+  // con un `getElementById` en el render porque en el primer pintado la cabecera todavía no está en el DOM
+  // (se monta en la misma pasada): React vuelve a mirar al terminar y entonces sí está. En el servidor, nada.
+  const cabecera = useSyncExternalStore(sinSuscripcion, () => document.getElementById(ID_ACCIONES_CABECERA), () => null)
   const FLECHA = 'flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-muted transition-colors enabled:hover:bg-line enabled:active:bg-grip disabled:opacity-40'
 
   const anterior = (
@@ -178,7 +190,7 @@ export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev,
           ))}
         </div>
 
-        <SelectorDeVista vista={vista} vistas={vistas} onVista={onVista} />
+        {cabecera && createPortal(<SelectorDeVista vista={vista} vistas={vistas} onVista={onVista} />, cabecera)}
 
         <button
           type="button"

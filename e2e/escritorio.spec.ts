@@ -177,6 +177,32 @@ test.describe('escritorio a 1440 px', () => {
     await expect(page.getByRole('dialog', { name: 'Editar lo apuntado' })).toBeVisible()
   })
 
+  // La semana de escritorio arranca **hoy** y no el lunes (24-12-2026), igual que la del móvil
+  // (`e2e/semana-movil.spec.ts`): siete días seguidos, las flechas pasan de siete en siete y «Hoy» vuelve.
+  test('la vista Semana arranca hoy, sin los días pasados, y las flechas pasan de siete en siete', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+    await page.goto('/calendar')
+    await page.getByRole('button', { name: 'Semana', exact: true }).click()
+    const dias = async () => {
+      const etiquetas = await page.locator('[data-eje] button[aria-label^="Apuntar algo el"]')
+        .evaluateAll(bs => bs.map(b => b.getAttribute('aria-label') ?? ''))
+      return [...new Set(etiquetas.map(e => /^Apuntar algo el (\d+ de [a-zé]+)/.exec(e)?.[1]))]
+    }
+    const titulo = page.locator('main').getByRole('heading', { level: 2 }).first()
+
+    // Miércoles 17 → martes 23: el lunes 15 y el martes 16 no están.
+    expect(await dias()).toEqual(['17 de junio', '18 de junio', '19 de junio', '20 de junio', '21 de junio', '22 de junio', '23 de junio'])
+    await expect(titulo).toContainText('17')
+    await expect(titulo).toContainText('23')
+    await expect(page.getByRole('button', { name: 'Hoy', exact: true })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Semana siguiente' }).click()
+    expect((await dias())[0]).toBe('24 de junio')
+    await expect(page.getByRole('button', { name: 'Hoy', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Hoy', exact: true }).click()
+    expect((await dias())[0]).toBe('17 de junio')
+  })
+
   // El trio de vistas de escritorio. La semana en columnas no existe en móvil
   // —a 390 px cada columna son ~45 px— así que este es el único sitio donde se
   // puede comprobar que el eje de horas se pinta y que sus bloques se abren.

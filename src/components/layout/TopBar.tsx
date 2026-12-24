@@ -42,6 +42,14 @@ function FechaDeHoy({ seccion }: { seccion: string }) {
   )
 }
 
+/**
+ * Dónde una pantalla puede colgar un control suyo en la cabecera, a la derecha del título y **solo en el
+ * móvil** (24-12-2026). Lo usa el calendario para el selector de vista: en su propia fila le quitaba
+ * ~90 px al título del mes, y la cabecera de arriba tenía todo ese lado vacío. La pantalla lo pinta con un
+ * portal (`createPortal`) porque el estado del selector es suyo, no de la cabecera.
+ */
+export const ID_ACCIONES_CABECERA = 'acciones-cabecera'
+
 export function TopBar() {
   const pathname = usePathname()
   const t = useT()
@@ -86,6 +94,7 @@ export function TopBar() {
         ) : (
           <h1 className="font-extrabold tracking-tight text-primary-strong text-lg">{title ?? 'Farpi'}</h1>
         )}
+        <div id={ID_ACCIONES_CABECERA} className="ml-auto flex items-center lg:hidden" />
       </div>
     </header>
   )

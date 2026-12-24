@@ -3,7 +3,7 @@ import { elegirVista } from './vistas'
 
 // La semana del móvil (23-12-2026): es la vista de partida y **arranca en el día que se
 // mira**, hoy al abrir, no en el lunes. Lo que ya pasó no ocupa columna y un domingo no
-// enseña un solo día. Escritorio no cambia (de lunes a domingo, y abre en Mes):
+// enseña un solo día. Escritorio hace lo mismo (24-12-2026), aunque abre en Mes:
 // `e2e/escritorio.spec.ts` lo vigila.
 //
 // A 390 px, que es el ancho que vigila la casa (`e2e/movil.spec.ts`).
@@ -37,7 +37,7 @@ const botonHoy = (page: Page) => page.getByRole('button', { name: 'Hoy', exact: 
 test('el móvil abre en Semana y la semana arranca hoy, sin los días pasados', async ({ page }) => {
   await page.clock.setFixedTime(MIERCOLES)
   await page.goto('/calendar')
-  await expect(page.locator('main button[aria-haspopup="menu"]')).toHaveText(/Semana/)
+  await expect(page.locator('header button[aria-haspopup="menu"]')).toHaveText(/Semana/)
 
   // Siete días, del miércoles 17 al martes 23. El lunes 15 y el martes 16 no están.
   expect(await diasDeLaSemana(page)).toEqual([
@@ -49,6 +49,38 @@ test('el móvil abre en Semana y la semana arranca hoy, sin los días pasados', 
   // Y hoy es la primera columna, pegada al canal de las horas (sin nada desplazado).
   const eje = page.locator('[data-eje]')
   expect(await eje.evaluate(el => el.scrollLeft)).toBeLessThanOrEqual(1)
+})
+
+// El selector de vista va en la cabecera de la app, a la derecha de «Calendario» (24-12-2026), y no en la fila del mes:
+// ahí le quitaba ~90 px al título. Se vigila que siga fuera de la fila del mes y que el título quepa con «Hoy» puesto.
+test('el selector de vista está en la cabecera de la app y no en la fila del mes', async ({ page }) => {
+  await page.clock.setFixedTime(MIERCOLES)
+  await page.goto('/calendar')
+  const selector = page.locator('header button[aria-haspopup="menu"]')
+  await expect(selector).toHaveText(/Semana/)
+  await expect(page.locator('main button[aria-haspopup="menu"]')).toHaveCount(0)
+  const cab = await page.evaluate(() => {
+    const r = (e: Element | null) => e!.getBoundingClientRect()
+    return {
+      titulo: r(document.querySelector('header h1')),
+      boton: r(document.querySelector('header button[aria-haspopup="menu"]')),
+    }
+  })
+  expect(cab.boton.left, 'a la derecha del título de la pantalla').toBeGreaterThan(cab.titulo.right)
+  expect(cab.boton.right, 'dentro de la pantalla').toBeLessThanOrEqual(390 + 22)
+  expect(cab.boton.height, 'táctil').toBeGreaterThanOrEqual(44)
+
+  // Con «Hoy» puesto, el título del mes se lee entero (antes salía recortado).
+  await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await expect(botonHoy(page)).toBeVisible()
+  const h2 = titulo(page)
+  await expect(h2).toHaveText('24 – 30 jun')
+  expect(await h2.evaluate(e => e.scrollWidth <= e.clientWidth), 'el título cabe sin recortarse').toBe(true)
+
+  // Y sigue funcionando: se elige otra vista desde la cabecera.
+  await selector.click()
+  await page.getByRole('menuitemradio', { name: 'Mes', exact: true }).click()
+  await expect(selector).toHaveText(/Mes/)
 })
 
 test('un domingo la semana sigue teniendo siete días: empieza ese domingo', async ({ page }) => {

@@ -155,12 +155,15 @@ mostrar el aviso. En un Android real, con el build publicado:
 
 - [ ] En móvil hay cuatro pestañas: **Agenda, Día, Semana y Mes**. En escritorio, tres:
       **Día, Semana y Mes** (la agenda no está: para eso está el mes con sus títulos).
-- [ ] **El escritorio abre en Mes y el móvil en Semana.** La semana del móvil **empieza hoy**: un
+- [ ] **El escritorio abre en Mes y el móvil en Semana.** La semana, en los dos, **empieza hoy**: un
       miércoles, la primera columna es el miércoles y no hay lunes ni martes; un domingo siguen
       siendo siete días. Las flechas pasan de siete en siete, «Hoy» aparece al irse de ahí y
       vuelve a empezar hoy, y al entrar en Semana desde el mes arranca en el día elegido.
-      Apuntar algo para dentro de tres semanas la lleva hasta ese día. En escritorio la semana
-      sigue siendo de lunes a domingo.
+      Apuntar algo para dentro de tres semanas la lleva hasta ese día. En escritorio, igual (24-12-2026).
+- [ ] **El selector de vista del móvil está en la cabecera de la app**, a la derecha de «Calendario»
+      (24-12-2026), y no en la fila del mes: ahí caben el título entero («24 – 30 jun»), las flechas,
+      «Hoy» y el `+`. Abre Agenda, Día, Semana y Mes sin recortarse. En escritorio siguen siendo
+      tres pastillas en la fila del mes.
 - [ ] Cambiar de vista en el móvil no cambia la del escritorio, ni al revés: son dos
       estados separados. Se comprueba estrechando y ensanchando la ventana.
 - [ ] La cabecera dice dónde estás según la vista: el mes en Mes, el día entero en Día

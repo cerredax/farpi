@@ -489,7 +489,7 @@ test('hoy es azul también en la agenda y en la vista Semana', async ({ page }) 
   await page.clock.install({ time: new Date('2026-06-17T14:00:00') })
   await page.goto('/calendar')
   // Agenda: la fecha de hoy en azul fuerte (`hoy-strong`).
-  await page.locator('main button[aria-haspopup="menu"]').click()
+  await page.locator('header button[aria-haspopup="menu"]').click()
   await page.getByRole('menuitemradio').first().click()
   const hoy = page.getByText('Hoy', { exact: true }).first()
   await expect(hoy).toBeVisible()
@@ -497,7 +497,7 @@ test('hoy es azul también en la agenda y en la vista Semana', async ({ page }) 
     .toHaveCSS('color', 'rgb(47, 90, 133)')
 
   // Semana: la columna de hoy lleva fondo y el resto no.
-  await page.locator('main button[aria-haspopup="menu"]').click()
+  await page.locator('header button[aria-haspopup="menu"]').click()
   await page.getByRole('menuitemradio').nth(2).click()
   const columna = page.locator('[data-hoy="1"]').first()
   await expect(columna).toBeVisible()
@@ -942,7 +942,7 @@ test('elegir un día del mes enseña qué hay ese día', async ({ page }) => {
   await expect(panel).toBeVisible()
   await expect(page.getByText('Elige un día para ver qué tiene.')).toBeHidden()
   await page.getByRole('button', { name: 'Ver todo lo que viene' }).click()
-  await expect(page.locator('main button[aria-haspopup="menu"]')).toHaveText(/Agenda/)
+  await expect(page.locator('header button[aria-haspopup="menu"]')).toHaveText(/Agenda/)
 })
 
 /**
@@ -970,7 +970,7 @@ test('un día del mes siguiente se toca y lleva a su mes', async ({ page }) => {
  */
 test('el selector de vista despliega y cambia de vista', async ({ page }) => {
   await page.goto('/calendar')
-  const selector = page.locator('main button[aria-haspopup="menu"]')
+  const selector = page.locator('header button[aria-haspopup="menu"]')
   // El móvil abre en Semana (desde el 23-12-2026; antes, en Mes).
   await expect(selector).toHaveText(/Semana/)
 

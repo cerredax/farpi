@@ -96,13 +96,11 @@ mostrar el aviso. En un Android real, con el build publicado:
       junio» (el de hoy) donde las demás pantallas dicen su nombre, **en gris y algo más pequeña que
       ellas** (no en el verde de marca), y la tarjeta ya no la repite. Al
       abrir la app no parpadea un «Inicio» que luego cambie. En escritorio igual.
-- [ ] **Cabecera de la tarjeta** (24-12-2026). En el móvil, bajo el saludo hay **una sola fila con el
-      tiempo a la izquierda y el `+` a la derecha**, debajo de la casa de la esquina (que es pequeña).
-      Con una ciudad elegida en Ajustes, el tiempo de hoy es una **píldora blanca de dos líneas**: las
-      temperaturas arriba y más grandes (`🌡18°/14°`) y la lluvia debajo (`💧57 % · 16–19 h`; sin la
-      segunda línea si no llueve). Sin ciudad no sale nada y el `+` sigue por debajo de la casa. En
-      escritorio, el tiempo es una línea bajo el saludo y el `+` va con `Siguiente: Dentista · 17:15 ·
-      en 2 h 15 min`, como siempre.
+- [ ] **Cabecera de la tarjeta** (24-12-2026). **Una sola línea**: el saludo y, a su derecha, el
+      tiempo de hoy (`🌧️ 🌡18°/14° · 💧57 % · 16–19 h`), también en el móvil y también con «Buenas
+      noches». Sin ciudad, solo el saludo. En escritorio, la línea `Siguiente: Dentista · 17:15 · en
+      2 h 15 min` va a continuación, como siempre. **El `+` no está aquí**, sino en el rótulo de
+      «Esta semana».
 - [ ] **«Siguiente» en el móvil** (24-12-2026): no hay línea de «Siguiente» en la cabecera; el plan
       resaltado (el próximo) dice debajo de su título `Siguiente · en 2 h 15 min`. Con un plan en
       marcha dice `Ahora` en su fila. Con todos los planes terminados no sale nada.
@@ -111,7 +109,7 @@ mostrar el aviso. En un Android real, con el build publicado:
       hacer» miden lo mismo que su círculo (unos 44 px), sin relleno de más. Con 10 cosas apuntadas
       y la lista desplegada la pantalla sigue siendo manejable. En escritorio nada ha cambiado: el
       chip sigue bajo el título y las filas conservan su aire.
-- [ ] **El `+` de la tarjeta** abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
+- [ ] **El `+` de «Esta semana»** abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
       compra. Cada fila abre su formulario sin salir de Inicio y lo guardado aparece en la
       tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
       hoy en «Tareas de hoy», lo de la compra en la cesta principal. Una casa sin listas no ve la
@@ -121,8 +119,8 @@ mostrar el aviso. En un Android real, con el build publicado:
       **mañana** (a cualquier hora). Tocar otro día cambia el detalle; un plan se abre en edición.
       No hay cajas «Mañana», «Próximos días» ni «Próxima semana». A 390 px la tira no desborda y las
       celdas miden 44 px.
-- [ ] **La tarjeta de hoy es blanca y compacta.** Saludo en pequeño, el tiempo debajo si hay ciudad y
-      el `+` a la derecha, sin casita ni saludo grande. «Lo demás por hacer» dice «18 jun», no «06/18».
+- [ ] **La tarjeta de hoy es blanca y compacta.** Saludo en pequeño con el tiempo a su lado si hay
+      ciudad, sin casita ni saludo grande. «Lo demás por hacer» dice «18 jun», no «06/18».
 - [ ] **La compra se ve sin desplegar.** Salen las tres primeras cosas de la cesta principal, con su
       check, y un pliegue «Y 10 más · Casa, Farmacia…» que abre todas las listas. Marcar una sin
       abrir nada la quita. Con pocas cosas y una sola lista, no hay pliegue.

@@ -2,7 +2,6 @@
 
 import { memo } from 'react'
 import { format } from 'date-fns'
-import { Plus } from 'lucide-react'
 import { siguientePlan } from '@/lib/events'
 import { useT } from '@/lib/i18n/contexto'
 import { cuantoFalta, duracionCorta } from '@/lib/inicio'
@@ -13,41 +12,33 @@ interface ResumenDelDiaProps {
   events: Event[]
   /** El reloj de la tarjeta, o `null` hasta que hidrata: nada de aquí se pinta antes. */
   ahora: Date | null
-  /** Abre el menú de apuntar algo. **Sin él no hay botón.** */
-  onAlta?: () => void
 }
 
 /**
- * Lo que se mira de pasada bajo el saludo: cuál es el siguiente plan y cuánto falta,
- * y el `+` para apuntar algo. (El tiempo de hoy es `TiempoDeHoy`, pegado al saludo.)
+ * Lo que se mira de pasada junto al saludo: cuál es el siguiente plan y cuánto falta.
+ * (El tiempo de hoy es `TiempoDeHoy`, pegado al saludo.)
  *
  * **«Siguiente» solo se dice aquí desde `lg`.** En el móvil lo dice la fila del propio plan
- * (`TodayEvents`) y esta caja desaparece (`contents`): queda el `+`, que es una celda de la
- * rejilla de la cabecera, en la fila del tiempo.
+ * (`TodayEvents`) y esta caja no se pinta. El `+` de apuntar ya no vive aquí (24-12-2026): está en
+ * el rótulo de «Esta semana» (`SemanaDeInicio`).
  *
  * El siguiente plan era lo que había que **buscar** en la tarjeta: solo se
  * distinguía por el color de la fila. Aquí se lee sin bajar la vista.
  *
  * **Todo depende de `ahora`**, y por tanto nada se pinta antes de hidratar:
  * `/home` se prerenderiza y el HTML servido llevaría la hora del build. La fila
- * mide lo que el `+` (44 px) aunque no haya nada a su izquierda, así que cuando
- * llega el siguiente plan no se mueve nada. (Eso, desde `lg`; en el móvil no hay fila propia.)
- *
- * El `+` vive aquí, arriba, y no flotando: es la regla de `ViewHeader` aplicada a la
- * única pantalla que no tiene uno. Con la cabecera de la app (`TopBar`) no cabía,
- * porque los sheets que abre cuelgan de esta pantalla.
+ * reserva su alto (44 px) aunque no haya nada, así que cuando llega el siguiente plan no se mueve
+ * nada. (Eso, desde `lg`; en el móvil no se pinta.)
  */
-export const ResumenDelDia = memo(function ResumenDelDia({ events, ahora, onAlta }: ResumenDelDiaProps) {
+export const ResumenDelDia = memo(function ResumenDelDia({ events, ahora }: ResumenDelDiaProps) {
   const t = useT().inicio
   const proximo = ahora ? siguientePlan(events, ahora) : null
   const falta = proximo && ahora ? cuantoFalta(proximo, ahora) : null
 
   return (
-    // En el móvil esta caja **no existe** (`contents`): el `+` es una celda más de la rejilla de la
-    // cabecera, a la derecha del saludo y el tiempo (`HomeView`), y «Siguiente» ya no se dice aquí sino en la fila del
-    // propio plan (`TodayEvents`). Desde `lg` vuelve a ser la fila de siempre: la línea y el `+`.
-    <div className="contents lg:flex lg:min-h-11 lg:min-w-0 lg:flex-1 lg:items-center lg:justify-between lg:gap-3">
-      <div className="hidden min-w-0 flex-1 lg:block">
+    // En el móvil esta caja no se pinta: «Siguiente» se dice en la fila del propio plan (`TodayEvents`).
+    <div className="hidden lg:flex lg:min-h-11 lg:min-w-0 lg:flex-1 lg:items-center">
+      <div className="min-w-0 flex-1">
         {proximo && falta && (
           // Entera, con título y hora, porque aquí sí cabe. Un plan que **ya ha empezado** no tiene cuenta
           // atrás que decir: dice «Ahora» y cuál es. Solo el título cede si no cabe: la hora y lo que falta
@@ -66,18 +57,6 @@ export const ResumenDelDia = memo(function ResumenDelDia({ events, ahora, onAlta
           </p>
         )}
       </div>
-
-      {onAlta && (
-        <button
-          type="button"
-          onClick={onAlta}
-          aria-label={t.alta.boton}
-          aria-haspopup="dialog"
-          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep "
-        >
-          <Plus size={20} />
-        </button>
-      )}
     </div>
   )
 })

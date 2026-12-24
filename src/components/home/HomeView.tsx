@@ -229,22 +229,21 @@ export function HomeView() {
             llevaban lo mejor de la pantalla para no decir nada que no dijera ya la barra de arriba (la fecha) y
             el propio contenido. Ahora lo primero que se ve de la pantalla son los planes. */}
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:col-span-2">
-          <div className="p-4 lg:px-6 lg:py-5">
-            {/* **La cabecera es una sola fila** (24-12-2026). En el móvil: a la izquierda el saludo, en pequeño, y
-                debajo el tiempo si lo hay —centrados contra el `+`, que va a la derecha, así que sin ciudad la
-                fila no deja un hueco bajo el saludo—. Desde `lg`: el saludo, la línea de «Siguiente» (que
-                ocupa lo que sobra) y el `+`, todo en la misma fila. `ResumenDelDia` es `contents` en el móvil
-                para que el `+` sea una celda de esta rejilla. El alto mínimo del saludo es lo que impide que salte
-                al hidratar. */}
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 lg:flex lg:gap-6">
-              <div className="flex min-h-11 min-w-0 flex-col justify-center gap-1 lg:min-h-0 lg:flex-shrink-0 lg:flex-row lg:items-baseline lg:gap-4">
+          <div className="px-4 py-3 lg:px-6 lg:py-5">
+            {/* **La cabecera es una sola línea** (24-12-2026): el saludo, en pequeño, y **el tiempo a su lado**, que
+                es como ya iba en escritorio; en el móvil el tiempo bajaba a una fila propia. Si no cabe (un detalle de
+                lluvia largo), salta debajo en vez de recortarse. Desde `lg`, el saludo, el tiempo y la línea de
+                «Siguiente», que ocupa lo que sobra. El `+` ya no vive aquí: está en el rótulo de «Esta semana». El
+                alto mínimo del saludo es lo que impide que salte al hidratar. */}
+            <div className="flex items-center gap-x-3 lg:gap-6">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 lg:flex-nowrap lg:items-baseline lg:gap-4">
                 <div className="min-h-5 lg:min-h-8">
                   {ahora && <p className="text-sm font-semibold text-muted leading-tight lg:text-xl lg:text-ink lg:font-bold">{getGreeting(ahora, t.inicio.saludo)}</p>}
                 </div>
                 <TiempoDeHoy ahora={ahora} />
               </div>
 
-              <ResumenDelDia events={todayEvents} ahora={ahora} onAlta={() => setAltaAbierta(true)} />
+              <ResumenDelDia events={todayEvents} ahora={ahora} />
             </div>
           </div>
 
@@ -279,6 +278,7 @@ export function HomeView() {
               members={members}
               onOpen={setEventoAbierto}
               onToggleTask={handleTaskToggle}
+              onAlta={() => setAltaAbierta(true)}
             />
           </div>
         )}
@@ -286,17 +286,22 @@ export function HomeView() {
         {/* Solo mientras nadie haya activado los avisos en este móvil. */}
         <ActivarAvisos />
 
-        {/* Lo que se toca a diario: la compra pendiente y las tareas. */}
-        <PendingItems
-          items={pendingItems}
-          onToggle={toggleListItem}
-          onAdd={cestaDestino ? () => setApuntandoEnCesta(true) : undefined}
-          onDictar={compra && vozCompra.dictado.soportado ? abrirDictadoCompra : undefined}
-          cestaLabel={cestaDestino?.name}
-          principal={cestaDestino?.id}
-        />
-        <HomeTasks pendingTasks={tareasResto} onToggle={handleTaskToggle} />
-        <UpcomingBirthdays cumples={cumplesProximos} onOpen={abrirCumple} />
+        {/* Lo que se toca a diario. **En el móvil**, las tareas justo bajo la semana (que dice que algo vence,
+            no qué), y los cumpleaños pegados a la compra. **En escritorio** el orden de siempre —la compra, las
+            tareas al lado y los cumpleaños debajo— con `order`; `empty:hidden` apaga el hueco de una sección
+            que no pinta nada. */}
+        <div className="empty:hidden lg:order-2"><HomeTasks pendingTasks={tareasResto} onToggle={handleTaskToggle} /></div>
+        <div className="empty:hidden lg:order-1">
+          <PendingItems
+            items={pendingItems}
+            onToggle={toggleListItem}
+            onAdd={cestaDestino ? () => setApuntandoEnCesta(true) : undefined}
+            onDictar={compra && vozCompra.dictado.soportado ? abrirDictadoCompra : undefined}
+            cestaLabel={cestaDestino?.name}
+            principal={cestaDestino?.id}
+          />
+        </div>
+        <div className="empty:hidden lg:order-3"><UpcomingBirthdays cumples={cumplesProximos} onOpen={abrirCumple} /></div>
       </div>
 
       {/* Un solo formulario para **abrir** un plan y para **apuntar uno** desde el

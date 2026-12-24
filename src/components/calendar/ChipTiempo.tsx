@@ -144,7 +144,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
           aria-hidden
           className={`leading-none ${
             forma === 'corto' ? 'text-xl'
-            : forma === 'hoy' ? 'text-2xl'
+            : forma === 'hoy' ? 'text-xl lg:text-2xl'
             : forma === 'mes' ? 'text-sm lg:text-base'
             : 'text-2xl'
           }`}
@@ -154,21 +154,21 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
       )}
 
       {forma === 'hoy' ? (
-        // Desde `lg`, una línea en grupos que no se parten por dentro (`🌡18°/14° · 💧57 % · 16–19 h`).
-        // En el móvil, en **dos**, dentro de la píldora que pone `TiempoDeHoy`: las temperaturas
-        // arriba, más grandes —es lo que se mira—, y la lluvia debajo, con su gota y de cuándo a cuándo.
-        // Los `·` de delante de cada grupo sobran sin una línea a la que separar.
-        <span aria-hidden className="min-w-0 text-sm font-semibold text-ink max-lg:flex max-lg:flex-col max-lg:gap-1">
-          <span className="whitespace-nowrap max-lg:text-base max-lg:font-bold max-lg:leading-none">
+        // Una línea, en grupos que no se parten por dentro (`🌡18°/14° · 💧57 % · 16–19 h`), **a cualquier ancho**
+        // (24-12-2026): en el móvil eran dos líneas bajo el saludo y gastaban una fila; ahora va a su lado, como en
+        // escritorio. Un punto más pequeño en el móvil (dibujo de 20 px y texto de 13): con la lluvia y la ventana de
+        // horas a 390 px no cabía junto a «Buenas noches» y saltaba de línea.
+        <span aria-hidden className="min-w-0 text-[13px] font-semibold text-ink lg:text-sm">
+          <span className="whitespace-nowrap">
             <Thermometer className={`${ICONO_TIEMPO} text-muted`} strokeWidth={2.5} />
             {dia.max}°/<span className="text-muted">{dia.min}°</span>
           </span>
           {(lluviaCorta || ventana) && (
-            <span className="max-lg:flex max-lg:items-center max-lg:gap-1 max-lg:text-xs max-lg:leading-none">
+            <span>
               {' '}
               {lluviaCorta && (
-                <span className={`whitespace-nowrap ${diaLluvioso ? 'max-lg:font-bold max-lg:text-primary-strong' : ''}`}>
-                  <span className="max-lg:hidden">· </span>
+                <span className="whitespace-nowrap">
+                  <span>· </span>
                   <Droplet className={`${ICONO_TIEMPO} fill-current ${diaLluvioso ? 'text-primary-strong' : 'text-muted'}`} strokeWidth={0} />
                   {lluviaCorta}
                 </span>
@@ -177,7 +177,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
                 <>
                   {' '}
                   <span className="whitespace-nowrap">
-                    <span className={lluviaCorta ? '' : 'max-lg:hidden'}>· </span>
+                    <span>· </span>
                     {t.tramoCorto(ventana.desde, ventana.hasta)}
                   </span>
                 </>

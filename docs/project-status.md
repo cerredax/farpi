@@ -26,11 +26,12 @@ recomendado».
 
 ### Pantallas
 
-- **Inicio**: la tarjeta del día (saludo con el tiempo de hoy debajo, cuál es el siguiente plan y cuánto
-  falta, un `+` para apuntar un plan, una tarea o algo de la compra, cumpleaños, planes, tareas y
-  menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
+- **Inicio**: la tarjeta del día (saludo con el tiempo de hoy a su lado, cuál es el siguiente plan y cuánto
+  falta, cumpleaños, planes, tareas y menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
   celdas del calendario (tiempo, puntos de quién tiene algo, ausencias) y debajo el detalle del día
-  elegido, que arranca en mañana a cualquier hora. La tarjeta de hoy es una superficie blanca con
+  elegido, que arranca en mañana a cualquier hora, y **el `+` para apuntar un plan, una tarea o algo de la
+  compra va en su rótulo**. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
+  tareas al lado y los cumpleaños debajo. La tarjeta de hoy es una superficie blanca con
   el saludo en pequeño. Los planes
   que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
   la hora en verde. Cuando terminan todos los planes con hora, se pliegan en «Ver los planes
@@ -78,9 +79,8 @@ recomendado».
     hora del eje con su porcentaje de lluvia; en Semana, el porcentaje del día y `16–19 h`
     en la cabecera de cada día (el día solo en su fila, el dibujo con las temperaturas en la siguiente y
     la lluvia debajo, solo si la hay: el 0 % no se dice) **y el de
-    cada hora en que llueve (desde el 20 %) dentro de la columna**; en Inicio, una píldora de dos
-    líneas junto al `+` en el móvil y una línea bajo el saludo en escritorio (`🌧️ 🌡18°/14° · 💧57 % ·
-    16–19 h`), con la **fecha de hoy en la cabecera de la app**. El móvil de Inicio es compacto: la
+    cada hora en que llueve (desde el 20 %) dentro de la columna**; en Inicio, una línea a la
+    derecha del saludo, en el móvil y en escritorio (`🌧️ 🌡18°/14° · 💧57 % · 16–19 h`), con la **fecha de hoy en la cabecera de la app**. El móvil de Inicio es compacto: la
     cabecera de la tarjeta, una fila por plan y filas de 44 px en la compra y las tareas. Sin ciudad o con el
     proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola (las
     horas también, con una llamada de prueba); sin probar contra Open-Meteo desde la app servida**
@@ -260,13 +260,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1282 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **343 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1284 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **345 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1282 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1284 pruebas correctas y ninguna saltada** (24-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

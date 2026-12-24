@@ -71,7 +71,7 @@ test.describe('en el móvil (390 px)', () => {
     expect(await sinDesbordar(page)).toBe(true)
   })
 
-  test('el tiempo de hoy va bajo el saludo, a la izquierda del `+` y centrado con él, con las temperaturas encima y la lluvia debajo', async ({ page }) => {
+  test('el tiempo de hoy va en la misma línea que el saludo, a su derecha, y el `+` ya no está en la tarjeta', async ({ page }) => {
     await sembrar(page, conCiudad())
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
@@ -85,23 +85,23 @@ test.describe('en el móvil (390 px)', () => {
     await expect(tiempo).toContainText(es.calendario.tiempo.tramoCorto(VENTANA.desde, VENTANA.hasta))
     await expect(tiempo.locator('svg')).toHaveCount(2)
 
-    // Bajo el saludo y pegado a él, a la izquierda del `+`, y el conjunto saludo+tiempo centrado con el `+` (24-12-2026: ya no hay
-    // casita ni píldora); y en dos líneas: las temperaturas, y la lluvia debajo.
+    // A la derecha del saludo y en su misma línea (24-12-2026: eran dos filas en el móvil y una en escritorio; así ahorra una),
+    // todo en una línea: las temperaturas y la lluvia al lado, no debajo.
     const m = await page.evaluate(() => {
       const saludo = [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!.getBoundingClientRect()
       const t = document.querySelector('main [data-tiempo]')!.getBoundingClientRect()
-      const mas = [...document.querySelectorAll('main button')].find(b => b.getAttribute('aria-label') === 'Apuntar algo')!.getBoundingClientRect()
       const temperaturas = [...document.querySelectorAll('main [data-tiempo] span')].find(s => s.textContent?.includes('°/') && !s.textContent.includes('%'))!.getBoundingClientRect()
       const lluvia = [...document.querySelectorAll('main [data-tiempo] span')].find(s => s.textContent?.includes('%') && !s.textContent.includes('°/'))!.getBoundingClientRect()
-      return { saludo, t, mas, temperaturas, lluvia }
+      return { saludo, t, temperaturas, lluvia }
     })
-    expect(m.t.top, 'bajo el saludo').toBeGreaterThanOrEqual(m.saludo.bottom - 1)
-    expect(m.t.top - m.saludo.bottom, 'pegado al saludo').toBeLessThan(16)
-    expect(m.t.right, 'a la izquierda del +').toBeLessThanOrEqual(m.mas.left)
-    const centroDelConjunto = (m.saludo.top + m.t.bottom) / 2
-    expect(Math.abs(centroDelConjunto - (m.mas.top + m.mas.bottom) / 2), 'saludo y tiempo, centrados con el +').toBeLessThan(4)
-    expect(m.lluvia.top, 'la lluvia, debajo de las temperaturas').toBeGreaterThanOrEqual(m.temperaturas.bottom - 1)
-    expect(m.t.height, 'el tiempo no es más alto que el +').toBeLessThanOrEqual(46)
+    expect(m.t.left, 'a la derecha del saludo').toBeGreaterThanOrEqual(m.saludo.right - 1)
+    expect(Math.abs((m.t.top + m.t.bottom) / 2 - (m.saludo.top + m.saludo.bottom) / 2), 'en la misma línea').toBeLessThan(6)
+    expect(m.lluvia.top, 'la lluvia, al lado de las temperaturas y no debajo').toBeLessThan(m.temperaturas.bottom - 1)
+    expect(m.t.right, 'cabe en la tarjeta').toBeLessThanOrEqual(390 - 16)
+    // El `+` no está en la tarjeta de hoy: está en el rótulo de «Esta semana».
+    const semana = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) })
+    await expect(semana.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toHaveCount(1)
     // El dibujo no va solo: el estado se dice con palabras para quien no lo ve.
     const estado = es.calendario.tiempo.estados[estadoDelTiempo(DE_HOY.codigo)!.estado]
     await expect(tiempo).toHaveAttribute('aria-label', new RegExp(`^${estado}`))
@@ -167,12 +167,12 @@ test.describe('en el móvil (390 px)', () => {
     await expect(lineaSiguiente(page)).toHaveCount(0)
     // El `+` sigue ahí: apuntar algo no depende de nada de lo anterior.
     await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
-    // Y sin tiempo no queda un hueco bajo el saludo: la cabecera mide lo que el `+` (44 px) y el saludo queda centrado con él.
-    const m = await page.evaluate(() => ({
-      saludo: [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!.getBoundingClientRect(),
-      mas: [...document.querySelectorAll('main button')].find(b => b.getAttribute('aria-label') === 'Apuntar algo')!.getBoundingClientRect(),
-    }))
-    expect(Math.abs((m.saludo.top + m.saludo.bottom) / 2 - (m.mas.top + m.mas.bottom) / 2), 'el saludo, centrado con el +').toBeLessThan(4)
+    // Y sin tiempo ni `+` la cabecera es solo el saludo: una línea, sin hueco debajo.
+    const cabecera = await page.evaluate(() => {
+      const saludo = [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!
+      return saludo.closest('div.px-4')!.getBoundingClientRect().height
+    })
+    expect(cabecera, 'una sola línea de saludo').toBeLessThanOrEqual(48)
   })
 
   test('un plan en curso no tiene cuenta atrás: dice «Ahora» y cuál es', async ({ page }) => {
@@ -371,6 +371,19 @@ test.describe('en el móvil (390 px)', () => {
     })
   })
 
+  // Las tareas justo bajo la semana (que dice que algo vence, no qué) y los cumpleaños pegados a la compra (24-12-2026).
+  test('en el móvil: la semana, las tareas, la compra y los cumpleaños, en ese orden', async ({ page }) => {
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
+    // «Esta semana» y «Listas de casa» llevan su botón dentro del rótulo, así que se busca por el principio del nombre.
+    const alto = (nombre: string) => page.getByRole('heading', { name: new RegExp(`^${nombre}`) }).evaluate(h => h.getBoundingClientRect().top)
+    const [semana, tareas, compra, cumples] = await Promise.all(['Esta semana', 'Lo demás por hacer', 'Listas de casa', 'Cumpleaños'].map(alto))
+    expect(semana).toBeLessThan(tareas)
+    expect(tareas).toBeLessThan(compra)
+    expect(compra, 'los cumpleaños, a continuación de la compra').toBeLessThan(cumples)
+    expect(await sinDesbordar(page)).toBe(true)
+  })
+
   test('un día con solo un cumpleaños no deja una caja vacía en la tarjeta', async ({ page }) => {
     const cumple = event({ id: 'cumple-hoy', title: 'Nico del cole', kind: 'cumple', all_day: true, start_at: `${HOY}T00:00:00` })
     await sembrar(page, { events: [cumple], tasks: [], mealPlans: [] })
@@ -378,7 +391,7 @@ test.describe('en el móvil (390 px)', () => {
     await page.goto('/home')
     await expect(page.getByText('Hoy es el cumple de Nico del cole')).toBeVisible()
     // La superficie que reúne planes, tareas y comidas se apaga sola cuando no tiene nada.
-    await expect(page.locator('.empty\\:hidden')).toBeHidden()
+    await expect(page.locator('div.divide-y.empty\\:hidden')).toBeHidden()
   })
 })
 
@@ -424,6 +437,18 @@ test.describe('en escritorio', () => {
     await expect(linea).toContainText('18:30')
     await expect(linea).toContainText('en 4 h 30 min')
     await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
+  })
+
+  // El orden de siempre, que el del móvil no toca: la compra a la izquierda, las tareas a su lado y los cumpleaños debajo de la compra.
+  test('la compra, las tareas al lado y los cumpleaños bajo la compra', async ({ page }) => {
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
+    const pos = (nombre: string) => page.getByRole('heading', { name: new RegExp(`^${nombre}`) }).evaluate(h => { const r = h.getBoundingClientRect(); return { x: r.x, y: r.y } })
+    const [compra, tareas, cumples] = await Promise.all(['Listas de casa', 'Lo demás por hacer', 'Cumpleaños'].map(pos))
+    expect(compra.x).toBeLessThan(tareas.x)
+    expect(Math.abs(compra.y - tareas.y), 'a la misma altura').toBeLessThan(4)
+    expect(Math.abs(cumples.x - compra.x), 'en la columna de la compra').toBeLessThan(2)
+    expect(cumples.y).toBeGreaterThan(compra.y)
   })
 
   test('el menú de apuntar se abre como modal centrado en escritorio', async ({ page }) => {

@@ -2212,8 +2212,8 @@ decisiones, cada una con su porqué:
   `TiempoDeLaHora` y `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
   no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
   en cada petición).
-- **Sale en Inicio** (en la tarjeta del día: en el móvil, una píldora de dos líneas junto al `+`;
-  en escritorio, una línea bajo el saludo: `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`) y **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
+- **Sale en Inicio** (en la tarjeta del día, en **una línea a la derecha del saludo**, también en el móvil:
+  `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`) y **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
   pidió.
 
 ### Inicio
@@ -2243,18 +2243,19 @@ reversión **deliberada** de lo que decía el comentario de `TopBar` (el saludo 
 dos sitios era decir la hora dos veces); el saludo sigue solo en la tarjeta.
 
 **La tarjeta dice tres cosas que antes había que buscar** (23-12-2026): el tiempo de hoy, cuál es el
-siguiente plan y cuánto falta, y un `+` para apuntar. **Y en el móvil cabe en menos sitio**
+siguiente plan y cuánto falta, y un `+` para apuntar (que desde el 24-12-2026 está en «Esta semana»). **Y en el móvil cabe en menos sitio**
 (24-12-2026, «el buenos días y demás se come mucho espacio»): de 134 px de cabecera antes del primer
 plan a ~114, y las filas de debajo, de 77 a 46 los planes y de 68 a 45 las tareas. Lo que se
 decidió, y lo que se descartó:
 
 - **La cabecera es una sola fila y la tarjeta es blanca** (`HomeView`, 24-12-2026, «lo veo mucho saludo y poca
-  información»). A la izquierda el saludo, **en pequeño**, y debajo el tiempo si lo hay; a la derecha el
-  `+`, centrado contra los dos, así que sin ciudad no queda un hueco bajo el saludo. Ya no hay casita con
+  información»). El saludo, **en pequeño**, y **el tiempo a su derecha, en la misma línea**, como ya iba en
+  escritorio (en el móvil bajaba a una fila propia: una fila menos; si no cupiera, salta debajo en vez de
+  recortarse). El `+` ya no está en la tarjeta. Ya no hay casita con
   sol ni saludo grande ni caja crema con degradado: la tarjeta es la misma superficie blanca, con borde y
   sombra, que las demás secciones, y lo primero que se ve de la pantalla son los planes.
   `DayIllustration` se queda solo en el login y la portada. Desde `lg` el saludo se agranda y la línea
-  de «Siguiente» ocupa lo que sobra, junto al `+`; por debajo de `lg` no cambia nada de eso.
+  de «Siguiente» ocupa lo que sobra; por debajo de `lg` no se pinta.
 - **El tiempo es `ChipTiempo forma="hoy"` dentro de `TiempoDeHoy`**: el dibujo, `🌡18°/14°` y, si
   llueve, `💧57 %` y de cuándo a cuándo (`16–19 h`) —sin la palabra del estado, que ya dicen el
   dibujo y el `aria-label`—, con los mismos iconos que Día y Semana. **En el móvil va
@@ -2267,7 +2268,7 @@ decidió, y lo que se descartó:
 - **«Siguiente»** usa `siguientePlan` y `cuantoFalta` (`lib/inicio.ts`). **En el móvil ya no es una
   línea de la cabecera: va bajo el título del propio plan resaltado** («Siguiente · en 4 h 30 min»),
   que es de lo que habla; la cabecera gastaba una fila para decir lo que el plan de debajo ya dice.
-  En escritorio sigue siendo la línea entera con título y hora, junto al `+`. Los dos llevan
+  En escritorio sigue siendo la línea entera con título y hora, junto al saludo. Los dos llevan
   `data-siguiente` y solo uno se ve a cada ancho (los tests lo leen con `:visible`). Un plan **en
   curso** dice «Ahora»; solo ocurre con plan que tiene hora de fin (sin ella `planYaPasado` lo da
   por pasado al empezar). Tampoco se pinta antes de hidratar, por lo mismo que el resto de la tarjeta.
@@ -2282,8 +2283,11 @@ decidió, y lo que se descartó:
   Va sin entrada de historial, como `MoreMenu`, porque cierra y abre otro sheet en el mismo
   instante. **El formulario del plan es uno solo para crear y para abrir**: dos `EventSheet` en la
   misma página repetirían `#event-title`. Sin ninguna lista creada la fila de la compra no se
-  ofrece. Vive en la tarjeta y no en `TopBar` porque los sheets cuelgan de esta pantalla. Se
-  descartó un `+` flotante (la regla de `ViewHeader`: el alta va arriba).
+  ofrece. **Vive en el rótulo de «Esta semana»** (24-12-2026, «quitar el más de alta… tendría que ir
+  donde está la agenda»): estaba en la tarjeta de hoy, a la derecha del saludo, y gastaba una fila
+  entera en el móvil; el sitio natural de apuntar es donde se mira lo apuntado. No vive en `TopBar`
+  porque los sheets cuelgan de esta pantalla. Se descartó un `+` flotante (la regla de `ViewHeader`:
+  el alta va arriba).
 - **El formulario del plan, sin filas de sobra** (24-12-2026, «que ocupe una fila no me gusta»). El
   **micro va a la derecha del título** (el botón `icono` de 44 px, que se hizo para ir junto a un campo):
   dictar rellena el título, el día y la hora, así que es de donde se empieza, y suelto era una fila

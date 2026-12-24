@@ -251,7 +251,10 @@ const estadoDe = (codigo: number) => es.calendario.tiempo.estados[estadoDelTiemp
 async function lasQueSePisanEnElCanal(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const canal = document.querySelector('[data-eje] [data-tiempo-hora]')!.parentElement!
-    const piezas = [...canal.children].map(el => ({ texto: (el.textContent ?? '').trim(), r: el.getBoundingClientRect() }))
+    // Sin las rayas de cada hora (vacías y decorativas): cruzan el canal entero por debajo de las etiquetas.
+    const piezas = [...canal.children]
+      .map(el => ({ texto: (el.textContent ?? '').trim(), r: el.getBoundingClientRect() }))
+      .filter(p => p.texto !== '')
     const choques: string[] = []
     for (let i = 0; i < piezas.length; i++) {
       for (let j = i + 1; j < piezas.length; j++) {
@@ -379,6 +382,46 @@ test('el porcentaje más ancho que puede salir (100 %, con frío) cabe en el can
   expect(medidas.izquierda, 'por el lado de dentro del canal').toBeGreaterThanOrEqual(0)
   expect(medidas.derecha, 'el margen de la derecha sigue siendo el de las horas').toBeGreaterThanOrEqual(7.5)
   expect(medidas.piezasSeSalen, 'ninguna pieza se sale de su columna').toBe(false)
+})
+
+test('cada hora tiene su raya, que se ve y sigue por el canal a la misma altura que en la columna', async ({ page }) => {
+  await conCiudad(page)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Día')
+  await expect.poll(() => page.locator('[data-eje] [data-tiempo-hora]').count()).toBeGreaterThan(0)
+
+  // Las rayas son los `span` vacíos y decorativos de borde superior, en el canal y en la columna del día.
+  const m = await page.evaluate(() => {
+    const canal = document.querySelector('[data-eje] [data-tiempo-hora]')!.parentElement!
+    const columna = canal.nextElementSibling!
+    const rayas = (caja: Element) => [...caja.children].filter(el =>
+      el.tagName === 'SPAN' && el.getAttribute('aria-hidden') === 'true' && !(el.textContent ?? '').trim() && getComputedStyle(el).borderTopWidth === '1px')
+    const delCanal = rayas(canal)
+    const delDia = rayas(columna)
+    const luz = (rgb: string) => {
+      const [r, g, b] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map(c => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contraste = (rgb: string) => 1.05 / (luz(rgb) + 0.05)
+    return {
+      canal: delCanal.length,
+      dia: delDia.length,
+      desfase: Math.max(...delCanal.map((r, i) => Math.abs(r.getBoundingClientRect().top - delDia[i].getBoundingClientRect().top))),
+      // Un color plano (`rgb(…)`): con transparencia (`hairline/70`) el navegador lo devuelve de otra forma y el
+      // contraste de abajo no se podría calcular a ojo.
+      opaco: delDia.every(r => /^rgb\(\d+, \d+, \d+\)$/.test(getComputedStyle(r).borderTopColor)),
+      contraste: Math.min(...delDia.map(r => contraste(getComputedStyle(r).borderTopColor))),
+      anchoCanal: Math.min(...delCanal.map(r => r.getBoundingClientRect().width / canal.getBoundingClientRect().width)),
+    }
+  })
+  expect(m.dia, 'una raya por hora, de las 6 a las 22').toBe(17)
+  expect(m.canal, 'y las mismas en el canal').toBe(m.dia)
+  expect(m.desfase, 'a la misma altura').toBeLessThan(0.5)
+  // Sobre blanco: `hairline` al 70 % daba ~1,06:1 y no se veía; el borde normal da ~1,2:1.
+  expect(m.opaco, 'la raya es un color y no un borde con transparencia').toBe(true)
+  expect(m.contraste, 'la raya se ve').toBeGreaterThanOrEqual(1.1)
+  expect(m.anchoCanal, 'cruza el canal entero').toBeGreaterThan(0.99)
 })
 
 test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve al canal de siempre', async ({ page }) => {

@@ -1959,6 +1959,18 @@ rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porq
   Mientras abría en Mes nadie las medía y eran de 29; al pasar a ser la vista de partida,
   `e2e/movil.spec.ts` las cazó. El precio: en un teléfono el día ya no entra entero y la página se
   desliza hacia abajo, que es lo que hace cualquier calendario del móvil.
+- **Cada hora tiene una raya que se ve, y cruza también el canal** (24-12-2026, «la separación de
+  horas es un poco caótica»). Eran `hairline` al 70 % —~1,06:1 sobre blanco, casi invisibles— y solo
+  existían en las columnas: en el canal, la etiqueta de cada hora flotaba y, en Día, con el tiempo
+  de cada hora a media franja, era una columna de números alternos sin nada que dijera cuál iba
+  con cuál. Ahora son `border-line` (~1,2:1, el borde normal de la casa) y **la raya sigue por el
+  canal con la etiqueta encima** (fondo blanco que la tapa): el eje se lee como una regla y
+  lo que hay entre dos rayas es una franja. Se miró también el borde fuerte (`line-strong`,
+  ~1,5:1): marcaba demasiado y la raya cruzaba el texto de los planes de una hora (los bloques
+  son translúcidos a propósito, para que se vea la lluvia de debajo). Referencia: según la
+  prensa (9to5Google, 08-2025), Google Calendar para Android cambió las líneas finas de su vista
+  de día por franjas con fondo precisamente porque se veían poco; no se probó la aplicación. Vale para Día y Semana, que comparten `Timeline`; `e2e/tiempo.spec.ts` mide que hay
+  una por hora, a la misma altura en el canal y en la columna, y que es un color con contraste.
 - **Al abrir el eje con hoy dentro, la página baja hasta la hora actual** (23-12-2026; Semana y
   Día, solo por debajo de `lg`). Con el eje de ~1.000 px, a las seis de la tarde la raya roja
   caía justo detrás de `BottomNav` y había que ir a buscarla. Baja hasta dejarla **como mucho al

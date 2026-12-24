@@ -197,6 +197,11 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] Cada bloque dice el título y, debajo, la hora y de quién es. **También cuando el
       evento no tiene hora de fin**, que es el caso más común.
 - [ ] La raya de la hora actual cruza el eje sin tachar los títulos.
+- [ ] **Cada hora tiene su raya y se ve** (24-12-2026): en Día y en Semana, una línea fina pero
+      visible entre hora y hora, que **sigue por el canal de la izquierda** con la etiqueta de la
+      hora encima. En Día, el tiempo de cada hora queda en medio de su franja, entre dos rayas, y
+      se entiende de un vistazo cuál es de cuál. A 390 px y en escritorio. La raya no tacha el texto
+      de los planes de una hora (si se nota demasiado en uno, avisar).
 - [ ] **En el móvil, la semana (y el día) se abre en la hora actual** (23-12-2026): a las 14:00 la
       página baja y la raya queda a media pantalla; a las 18:00 o más tarde, al final del eje con
       la raya a la vista y no detrás de la barra de abajo; por la mañana no se mueve. Mientras

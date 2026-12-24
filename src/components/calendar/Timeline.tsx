@@ -467,10 +467,18 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
           {/* El canal de las horas **no se va con el desliz**: queda pegado a la izquierda y
               las columnas pasan por debajo. */}
           <div className={CANAL_FIJO + ' bg-white'} style={{ ...estiloCanal(canal), height: alto }}>
+            {/* La raya de cada hora **sigue por el canal** (24-12-2026, «la separación de horas es un poco
+                caótica»): sin ella la etiqueta flotaba sola y, con el tiempo en medio de cada franja, el canal
+                era una columna de números alternos sin nada que dijera cuál iba con cuál. Ahora cada etiqueta
+                queda **sobre su raya** (que la tapa con su fondo blanco) y lo que hay entre dos rayas es
+                una franja. Es la misma raya que cruza las columnas, a la misma altura. */}
+            {horas.map((hora, i) => (
+              <span key={`raya-${hora}`} aria-hidden className="absolute inset-x-0 border-t border-line" style={{ top: enHoras(i) }} />
+            ))}
             {horas.map((hora, i) => (
               <span
                 key={hora}
-                className="absolute right-2 -translate-y-1/2 text-[11px] font-bold leading-none text-muted"
+                className="absolute right-0 -translate-y-1/2 bg-white pl-1 pr-2 text-[11px] font-bold leading-none text-muted"
                 style={{ top: enHoras(i) }}
               >
                 {String(hora).padStart(2, '0')}:00
@@ -534,7 +542,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
               {horas.map((hora, i) => (
                 <span
                   key={hora}
-                  className="absolute inset-x-0 border-t border-hairline/70"
+                  className="absolute inset-x-0 border-t border-line"
                   style={{ top: enHoras(i) }}
                   aria-hidden
                 />

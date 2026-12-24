@@ -1679,7 +1679,9 @@ seguidas, dos significados. Y el círculo de "Media" era `#E9C46A`, el `FAMILY_C
 umbral 15 que se le exige a cualquier pareja de `PERSON_COLORS`. No se retocaron los tonos porque
 el problema no era el tono: **el color dice "de quién"**, y la prioridad es un grado, no una
 identidad. Por eso `TASK_PRIORITIES` ya no tiene campo `color` y ahora son chips de texto, los
-mismos que "Repetición". En la lista sí queda señal de color —la banda de 4 px al borde de la
+mismos que "Repetición" (**desde el 24-12-2026 los dos son desplegables nativos, en una sola fila**: eran dos
+rejillas de chips que se llevaban dos filas del formulario para dos decisiones que casi siempre son la de por
+defecto). En la lista sí queda señal de color —la banda de 4 px al borde de la
 tarjeta, en `PRIORITY_BORDER`—, y ahí no choca: una banda pegada al canto no se confunde con un
 punto que además lleva el nombre al lado.
 

@@ -90,9 +90,9 @@ recomendado».
   tarea que no se guarda no se pierde: el formulario espera y se queda abierto.
 - **Listas**: lo que falta arriba y lo ya comprado debajo como catálogo (se vuelve a pedir con un
   `+`, no con un tic). Las tarjetas adelantan hasta tres productos pendientes en dos líneas.
-  Se apunta escribiendo al pie, con sugerencias del historial; el sheet sirve
+  Se apunta escribiendo **arriba de la lista** (desde el 24-12-2026), con sugerencias del historial debajo del campo; el sheet sirve
   para editar y para apuntar desde Inicio. La fila solo tiene marcar y unidades; mover y borrar
-  están en el sheet. Se puede compartir lo pendiente con el diálogo del sistema.
+  están en el sheet. **Compartir** lo pendiente con el diálogo del sistema es un botón de la cabecera de Listas, **de todas las listas a la vez** (un solo mensaje, cada lista bajo su nombre), y no de cada lista.
   **Dictado por voz** (`useDictado`, `src/lib/dictado.ts`): un micrófono en la barra de apuntar de
   cada lista, en el sheet de Inicio y en el formulario de un plan. En una lista, los fragmentos
   separados por pausas se reúnen en una sola propuesta. «Leche pan huevos» sale como tres ítems
@@ -260,13 +260,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1292 tests con el runner de Playwright** (único runner): **956 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **336 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1298 tests con el runner de Playwright** (único runner): **958 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **340 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, «Mañana» de noche,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1292 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1298 pruebas correctas y ninguna saltada** (24-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

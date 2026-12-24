@@ -110,3 +110,17 @@ export function listaParaCompartir(
   )
   return [titulo, ...lineas].join('\n')
 }
+
+/**
+ * Lo que falta de **todas** las listas en un solo mensaje, una detrás de otra y separadas por una línea en blanco
+ * (24-12-2026). Es lo que se manda desde Listas: quien va al súper recibe la compra entera, no una lista por chat.
+ * Las listas que están al día no salen, y si ninguna tiene nada pendiente no hay nada que mandar.
+ */
+export function listasParaCompartir(
+  listas: { nombre: string; emoji: string | null; pendientes: { text: string; quantity: number }[] }[],
+): string {
+  return listas
+    .map(l => listaParaCompartir(l.nombre, l.emoji, l.pendientes))
+    .filter(texto => texto !== '')
+    .join('\n\n')
+}

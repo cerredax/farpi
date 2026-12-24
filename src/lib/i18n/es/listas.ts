@@ -11,11 +11,13 @@ export const listas = {
 
   vista: {
     resumen: (n: number) => (n === 1 ? '1 lista de la familia' : `${n} listas de la familia`),
-    // Corto a propósito: en un móvil de 390 px, junto al `+`, «…de todas las listas»
-    // se cortaba a media palabra. Que busca en todas lo dice el `aria-label`.
-    buscarEnTodas: (n: number) => (n === 1 ? 'Buscar en 1 ítem…' : `Buscar en ${n} ítems…`),
+    // Corto a propósito: en un móvil de 390 px, junto a tres botones (dictar, compartir y el `+`), hasta
+    // «Buscar en 19 ítems…» se cortaba a media palabra. Que busca en todas lo dice el `aria-label`.
+    buscarEnTodas: 'Buscar…',
     buscarEnTodasAria: 'Buscar ítems en todas las listas',
     nuevaLista: 'Nueva lista',
+    compartir: 'Compartir lo que falta de todas las listas',
+    compartirTitulo: 'Lo que falta',
     sinCoincidencias: 'Sin coincidencias',
     ningunItem: (busqueda: string) => `Ningún ítem coincide con «${busqueda}»`,
     resultados: (n: number) => (n === 1 ? '1 resultado' : `${n} resultados`),
@@ -31,7 +33,6 @@ export const listas = {
 
   detalle: {
     volver: 'Volver a las listas',
-    compartir: (nombre: string) => `Compartir lo que falta de ${nombre}`,
     editarLista: (nombre: string) => `Editar la lista ${nombre}`,
     buscarEn: (n: number) => (n === 1 ? 'Buscar en 1 ítem…' : `Buscar en ${n} ítems…`),
     buscarAria: 'Buscar ítems en la lista',

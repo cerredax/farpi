@@ -139,48 +139,38 @@ export function TaskSheet({ open, mode, initial, kids, members, onClose, onCreat
             media, pero casi nada es de los dos a la vez. */}
         <AssigneePicker value={draft} onChange={patch} members={members} kids={kids} />
 
-        {/* Chips de texto, no círculos de color. La prioridad es un grado, no
-            una identidad: el color en Farpi dice "de quién es" y ya lo gasta la
-            fila de arriba. Con círculos eran dos filas idénticas seguidas y el
-            punto de "Media" era el amarillo exacto de "toda la familia". Mismo
-            control que Repetición, que está justo debajo. */}
-        <Field label={t.prioridad} spacing="group">
-          <div className="grid grid-cols-3 gap-1.5">
-            {TASK_PRIORITIES.map(opt => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => patch({ priority: opt.value })}
-                className={`flex min-h-11 items-center justify-center rounded-xl text-xs font-semibold transition-colors ${
-                  draft.priority === opt.value
-                    ? 'bg-primary-strong text-white'
-                    : 'bg-canvas text-muted border border-line'
-                }`}
-              >
-                {tt.comun.prioridades[opt.value]}
-              </button>
-            ))}
-          </div>
-        </Field>
+        {/* **Prioridad y repetición, en una sola fila y como desplegables** (24-12-2026). Eran dos
+            rejillas de chips, una de tres y otra de cuatro, que se llevaban dos filas enteras del
+            formulario para dos decisiones que casi siempre son la de por defecto (prioridad media, no
+            se repite): un desplegable dice el valor actual en una línea y aguanta una opción más sin
+            reordenar nada. Es el mismo patrón que «Qué es» en el formulario de un plan. */}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t.prioridad} htmlFor="task-priority">
+            <select
+              id="task-priority"
+              value={draft.priority}
+              onChange={e => patch({ priority: e.target.value as TaskDraft['priority'] })}
+              className="field-input"
+            >
+              {TASK_PRIORITIES.map(opt => (
+                <option key={opt.value} value={opt.value}>{tt.comun.prioridades[opt.value]}</option>
+              ))}
+            </select>
+          </Field>
 
-        <Field label={t.repeticion} spacing="group">
-          <div className="grid grid-cols-4 gap-1.5">
-            {TASK_RECURRENCES.map(opt => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => patch({ recurrence: opt.value, recurrence_end: '' })}
-                className={`flex min-h-11 items-center justify-center rounded-xl text-xs font-semibold transition-colors ${
-                  draft.recurrence === opt.value
-                    ? 'bg-primary-strong text-white'
-                    : 'bg-canvas text-muted border border-line'
-                }`}
-              >
-                {tt.comun.recurrencias[opt.value]}
-              </button>
-            ))}
-          </div>
-        </Field>
+          <Field label={t.repeticion} htmlFor="task-recurrence">
+            <select
+              id="task-recurrence"
+              value={draft.recurrence}
+              onChange={e => patch({ recurrence: e.target.value as TaskDraft['recurrence'], recurrence_end: '' })}
+              className="field-input"
+            >
+              {TASK_RECURRENCES.map(opt => (
+                <option key={opt.value} value={opt.value}>{tt.comun.recurrencias[opt.value]}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
 
         {hasRecurrence && (
           <Field label={t.terminaEl} htmlFor="task-rec-end" hint={t.opcional}>

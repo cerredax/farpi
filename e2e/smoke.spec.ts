@@ -1290,3 +1290,125 @@ test('cumpleaños: día y año de nacimiento en una fila a 390 px y las filas de
   await expect(fila).toBeVisible()
   expect((await fila.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 })
+
+// Los dos bloques de debajo del mes se pueden tocar a 390 px (24-12-2026): el título que los pliega y, dentro, cada pastilla
+// de «Vacaciones y descansos». La suite medía los controles de `/calendar` en su vista inicial, donde estos bloques no salen.
+test('vacaciones y descansos: el título y las pastillas miden 44 px y el nombre se alinea con la primera', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/calendar')
+  await page.waitForTimeout(900)
+  const apuntar = async (kind: string, desde: string, hasta: string) => {
+    await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
+    await page.locator('#event-kind').selectOption(kind)
+    await page.locator('#event-date').fill(desde)
+    await page.locator('#event-end-date').fill(hasta)
+    await page.getByRole('button', { name: 'Carlos', exact: true }).click()
+    await page.waitForTimeout(200)
+    await page.locator(GUARDAR_EVENTO).click()
+    await page.waitForTimeout(700)
+  }
+  await apuntar('vacaciones', '2026-08-03', '2026-08-07')
+  await apuntar('descanso', '2026-08-11', '2026-08-11')
+  await apuntar('descanso', '2026-08-18', '2026-08-19')
+  await elegirVista(page, 'Mes')
+
+  for (const titulo of ['Vacaciones y descansos', 'Cumpleaños'] as const) {
+    const cabecera = page.getByRole('button', { name: new RegExp(`^${titulo}`) }).first()
+    if (await cabecera.count() === 0) continue
+    expect((await cabecera.boundingBox())!.height, `el título «${titulo}»`).toBeGreaterThanOrEqual(44)
+  }
+
+  await abrirBloque(page, 'Vacaciones y descansos')
+  const pastillas = page.getByRole('button', { name: /^Editar .*Carlos/ })
+  await expect(pastillas).toHaveCount(3)
+  for (let i = 0; i < 3; i++) {
+    const caja = (await pastillas.nth(i).boundingBox())!
+    expect(caja.height, `pastilla ${i}`).toBeGreaterThanOrEqual(44)
+  }
+  // El nombre arranca a la altura de la primera pastilla: su centro cae dentro de ella.
+  const nombre = (await page.locator('li:has(button[aria-label*="Carlos"]) .etiqueta-persona').first().boundingBox())!
+  const primera = (await pastillas.first().boundingBox())!
+  expect(Math.abs((nombre.y + nombre.height / 2) - (primera.y + primera.height / 2))).toBeLessThanOrEqual(3)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+// Compartir ya no es de cada lista, es de la compra entera (24-12-2026): un botón en la cabecera de Listas, en la fila del buscador
+// y el `+`, que manda lo que falta de todas en un solo mensaje. Y apuntar, dentro de una lista, está arriba.
+test('Listas: compartir manda lo que falta de todas las listas en un solo mensaje', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (datos: { title?: string; text?: string }) => { (window as unknown as { __compartido: unknown }).__compartido = datos },
+    })
+  })
+  await page.goto('/lists')
+  const compartir = page.getByRole('button', { name: 'Compartir lo que falta de todas las listas' })
+  await expect(compartir).toBeVisible()
+  const c = (await compartir.boundingBox())!
+  const mas = (await page.getByRole('button', { name: 'Nueva lista' }).boundingBox())!
+  expect(mismaFila(c, mas), 'comparte fila con el +').toBe(true)
+  expect(c.x + c.width).toBeLessThanOrEqual(mas.x + 0.5)
+  expect(c.width).toBeGreaterThanOrEqual(44)
+  expect(c.height).toBeGreaterThanOrEqual(44)
+
+  await compartir.click()
+  const enviado = await page.evaluate(() => (window as unknown as { __compartido: { text: string } }).__compartido)
+  expect(enviado.text).toContain('🛒 Compra\n- ')
+  expect(enviado.text, 'cada lista bajo su nombre, separadas por una línea en blanco').toMatch(/\n\n💊 Farmacia\n- /)
+
+  // Dentro de una lista ya no hay botón de compartir.
+  await page.getByRole('button', { name: /Compra/ }).first().click()
+  await expect(page.getByRole('button', { name: /^Compartir/ })).toHaveCount(0)
+})
+
+test('Listas: apuntar algo va arriba de la lista y no en una barra de abajo', async ({ page }) => {
+  await page.goto('/lists')
+  await page.getByRole('button', { name: /Compra/ }).first().click()
+  const campo = page.getByLabel('Apuntar algo en Compra')
+  await expect(campo).toBeVisible()
+  const barra = (await campo.boundingBox())!
+  const titulo = (await page.getByRole('heading', { name: 'Hace falta ahora' }).boundingBox())!
+  expect(barra.y, 'el campo va antes que lo que falta').toBeLessThan(titulo.y)
+  expect(barra.y, 'y en la mitad de arriba de la pantalla').toBeLessThan(300)
+
+  // Y apuntar sigue funcionando desde ahí: con Intro, y el campo se vacía y conserva el foco.
+  await campo.fill('Mantequilla')
+  await campo.press('Enter')
+  await expect(page.getByText('Mantequilla').first()).toBeVisible()
+  await expect(campo).toHaveValue('')
+})
+
+test('Tareas: prioridad y repetición son dos desplegables en una sola fila', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  const prioridad = page.locator('#task-priority')
+  const repeticion = page.locator('#task-recurrence')
+  await expect.poll(async () => (await prioridad.boundingBox())?.y, { timeout: 5000 }).toBeLessThan(800)
+  await page.waitForTimeout(500)
+
+  await expect(prioridad).toHaveValue('medium')
+  await expect(repeticion).toHaveValue('none')
+  const p = (await prioridad.boundingBox())!
+  const r = (await repeticion.boundingBox())!
+  expect(mismaFila(p, r), 'comparten fila').toBe(true)
+  expect(p.x + p.width).toBeLessThanOrEqual(r.x + 0.5)
+  expect(p.height).toBeGreaterThanOrEqual(44)
+  expect(r.height).toBeGreaterThanOrEqual(44)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  // Elegir repetición enseña «Termina el»; volver a «No se repite» lo quita y se guarda lo elegido.
+  await expect(page.locator('#task-rec-end')).toHaveCount(0)
+  await repeticion.selectOption('weekly')
+  await expect(page.locator('#task-rec-end')).toBeVisible()
+  await page.locator('#task-title').fill('Tarea con desplegables')
+  await prioridad.selectOption('high')
+  await page.getByRole('button', { name: 'Crear tarea' }).click()
+  await expect(page.getByRole('dialog', { name: 'Nueva tarea' })).toHaveAttribute('inert', '')
+
+  const guardada = await page.evaluate(() =>
+    (JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').tasks ?? [])
+      .find((t: { title: string }) => t.title === 'Tarea con desplegables'))
+  expect(guardada.priority).toBe('high')
+  expect(guardada.recurrence).toBe('weekly')
+})

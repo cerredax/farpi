@@ -196,6 +196,9 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] **El título no lleva número.** Contaba apuntes y no cosas que preparar.
 - [ ] Con **dos o más ausencias de la misma persona**, cada una va en su pastilla y se
       dice entera —icono y verbo incluidos—, sin puntos volados sueltos entre ellas.
+- [ ] **Todo se puede tocar** (24-12-2026): el título que pliega el bloque y cada pastilla miden
+      44 px de alto, con el texto a 12 px, y el nombre de la persona queda a la altura de su primera
+      pastilla. Lo mismo vale para el título de «Cumpleaños», que comparte componente.
 - [ ] Una ausencia **que ya terminó** dice su rango («de vacaciones del 8 al 12 jun»), no
       «hasta el 12 jun»: eso es solo para la que está ocurriendo ahora. Míralo apuntando
       unas vacaciones que acabaran la semana pasada.
@@ -304,6 +307,9 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Se puede completar y descompletar.
 - [ ] Se puede borrar con doble confirmación.
 - [ ] Las prioridades se distinguen visualmente.
+- [ ] **Prioridad y repetición son dos desplegables en una sola fila** (24-12-2026) en el formulario de la tarea, de
+      44 px y sin desbordar a 390 px. Por defecto «Media» y «No se repite»; al elegir una repetición sale «Termina el»,
+      y al volver a «No se repite» se va. En un móvil real, que el selector nativo se abre y se cierra bien.
 - [ ] Al marcar una tarea sale el aviso "Hecho · Deshacer" y se va solo a los 6 s.
 - [ ] Deshacer devuelve la tarea: la normal se desmarca y la que se repite recupera su fecha.
 - [ ] Se puede asignar una tarea a un adulto o a un hijo, y el nombre sale en la lista.
@@ -319,12 +325,17 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       (automatizado en `e2e/runtime.spec.ts`: «borrar una lista pregunta cuánto se lleva
       por delante»).
 - [ ] Se puede abrir detalle.
-- [ ] **Se apunta desde la barra de abajo**: escribir y pulsar Intro (o el `+`) lo mete en
+- [ ] **Se apunta desde la barra de arriba** (24-12-2026, entre la cabecera y la lista): escribir y pulsar Intro (o el `+`) lo mete en
       la lista, y el campo se queda vacío y con el foco para lo siguiente. Apunta tres
       cosas seguidas sin levantar las manos del teclado.
 - [ ] Mientras se escribe salen las **coincidencias del historial** de toda la familia;
       con el campo vacío, no sale ninguna.
 - [ ] Con el campo vacío, pulsar el `+` no apunta nada y el navegador dice que falta.
+- [ ] **Compartir es de todas las listas** (24-12-2026): en Listas, un botón en la fila del buscador, el micro y el `+`
+      manda **lo que falta de todas** en un solo mensaje, cada lista bajo su nombre y separadas por una línea en
+      blanco; las que están al día no salen. Dentro de una lista **ya no hay** botón de compartir. Solo aparece
+      si el navegador sabe compartir (móvil) y hay algo pendiente. En un móvil real: que el chat que se elige
+      recibe el texto bien.
 - [ ] Se puede editar ítem tocando su nombre (el sheet ya solo edita, no crea).
 - [ ] Marcar un ítem lo baja al catálogo ("Apuntar de lo de siempre"), que sale abierto al entrar en la lista y se puede plegar a mano.
 - [ ] En el catálogo el botón es un `+`, no un tic: vuelve a apuntar que hace falta.

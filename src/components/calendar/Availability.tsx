@@ -120,11 +120,11 @@ export function Availability({ ausencias, kids, members, onEdit }: AvailabilityP
                 eran dos cosas que mirar para decir una: quién. Al 50 %, la rebaja
                 de siempre, que es la que deja leer la tinta encima.
 
-                `mt-1.5` lo alinea con la primera pastilla de al lado: las dos
-                tienen que arrancar a la misma altura aunque los estados hagan dos
-                líneas. */}
+                `mt-3` lo centra con la primera pastilla de al lado (44 px de
+                alto desde el 24-12-2026): las dos tienen que arrancar a la misma
+                altura aunque los estados hagan dos líneas. */}
             <span
-              className="etiqueta-persona mt-1.5 flex-shrink-0 px-1 py-px text-[11px]"
+              className="etiqueta-persona mt-3 flex-shrink-0 px-1 py-px text-xs"
               style={{ backgroundColor: fondoDePersona(persona.color) }}
             >
               {persona.name}
@@ -157,7 +157,7 @@ export function Availability({ ausencias, kids, members, onEdit }: AvailabilityP
                     // El fondo es lo que separa una pastilla de la siguiente
                     // ahora que no hay punto volado entre ellas: dos frases
                     // seguidas sobre el blanco se leían como una sola.
-                    className="flex min-h-8 items-center gap-1 rounded-xl bg-surface px-1.5 text-left text-[11px] text-muted transition-colors hover:bg-line hover:text-ink"
+                    className="flex min-h-11 items-center gap-1 rounded-xl bg-surface px-2 text-left text-xs text-muted transition-colors hover:bg-line hover:text-ink"
                   >
                     <Icono size={13} strokeWidth={2.2} className="flex-shrink-0" aria-hidden />
                     {estado}

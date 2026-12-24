@@ -11,9 +11,11 @@ export const listas: typeof es = {
 
   vista: {
     resumen: (n: number) => (n === 1 ? '1 family list' : `${n} family lists`),
-    buscarEnTodas: (n: number) => (n === 1 ? 'Search 1 item…' : `Search ${n} items…`),
+    buscarEnTodas: 'Search…',
     buscarEnTodasAria: 'Search items in all lists',
     nuevaLista: 'New list',
+    compartir: 'Share what is needed from all lists',
+    compartirTitulo: 'What is needed',
     sinCoincidencias: 'No matches',
     ningunItem: (busqueda: string) => `No item matches “${busqueda}”`,
     resultados: (n: number) => (n === 1 ? '1 result' : `${n} results`),
@@ -27,7 +29,6 @@ export const listas: typeof es = {
 
   detalle: {
     volver: 'Back to lists',
-    compartir: (nombre: string) => `Share what's needed from ${nombre}`,
     editarLista: (nombre: string) => `Edit the list ${nombre}`,
     buscarEn: (n: number) => (n === 1 ? 'Search 1 item…' : `Search ${n} items…`),
     buscarAria: 'Search items in the list',

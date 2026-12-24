@@ -61,7 +61,7 @@ export function SeccionPlegable({ titulo, cuantos, children }: SeccionPlegablePr
           type="button"
           onClick={() => setAbierto(a => !a)}
           aria-expanded={abierto}
-          className="flex min-h-8 w-full items-center gap-2 rounded-xl px-1 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-surface"
+          className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-surface"
         >
           <span className="min-w-0 truncate">{titulo}</span>
           {cuantos !== undefined && (

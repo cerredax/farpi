@@ -12,6 +12,7 @@ import { ItemSheet } from './ItemSheet'
 import { MoveItemSheet } from './MoveItemSheet'
 import { useListsState } from './useListsState'
 import { DictadoDeListas } from './DictadoDeListas'
+import { CompartirListas } from './CompartirListas'
 
 export function ListsView() {
   const s = useListsState()
@@ -49,7 +50,7 @@ export function ListsView() {
           onOpenEditItem={s.openEditItem}
         />
         {listSheet}
-        {/* Solo para editar: apuntar se hace en la barra de abajo de la lista
+        {/* Solo para editar: apuntar se hace en la barra de arriba de la lista
             desde el 14-09-2026. `onCreate` va porque el contrato lo pide, pero
             aquí no hay camino que llegue a él. */}
         <ItemSheet
@@ -98,12 +99,17 @@ export function ListsView() {
           buscador={puedeBuscar ? {
             value: s.busqueda,
             onChange: s.setBusqueda,
-            placeholder: t.buscarEnTodas(s.allListItems.length),
+            placeholder: t.buscarEnTodas,
             ariaLabel: t.buscarEnTodasAria,
           } : null}
           onAdd={s.openCreateList}
           addLabel={t.nuevaLista}
-          acciones={s.lists.length > 0 ? <DictadoDeListas /> : undefined}
+          acciones={s.lists.length > 0 ? (
+            <>
+              <DictadoDeListas />
+              <CompartirListas lists={s.lists} items={s.allListItems} />
+            </>
+          ) : undefined}
         />
 
         {buscando ? (

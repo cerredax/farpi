@@ -410,7 +410,7 @@ test('una tarea que se repite, marcada sin querer, se puede deshacer', async ({ 
   await page.getByRole('button', { name: 'Nueva tarea' }).click()
   await page.locator('#task-title').fill('Regar las plantas')
   await page.locator('#task-due').fill(iso)
-  await page.getByRole('button', { name: 'Diaria', exact: true }).click()
+  await page.locator('#task-recurrence').selectOption('daily')
   await page.getByRole('button', { name: 'Crear tarea' }).click()
   await page.waitForTimeout(300)
 
@@ -599,7 +599,7 @@ test('una tarea eliminada se puede recuperar', async ({ page }) => {
   await expect(page.getByText('Sacar la basura')).toBeVisible()
   await page.getByText('Sacar la basura').click()
   const edicion = page.getByRole('dialog', { name: 'Editar tarea' })
-  await expect(edicion.getByRole('button', { name: 'Semanal', exact: true })).toHaveClass(/bg-primary-strong/)
+  await expect(edicion.locator('#task-recurrence')).toHaveValue('weekly')
 })
 
 test('un evento eliminado se puede recuperar', async ({ page }) => {

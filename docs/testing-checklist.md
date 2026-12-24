@@ -90,14 +90,24 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] Abajo del todo, el enlace a Ajustes (solo en móvil; en escritorio está en la barra
       lateral).
 - [ ] **La fecha en la cabecera** (23-12-2026): la barra de arriba de Inicio dice «Miércoles, 17 de
-      junio» (el de hoy) donde las demás pantallas dicen su nombre, y la tarjeta ya no la repite. Al
+      junio» (el de hoy) donde las demás pantallas dicen su nombre, **en gris y algo más pequeña que
+      ellas** (no en el verde de marca), y la tarjeta ya no la repite. Al
       abrir la app no parpadea un «Inicio» que luego cambie. En escritorio igual.
-- [ ] **Cabecera de la tarjeta** (23-12-2026). Con una ciudad elegida en Ajustes, **bajo el saludo**
-      sale el tiempo de hoy (`🌧️ 🌡18°/14° · 💧57 % · de 16 a 19 h`; sin el porcentaje ni las horas si
-      no llueve). No se mete bajo la casa de la esquina, ni siquiera con un estado largo (se parte
-      en dos líneas). Sin ciudad no sale nada y el `+` queda por debajo de la casa. En el móvil, debajo dice `Siguiente · en 2 h 15 min` (solo cuánto falta); en
-      escritorio, `Siguiente: Dentista · 17:15 · en 2 h 15 min`. Con un plan en marcha dice `Ahora`
-      y su título. Con todos los planes terminados no sale nada.
+- [ ] **Cabecera de la tarjeta** (24-12-2026). En el móvil, bajo el saludo hay **una sola fila con el
+      tiempo a la izquierda y el `+` a la derecha**, debajo de la casa de la esquina (que es pequeña).
+      Con una ciudad elegida en Ajustes, el tiempo de hoy es una **píldora blanca de dos líneas**: las
+      temperaturas arriba y más grandes (`🌡18°/14°`) y la lluvia debajo (`💧57 % · 16–19 h`; sin la
+      segunda línea si no llueve). Sin ciudad no sale nada y el `+` sigue por debajo de la casa. En
+      escritorio, el tiempo es una línea bajo el saludo y el `+` va con `Siguiente: Dentista · 17:15 ·
+      en 2 h 15 min`, como siempre.
+- [ ] **«Siguiente» en el móvil** (24-12-2026): no hay línea de «Siguiente» en la cabecera; el plan
+      resaltado (el próximo) dice debajo de su título `Siguiente · en 2 h 15 min`. Con un plan en
+      marcha dice `Ahora` en su fila. Con todos los planes terminados no sale nada.
+- [ ] **Filas compactas en el móvil** (24-12-2026): cada plan es una sola línea, con quien lo tiene
+      (si alguien) **a la derecha** del título; las cosas de la compra y las tareas de «Lo demás por
+      hacer» miden lo mismo que su círculo (unos 44 px), sin relleno de más. Con 10 cosas apuntadas
+      y la lista desplegada la pantalla sigue siendo manejable. En escritorio nada ha cambiado: el
+      chip sigue bajo el título y las filas conservan su aire.
 - [ ] **El `+` de la tarjeta** abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
       compra. Cada fila abre su formulario sin salir de Inicio y lo guardado aparece en la
       tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
@@ -202,12 +212,13 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Con el SQL de `schema.sql` aplicado, Ajustes → Casa → Tiempo: buscar «Logroño», elegir
       la que sale con «Provincia de La Rioja, España» y que se guarde. Recargar y que siga.
 - [ ] En el calendario salen los chips en Agenda, Semana, Día, el panel del día **y en cada celda
-      del mes** (en el móvil solo el dibujo, arriba a la izquierda; en escritorio el dibujo a la
+      del mes** (en el móvil el dibujo, **centrado sobre el número**; en escritorio el dibujo a la
       izquierda del número y la máxima a la derecha). Dejar el ratón sobre uno (escritorio) dice el
       estado con palabras. **La celda del mes no crece** ni tapa los puntos del día.
-- [ ] **La lluvia en el mes** (23-12-2026): en los días con 20 % o más, una gota con el porcentaje
-      arriba a la derecha de la celda, en la misma fila que el dibujo (móvil, sin el signo) o bajo
-      la máxima (escritorio, con el signo). Sin gota ni número en los días secos. No toca el número
+- [ ] **La lluvia en el mes** (24-12-2026): en los días con 20 % o más, una gota con el porcentaje
+      **a la derecha del dibujo, en su misma fila y centrando el conjunto sobre el número** (móvil,
+      sin el signo) o bajo la máxima (escritorio, con el signo). Los números de todas las filas
+      siguen alineados, con o sin tiempo. Sin gota ni número en los días secos. No toca el número
       del día, los puntos ni los títulos. Mirar a mano un día con `100 %` en el móvil (conserva la gota).
 - [ ] **La lluvia hora a hora en Semana** (23-12-2026): en los tres primeros días, una gota con el
       porcentaje en la esquina de arriba a la derecha de cada franja **en que llueve (20 % o más)**;
@@ -218,10 +229,15 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] **Hora a hora, hoy y los dos días siguientes**: en la vista Día, bajo cada hora del eje, el
       dibujo, la temperatura y **el porcentaje de lluvia de todas las horas** (en negrita y de
       marca donde llueve, apagado donde no); en Semana, bajo cada uno de esos tres días, el
-      porcentaje del día (`57 % de lluvia`, también uno bajo) y, si llueve, `de 16 a 19 h`. El
+      porcentaje del día (`57 %`, también uno bajo) y, si llueve, `16–19 h`, en la misma línea. El
       cuarto día ya no lleva horas: el canal vuelve a su ancho de siempre y el porcentaje solo
       sale desde el 20 %. Contrastar un par de horas con otra aplicación del tiempo y comprobar
       que ningún `100 %` se corta por el borde de la pantalla.
+- [ ] **La cabecera de Semana no es una pirámide** (24-12-2026): en cada columna, el día y el número
+      a la izquierda y el dibujo a la derecha **en la misma fila**; debajo, a la izquierda, las
+      temperaturas, y debajo la lluvia (`57 % · 16–19 h`). En el móvil y en escritorio. **En Día,
+      el canal de horas** alinea en vertical los dibujos, las temperaturas y las gotas, aunque unas
+      horas digan `3 %` y otras `100 %`.
 - [ ] **Se leen sin acercarse el móvil**: el dibujo grande, la máxima en tinta y negrita, la
       mínima más suave y, si va a llover, el porcentaje debajo (con horas, siempre). La fila de los días de la semana
       no empuja las horas fuera de la pantalla de forma rara.

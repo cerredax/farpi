@@ -368,11 +368,17 @@ test('el porcentaje más ancho que puede salir (100 %, con frío) cabe en el can
     temperatura.textContent = '-10°'
     lluvia.lastChild!.textContent = '100 %'
     lluvia.style.fontWeight = '700'
-    const r = fila.getBoundingClientRect()
-    return { izquierda: r.left - canal.left, derecha: canal.right - r.right }
+    // Las tres columnas son de ancho fijo: lo que se mide es lo que **asoma** de ellas (la caja de cada
+    // pieza), no la de la fila, que no crece aunque el contenido se salga.
+    const cajas = [...fila.children].map(c => c.getBoundingClientRect())
+    const izquierda = Math.min(...cajas.map(c => c.left))
+    const derecha = Math.max(...cajas.map(c => c.right))
+    const piezasSeSalen = [...fila.children].some(c => c.scrollWidth > c.clientWidth + 0.5)
+    return { izquierda: izquierda - canal.left, derecha: canal.right - derecha, piezasSeSalen }
   })
   expect(medidas.izquierda, 'por el lado de dentro del canal').toBeGreaterThanOrEqual(0)
   expect(medidas.derecha, 'el margen de la derecha sigue siendo el de las horas').toBeGreaterThanOrEqual(7.5)
+  expect(medidas.piezasSeSalen, 'ninguna pieza se sale de su columna').toBe(false)
 })
 
 test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve al canal de siempre', async ({ page }) => {
@@ -412,17 +418,18 @@ test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo 
     const ventana = ventanaDeLluvia(horasDeDemo(dia))
     if (i < 3) {
       // Con horas, el porcentaje del día sale siempre (también el bajo) **y además** el tramo, si llueve.
-      await expect(chip, dia.fecha).toContainText(t.lluvia(dia.lluvia!))
+      // La cabecera de la columna lo dice corto, en dos líneas: `57 %` y `16–19 h` (las palabras, en el aria-label).
+      await expect(chip, dia.fecha).toContainText(`${dia.lluvia} %`)
       if (ventana) {
-        await expect(chip, dia.fecha).toContainText(t.tramo(ventana.desde, ventana.hasta))
+        await expect(chip, dia.fecha).toContainText(t.tramoCorto(ventana.desde, ventana.hasta))
         await expect(chip, dia.fecha).toHaveAttribute('aria-label', new RegExp(`${t.etiqueta('', 0, 0, null, ventana).split(', ').at(-1)}$`))
       } else {
-        await expect(chip, dia.fecha).not.toContainText(/\d+ a \d+ h/)
+        await expect(chip, dia.fecha).not.toContainText(/\d+–\d+ h/)
       }
     } else {
       // Sin horas: lo que había, el porcentaje del día si merece decirse.
-      await expect(chip, dia.fecha).not.toContainText(/\d+ a \d+ h/)
-      if (dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE) await expect(chip, dia.fecha).toContainText(t.lluvia(dia.lluvia))
+      await expect(chip, dia.fecha).not.toContainText(/\d+–\d+ h/)
+      if (dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE) await expect(chip, dia.fecha).toContainText(`${dia.lluvia} %`)
       else await expect(chip, dia.fecha).not.toContainText('%')
     }
   }
@@ -491,6 +498,10 @@ test('en la semana, cada hora de los tres primeros días en que llueve dice su p
  */
 async function lluviaDelMes(page: Page) {
   return page.evaluate(() => {
+    const salidaDelFlujo = (el: Element, tope: Element) => {
+      for (let e: Element | null = el; e && e !== tope; e = e.parentElement) if (getComputedStyle(e).position === 'absolute') return true
+      return false
+    }
     const choca = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
     return [...document.querySelectorAll<HTMLElement>('.rejilla-mes [data-lluvia-dia]')].map(el => {
       const boton = el.closest('button')!
@@ -505,7 +516,7 @@ async function lluviaDelMes(page: Page) {
         fecha: el.getAttribute('data-lluvia-dia')!,
         // `innerText` y no `textContent`: el signo va oculto por CSS en el móvil.
         texto: el.innerText.replace(/\s+/g, ''),
-        fueraDeFlujo: getComputedStyle(el).position === 'absolute',
+        fueraDeFlujo: salidaDelFlujo(el, boton),
         dentro: r.left >= celda.left - 0.5 && r.right <= celda.right + 0.5 && r.top >= celda.top - 0.5 && r.bottom <= celda.bottom + 0.5,
         // Del número cuenta **la tinta de las cifras**, no la caja de su línea: esa trae aire de
         // interlineado arriba y abajo (19 px para unas cifras de 10) y la lluvia, que va en la esquina
@@ -545,9 +556,19 @@ test('en el mes, cada celda con previsión lleva el resumen de su día, sin hace
     const puntos = boton.querySelector('span.lg\\:hidden')!.getBoundingClientRect()
     const numero = boton.children[0].getBoundingClientRect()
     const choca = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    // En el móvil el dibujo y la lluvia van en **una sola pieza**, centrada en la celda y en una franja propia
+    // sobre el número: se mide el conjunto (el dibujo y, si hay, la lluvia) y no cada uno por separado.
+    const lluvia = boton.querySelector('[data-lluvia-dia]')?.getBoundingClientRect()
+    const pieza = lluvia ? new DOMRect(Math.min(r.left, lluvia.left), Math.min(r.top, lluvia.top), Math.max(r.right, lluvia.right) - Math.min(r.left, lluvia.left), Math.max(r.bottom, lluvia.bottom) - Math.min(r.top, lluvia.top)) : r
+    const salidaDelFlujo = (el: Element) => {
+      for (let e: Element | null = el; e && e !== boton; e = e.parentElement) if (getComputedStyle(e).position === 'absolute') return true
+      return false
+    }
     return {
       fecha: chip.getAttribute('data-tiempo'),
-      fueraDeFlujo: getComputedStyle(chip).position === 'absolute',
+      fueraDeFlujo: salidaDelFlujo(chip),
+      centrada: Math.abs((pieza.left + pieza.right) / 2 - (celda.left + celda.right) / 2) < 2,
+      sobreElNumero: pieza.bottom <= numero.top + 0.5,
       dentro: r.left >= celda.left - 0.5 && r.right <= celda.right + 0.5 && r.top >= celda.top - 0.5 && r.bottom <= celda.bottom + 0.5,
       tapaPuntos: choca(r, puntos),
       // Del círculo del número solo cuenta lo que se ve: el número escrito, no su caja.
@@ -562,6 +583,8 @@ test('en el mes, cada celda con previsión lleva el resumen de su día, sin hace
   }))
   for (const m of medidas) {
     expect(m.fueraDeFlujo, `${m.fecha} fuera del flujo`).toBe(true)
+    expect(m.centrada, `${m.fecha} centrada en su celda`).toBe(true)
+    expect(m.sobreElNumero, `${m.fecha} en su franja, sobre el círculo del número`).toBe(true)
     expect(m.dentro, `${m.fecha} dentro de su celda`).toBe(true)
     expect(m.tapaPuntos, `${m.fecha} tapa los puntos`).toBe(false)
     expect(m.tapaNumero, `${m.fecha} tapa el número`).toBe(false)

@@ -6,6 +6,7 @@ import { memo, useState } from 'react'
 import type { Event, Child, FamilyMember } from '@/types'
 import { eventColor, fondoDePersona, resolveAssignee } from '@/lib/assignees'
 import { eventoYaPasado, planYaPasado, siguientePlan } from '@/lib/events'
+import { cuantoFalta, duracionCorta } from '@/lib/inicio'
 import { format } from 'date-fns'
 import { useT } from '@/lib/i18n/contexto'
 
@@ -61,6 +62,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
   // Sin `ahora` —el HTML de antes de hidratar— no se atenúa nada: /home se
   // prerenderiza y marcar ahí lo pasado sería marcarlo con la hora del build.
   const proximo = ahora ? siguientePlan(events, ahora) : null
+  const falta = proximo && ahora ? cuantoFalta(proximo, ahora) : null
   const conHora = events.filter(event => !event.all_day)
   // Para plegar se usa el final del calendario, incluida la duración
   // estimada de un plan sin hora de fin. Empezar una cita no la esconde.
@@ -104,13 +106,18 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
                   Inicio se veía lo de hoy y para cambiar la hora de una cita
                   había que ir al calendario y buscarla. Es el mismo gesto que
                   la fila de la agenda, y por eso abre el mismo formulario. */}
+              {/* **En el móvil, una sola línea por plan** (24-12-2026): la hora a la izquierda, el
+                  título en medio y el chip de quien lo tiene **a la derecha**, y no debajo del
+                  título como antes (cada plan medía 77 px y ahora ~46). Es una rejilla de tres
+                  columnas; desde `lg` vuelven a ser dos y el chip baja a la segunda fila, bajo
+                  el título, como siempre. */}
               <button
                 type="button"
                 onClick={() => onOpen(event)}
                 title={event.title}
-                className={`flex min-h-11 w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface ${pasado ? 'opacity-55' : ''} ${esProximo ? 'bg-primary-tint' : ''}`}
+                className={`grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2 text-left transition-colors hover:bg-surface lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start lg:py-3 ${pasado ? 'opacity-55' : ''} ${esProximo ? 'bg-primary-tint' : ''}`}
               >
-                <div className="flex items-center gap-1.5 min-w-[52px] pt-0.5">
+                <div className="flex items-center gap-1.5 min-w-[52px] lg:pt-0.5">
                   {/* Donde estaba el reloj, que no decía nada que no dijera ya la
                       hora: el punto de color de quien tiene el plan, amarillo si
                       es de toda la familia. Igual que en "Próximos días" y en la
@@ -124,24 +131,32 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
                     {event.all_day ? t.inicio.todoElDia : formatTime(event.start_at)}
                   </span>
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0">
                   <p className={`text-ink leading-snug ${esProximo ? 'text-base font-bold' : 'text-sm font-semibold'}`}>
                     {esProximo && <span className="sr-only">{t.inicio.siguientePlan} </span>}
                     {event.title}
                   </p>
-                  {/* La etiqueta de toda la app: el color de la persona de
-                      fondo y el nombre en tinta. Era la última que quedaba en
-                      color macizo con el texto calculado encima (10-09-2026),
-                      justo en la tarjeta que más se mira. */}
-                  {asignado && (
-                    <span
-                      className="etiqueta-persona mt-1 inline-block max-w-[7rem] px-1.5 py-0.5 text-[11px]"
-                      style={{ backgroundColor: fondoDePersona(asignado.color) }}
-                    >
-                      {asignado.name}
+                  {/* Lo que en escritorio dice la línea de la cabecera de la tarjeta
+                      (`ResumenDelDia`): aquí, en la fila del propio plan, que es de lo que habla.
+                      «Ahora» si ya ha empezado, la cuenta atrás si no. */}
+                  {esProximo && falta && (
+                    <span data-siguiente className="block text-xs font-semibold text-primary-strong lg:hidden">
+                      {falta.empezado ? t.inicio.siguiente.enCurso : `${t.inicio.siguiente.etiqueta} · ${t.inicio.siguiente.faltan(duracionCorta(falta.minutos))}`}
                     </span>
                   )}
                 </div>
+                {/* La etiqueta de toda la app: el color de la persona de
+                    fondo y el nombre en tinta. Era la última que quedaba en
+                    color macizo con el texto calculado encima (10-09-2026),
+                    justo en la tarjeta que más se mira. */}
+                {asignado && (
+                  <span
+                    className="etiqueta-persona inline-block max-w-[7rem] px-1.5 py-0.5 text-[11px] max-lg:truncate lg:col-start-2 lg:row-start-2 lg:mt-1 lg:justify-self-start"
+                    style={{ backgroundColor: fondoDePersona(asignado.color) }}
+                  >
+                    {asignado.name}
+                  </span>
+                )}
               </button>
             </li>
           )

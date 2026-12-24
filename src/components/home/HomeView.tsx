@@ -226,18 +226,27 @@ export function HomeView() {
         <div className="relative overflow-hidden rounded-[2rem] border border-line bg-warm p-4 shadow-sm lg:col-span-2 lg:p-6">
           {ahora && <DayIllustration period={getDayPeriod(ahora)} />}
           <div className="relative flex flex-col gap-2.5">
-            {/* El alto mínimo es el del saludo más su renglón (44 px en móvil, 52 en
-                escritorio con la letra grande): que no salte al hidratar y, sobre todo,
-                que la fila del `+` empiece **por debajo de la casa** de la esquina
-                (80 px) aunque no haya ciudad, y por tanto ningún tiempo que decir. */}
-            <div className="min-h-[2.75rem] lg:min-h-[3.25rem]">
-              <div className="min-h-6 lg:min-h-8">
-                {ahora && <p className="text-lg font-bold text-ink leading-tight lg:text-2xl">{getGreeting(ahora, t.inicio.saludo)}</p>}
-              </div>
-              <TiempoDeHoy ahora={ahora} />
-            </div>
+            {/* **La cabecera en el móvil es una rejilla de dos filas** (24-12-2026: el saludo, el
+                tiempo y el `+` se comían 134 px antes del primer plan; ahora ~100): el saludo
+                arriba, a lo ancho, y debajo el tiempo a la izquierda y el `+` a la derecha. La
+                casa de la esquina (64 px) acaba antes de que empiece esa segunda fila, así que
+                ni el `+` ni el tiempo se le meten debajo aunque no haya ciudad.
 
-            <ResumenDelDia events={todayEvents} ahora={ahora} onAlta={() => setAltaAbierta(true)} />
+                Desde `lg` vuelve a ser una columna, como siempre: el saludo con el tiempo debajo
+                y, aparte, la fila de «Siguiente» con el `+`. La caja del medio y la de
+                `ResumenDelDia` son `contents` en el móvil, para que sus hijos sean celdas de la
+                rejilla, y bloque y fila en escritorio. El alto mínimo del saludo es lo que
+                impide que salte al hidratar. */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 lg:flex lg:flex-col lg:items-stretch lg:gap-2.5">
+              <div className="contents lg:block lg:min-h-[3.25rem]">
+                <div className="min-h-6 max-lg:col-span-2 lg:min-h-8">
+                  {ahora && <p className="text-lg font-bold text-ink leading-tight lg:text-2xl">{getGreeting(ahora, t.inicio.saludo)}</p>}
+                </div>
+                <TiempoDeHoy ahora={ahora} />
+              </div>
+
+              <ResumenDelDia events={todayEvents} ahora={ahora} onAlta={() => setAltaAbierta(true)} />
+            </div>
 
             {/* Las etiquetas de los hijos vivían aquí debajo: ocupaban una fila
                 entera para repetir nombres que ya salen en cada plan. */}

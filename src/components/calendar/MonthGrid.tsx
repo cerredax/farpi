@@ -46,6 +46,10 @@ function getMonthDays(month: Date): Date[] {
 }
 
 export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, members, tiempo = SIN_TIEMPO, onSelectDay, onCreateDay, onOpenEvent }: MonthGridProps) {
+  // Con previsión (hay ciudad), **todas** las celdas dejan sitio arriba para el tiempo, también las de
+  // los días que quedan fuera de ella: si no, las filas con tiempo medirían unos píxeles más que las
+  // de antes de hoy y la rejilla se vería descuadrada. Sin ciudad, el mes es el de siempre.
+  const hayTiempo = Object.keys(tiempo).length > 0
   const t = useT().calendario
   const days = getMonthDays(currentMonth)
   const hoyStr = getLocalDateString(new Date())
@@ -168,6 +172,7 @@ export function MonthGrid({ currentMonth, selectedDay, events, tasks, kids, memb
           const diaStr = getLocalDateString(day)
           return (
             <DayCell
+              reservaTiempo={hayTiempo}
               key={day.toISOString()}
               day={day}
               dayNumber={getDate(day)}

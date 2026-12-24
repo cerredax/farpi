@@ -2045,8 +2045,14 @@ decisiones, cada una con su porqué:
     (también el 0 %: se mira para saber cuándo sí y cuándo no; donde llueve, ≥ 40 %, va en negrita
     y de marca, y el resto apagado), **precedido de una gota** (`Droplet`, relleno): junto a la
     temperatura, `18° 57 %` no dice de qué es el segundo número. El canal pasa de 56 a 104 px
-    **solo en Día y solo si hay horas**: el peor caso (`-10° 💧100 %`) mide 95 px y las horas dejan
+    **solo en Día y solo si hay horas**: el peor caso (`-10° 💧100 %`) mide ~93 px y las horas dejan
     8 de margen a la derecha (con 84 el `100 %` se salía por la izquierda; la gota pidió 12 más).
+    **Va en tres columnas** (dibujo, temperatura y lluvia; las dos de la derecha de ancho fijo, la del
+    dibujo del suyo) y no como un grupo pegado a la derecha: con `3 %`, `10 %` y `100 %` de anchos
+    distintos, las temperaturas y las gotas de una hora a otra no caían en la misma vertical y el
+    canal se leía desordenado (24-12-2026, «el diario no lo veo mal, pero analiza si se puede
+    mejorar»). Se descartó teñir de azul las franjas de lluvia: chocaba con el azul de la columna
+    de hoy.
     Va en el canal y no en la columna para no
     competir con los bloques de los eventos, y a media altura para que no pise la etiqueta de
     ninguna hora ni con el suelo de 28 px de escritorio (`e2e/tiempo.spec.ts` mide las cajas, y
@@ -2054,14 +2060,22 @@ decisiones, cada una con su porqué:
   - **Semana: no un dibujo por hora, sino el porcentaje y cuándo llueve.** Siete columnas por quince
     horas son 105 dibujos, con columnas de 110 px y bloques encima (que taparían justo la hora que
     importa). La cabecera de cada día de los tres primeros dice **el porcentaje del día, siempre**
-    (`57 % de lluvia`, también `0 %`) y, debajo, **de cuándo a cuándo** (`de 16 a 19 h`,
+    (`57 %`, también `0 %`) y, **en la misma línea**, **de cuándo a cuándo** (`16–19 h`,
     `ventanaDeLluvia`); los demás días conservan lo que había, el porcentaje solo desde el 20 %. Se
     dicen las dos cosas y no una en vez de la otra: la ventana (`Lluvia 16–19 h`) sin el porcentaje
     no dice si es probable o un chubasco (23-12-2026, a petición de la familia: «se tiene que ver»).
-    La línea del día en Día hace lo mismo (`57 % de lluvia · de 16 a 19 h`). La ventana va **de la
+    Con palabras («de lluvia», «de 16 a 19 h») solo en el `aria-label`. La línea del día en Día sí
+    las lleva (`57 % de lluvia · de 16 a 19 h`). La ventana va **de la
     primera hora lluviosa (≥ 40 %, `LLUVIA_POR_HORAS`) a la última, solo entre las 7:00 y las
     22:00**: si llueve en dos momentos sale más larga que la verdad, pero nunca dice que no llueve
     cuando llueve. El detalle está en Día.
+  - **Semana: la cabecera de cada columna es tres líneas, no seis** (24-12-2026, «la forma de
+    pirámide no me conviene nada»). Antes era una pila centrada de siete piezas (día, número, dibujo,
+    mínima, máxima, porcentaje, tramo) de 156 px, con el dibujo entre el número y las temperaturas.
+    Ahora: **el día y el número a la izquierda y el dibujo a la derecha, en la misma fila**; debajo,
+    `🌡18°/14°`; y debajo `💧57 % · 16–19 h`. El dibujo sale del flujo (`absolute`, arriba a la
+    derecha, relativo a la cabecera) para que el nombre y el número no lo empujen. Mide ~75 px, y la
+    fila de días recupera 80 px para las horas.
   - **Semana: y además la lluvia de cada hora, dentro de las columnas** (`data-lluvia-hora`,
     23-12-2026, «en la agenda semanal no veo desglosado el porcentaje por horas»). En los tres
     primeros días, una gota con el porcentaje en la esquina de arriba a la derecha de cada franja.
@@ -2081,23 +2095,27 @@ decisiones, cada una con su porqué:
     `Chubascos de nieve` la recortaba por el borde de la tarjeta (`e2e/tiempo.spec.ts` le pone ese
     estado y mide que sigue dentro).
   - **Mes: el dibujo del día en cada celda, y la máxima desde `lg`.** Va **fuera del flujo**
-    (`absolute`): no hace crecer la celda, que en móvil mide ~55 px. En móvil, el dibujo solo y en
-    la esquina de arriba a la izquierda (la de arriba a la derecha es de la lluvia, ver abajo); en
-    escritorio, a la izquierda del número con la máxima a la derecha. Se probó abajo a la derecha en
-    móvil y **tapaba el tercer punto de actividad**, de ahí la esquina de arriba (`e2e/tiempo.spec.ts` comprueba que no pisa puntos ni número en las
-    dieciséis celdas). El nombre del botón lleva el tiempo escrito: dentro de un botón el
+    (`absolute`): no hace crecer la celda, que en móvil mide ~55 px. En móvil, **el dibujo y la
+    lluvia son una sola pieza, centrada, en una franja propia sobre el círculo del número** (ver
+    abajo); en escritorio, a la izquierda del número con la máxima a la derecha. Se probó abajo a la
+    derecha en móvil y **tapaba el tercer punto de actividad**, y en las esquinas de arriba (dibujo
+    a la izquierda, lluvia a la derecha) «se veía un poco mal» (24-12-2026): la pieza quedaba
+    pegada al borde y a las cifras. `e2e/tiempo.spec.ts` comprueba que la pieza está centrada, por
+    encima del círculo del número y que no pisa puntos ni número en las dieciséis celdas. El nombre del botón lleva el tiempo escrito: dentro de un botón el
     `aria-label` de un hijo no se lee.
   - **Mes: la lluvia del día, con su gota, si merece decirse** (`LluviaDelDia`, `data-lluvia-dia`;
     23-12-2026). Es una pieza aparte del chip y también `absolute`, **solo desde el 20 %**
     (`LLUVIA_QUE_SE_DICE`: por debajo es ruido, y en el mes no hay horas que lo maticen). No cabe al
     lado: la celda mide ~51 px en el móvil y ~109 en escritorio con el número en medio. En
-    **escritorio** va justo bajo la máxima, con el signo (`💧57%`). En el **móvil**, **en la
-    esquina de arriba a la derecha, en la misma fila que el dibujo** (que va a la izquierda) y por
-    encima de las cifras, sin signo (la gota ya dice qué es) y a 9 px. Se probó antes apilada bajo
-    el dibujo, en la misma esquina: pegada a las cifras se leía «1757», subida un poco seguía
-    «amontonada» y a un `100` había que quitarle la gota para que no tocara el número
-    (23-12-2026, «se ve un poco mal»). En su fila no hay nada contra lo que chocar y el `100`
-    conserva la gota (el test lo escribe y lo mide). Va en negrita y de marca desde el 40 % y
+    **escritorio** va justo bajo la máxima, con el signo (`💧57%`). En el **móvil**, **a la
+    derecha del dibujo, en su misma fila y centrando el conjunto** sobre el número, sin signo (la
+    gota ya dice qué es) y a 10 px. Para que la pieza tenga sitio sin tocar las cifras,
+    **cuando hay previsión todas las celdas del mes llevan 6 px más de relleno arriba**
+    (`reservaTiempo` en `DayCell`, que `MonthGrid` activa si hay algún día con previsión): así
+    los números de todas las filas siguen alineados, con y sin tiempo, y la celda con lluvia no
+    crece más que la de al lado. Se probó antes apilada bajo el dibujo (pegada a las cifras se
+    leía «1757») y en la esquina opuesta (24-12-2026); el `100` conserva la gota (el test lo
+    escribe y lo mide). Va en negrita y de marca desde el 40 % y
     apagada entre el 20 y el 39. `e2e/tiempo.spec.ts` mide las celdas (dentro,
     sin pisar dibujo, puntos, títulos ni la **tinta** del número: la caja de su línea trae aire de
     interlineado y la rozaba sin tocar un píxel pintado).
@@ -2142,8 +2160,8 @@ decisiones, cada una con su porqué:
   `TiempoDeLaHora` y `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
   no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
   en cada petición).
-- **Sale en Inicio** (en el renglón bajo el saludo de la tarjeta del día, una línea:
-  `🌧️ 🌡18°/14° · 💧57 % · de 16 a 19 h`) y **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
+- **Sale en Inicio** (en la tarjeta del día: en el móvil, una píldora de dos líneas junto al `+`;
+  en escritorio, una línea bajo el saludo: `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`) y **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
   pidió.
 
 ### Inicio
@@ -2164,32 +2182,49 @@ elemento a una tarjeta que ya lleva cuatro bloques.
 
 **La fecha va en la cabecera de la app, no en la tarjeta** (23-12-2026, a petición de la familia:
 «quedaría sutil»). `TopBar` pone en Inicio, donde las demás pantallas ponen su nombre, «Miércoles,
-17 de junio»; el encabezado sigue llamándose «Inicio: Miércoles, 17 de junio» para quien escucha
+17 de junio», **más tenue que un título** (tinta secundaria `muted` y 16 px, no el verde de marca y
+18 px extrabold de los nombres; se pidió «más tenue» el 24-12-2026 tras verla en el verde de
+marca); el encabezado sigue llamándose «Inicio: Miércoles, 17 de junio» para quien escucha
 (`sr-only`). Dónde estás ya lo dice la pestaña marcada de la barra de abajo. Solo se pinta tras
 hidratar (el HTML servido llevaría el día del build) y la tarjeta ya no la repite: es la
 reversión **deliberada** de lo que decía el comentario de `TopBar` (el saludo con la fecha debajo en
 dos sitios era decir la hora dos veces); el saludo sigue solo en la tarjeta.
 
 **La tarjeta dice tres cosas que antes había que buscar** (23-12-2026): el tiempo de hoy, cuál es el
-siguiente plan y cuánto falta, y un `+` para apuntar.
+siguiente plan y cuánto falta, y un `+` para apuntar. **Y en el móvil cabe en menos sitio**
+(24-12-2026, «el buenos días y demás se come mucho espacio»): de 134 px de cabecera antes del primer
+plan a ~114, y las filas de debajo, de 77 a 46 los planes y de 68 a 45 las tareas. Lo que se
+decidió, y lo que se descartó:
 
-- **El tiempo** es `ChipTiempo forma="hoy"` dentro de `TiempoDeHoy`, **en el renglón que dejó la
-  fecha, bajo el saludo**: el dibujo, `🌡18°/14°` y, si llueve, `💧57 %` y de cuándo a cuándo
-  (`de 16 a 19 h`) —sin la palabra del estado, que ya dicen el dibujo y el `aria-label`—. Con los
-  mismos iconos que Día y Semana. Antes iba en la fila del `+` y decía `Lluvia 16–19 h` **sin
-  porcentaje**, que no es lo que se pide en el resto de la app («no me gusta cómo sale el
-  porcentaje»). El porcentaje del día solo desde el 20 %: aquí el sitio es lo que falta y un
-  «3 %» no es algo que saber hoy. Va en grupos que saltan de línea y deja libre el rincón de la
-  casa (80 px). Sin ciudad, o con el proveedor caído, **no sale nada**; con ciudad reserva su renglón
-  desde el primer pintado, y el bloque del saludo conserva su alto mínimo (44 px) en los dos casos
-  para que la fila del `+` empiece por debajo de la casa: sin él el `+` la pisaba cuando no había
-  tiempo (`e2e/inicio.spec.ts` lo mide).
-- **«Siguiente»** usa `siguientePlan` y `cuantoFalta` (`lib/inicio.ts`). **En el móvil solo dice
-  cuánto falta** («Siguiente · en 4 h 30 min»): el plan ya está resaltado justo debajo con su
-  título y su hora, y a 390 px el renglón entero no cabía junto al `+` —el título salía «Reuni…»—.
-  En escritorio se lee entero. Un plan **en curso** dice «Ahora» y su título siempre, porque no hay
-  cuenta atrás; solo ocurre con plan que tiene hora de fin (sin ella `planYaPasado` lo da por
-  pasado al empezar). Tampoco se pinta antes de hidratar, por lo mismo que el resto de la tarjeta.
+- **La cabecera es una rejilla de dos filas** (`HomeView`): el saludo, a lo ancho, y debajo **el
+  tiempo a la izquierda y el `+` a la derecha, en la misma fila**. Antes eran tres filas (saludo,
+  tiempo, y «Siguiente» con el `+`). La casa de la esquina baja de 80 a 64 px en el móvil para que
+  esa segunda fila empiece por debajo de ella, también sin ciudad (el `+` solo, a la derecha;
+  `e2e/inicio.spec.ts` lo mide con el umbral del 82 % de la casa). Las cajas intermedias
+  (el bloque del saludo y `ResumenDelDia`) son `contents` en el móvil, para que sus hijos sean
+  celdas de la rejilla, y bloque y fila desde `lg`: **el escritorio no cambia**.
+- **El tiempo es `ChipTiempo forma="hoy"` dentro de `TiempoDeHoy`**: el dibujo, `🌡18°/14°` y, si
+  llueve, `💧57 %` y de cuándo a cuándo (`16–19 h`) —sin la palabra del estado, que ya dicen el
+  dibujo y el `aria-label`—, con los mismos iconos que Día y Semana. **En el móvil es una píldora
+  clara** (la misma superficie blanca que la caja de debajo: «que el tiempo salga un poco más
+  clara») en **dos líneas**, las temperaturas encima y más grandes y la lluvia debajo; desde `lg`,
+  una sola línea bajo el saludo, como estaba. Es un único marcado con variantes `max-lg:` y no
+  dos (`data-tiempo` tiene que ser único). Antes decía `Lluvia 16–19 h` **sin porcentaje**, que no
+  es lo que se pide en el resto de la app. El porcentaje del día solo desde el 20 %: aquí el sitio
+  es lo que falta y un «3 %» no es algo que saber hoy. Sin ciudad, o con el proveedor caído, **no
+  sale nada**; con ciudad reserva su fila desde el primer pintado.
+- **«Siguiente»** usa `siguientePlan` y `cuantoFalta` (`lib/inicio.ts`). **En el móvil ya no es una
+  línea de la cabecera: va bajo el título del propio plan resaltado** («Siguiente · en 4 h 30 min»),
+  que es de lo que habla; la cabecera gastaba una fila para decir lo que el plan de debajo ya dice.
+  En escritorio sigue siendo la línea entera con título y hora, junto al `+`. Los dos llevan
+  `data-siguiente` y solo uno se ve a cada ancho (los tests lo leen con `:visible`). Un plan **en
+  curso** dice «Ahora»; solo ocurre con plan que tiene hora de fin (sin ella `planYaPasado` lo da
+  por pasado al empezar). Tampoco se pinta antes de hidratar, por lo mismo que el resto de la tarjeta.
+- **Cada plan es una línea en el móvil**: la hora, el título y, **a la derecha**, quién lo tiene
+  (rejilla de tres columnas en `TodayEvents`; desde `lg`, dos, con el chip bajo el título como antes).
+- **Las filas de la compra y de las tareas miden lo que su botón de marcar, 44 px** (`py-0` en el
+  móvil; el relleno de 4 y 12 px las dejaba en 52 y 68): con varias cosas apuntadas cada pixel de
+  relleno se multiplica. Los botones de marcar siguen midiendo 44×44 (`e2e/movil.spec.ts`).
 - **El `+` abre un sheet** —«¿Qué quieres apuntar?»: un plan, una tarea o algo en la cesta— y cada
   fila abre **el formulario que ya existe** (calendario, Tareas, cesta): apuntar desde Inicio no
   tiene formularios propios. Es un sheet y no un menú flotante porque no se crean overlays propios.

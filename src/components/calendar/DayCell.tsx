@@ -77,8 +77,10 @@ interface DayCellProps {
   tasks: Task[]
   kids: Child[]
   members: FamilyMember[]
-  /** El tiempo de ese día, que la celda resume en una esquina. Sin él (sin ciudad, o fuera de los 16 días) no lleva nada. */
+  /** El tiempo de ese día, que la celda resume arriba del número. Sin él (sin ciudad, o fuera de los 16 días) no lleva nada. */
   tiempo?: TiempoDelDia
+  /** Si el mes tiene previsión: la celda deja arriba 6 px más para el tiempo, tenga o no el suyo ese día. */
+  reservaTiempo?: boolean
   onSelect: (day: Date) => void
   /**
    * Que ese día **no hay nadie**: todos los adultos con cuenta fuera y por lo
@@ -138,6 +140,7 @@ export function DayCell({
   kids,
   members,
   tiempo,
+  reservaTiempo = false,
   onSelect,
   ausenciaFamiliar,
   carril,
@@ -277,7 +280,7 @@ export function DayCell({
       aria-label={[`${fecha}, ${resumen}`, etiquetaDelTiempo(tiempo)].filter(Boolean).join(', ')}
       // Sin relleno lateral, para que la franja de dos días seguidos se toque.
       // `active:` y no solo `hover:`: con el dedo no hay hover.
-      className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl pb-1 pt-3 lg:pt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong active:bg-surface ${
+      className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl pb-1 ${reservaTiempo ? 'pt-[18px]' : 'pt-3'} lg:pt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong active:bg-surface ${
         isSelected ? '' : isToday ? 'hover:bg-white/40' : 'hover:bg-canvas'
       }`}
     >
@@ -292,19 +295,19 @@ export function DayCell({
       </span>
       <DayChips festivos={festivos} />
       {/* El resumen del día, **fuera del flujo**: no hace crecer la celda. En móvil la celda mide
-          ~50 px y el círculo del número ocupa el centro, así que el dibujo y la lluvia van en
-          las dos esquinas de arriba, **en la misma fila**, por encima de las cifras: el dibujo
-          a la izquierda y la gota con el porcentaje a la derecha. (Apilados en la misma esquina,
-          como estuvieron, la lluvia quedaba pegada a las cifras del número y a un `100` había
-          que quitarle la gota para que cupiera.) En escritorio, a lo ancho de la fila del número:
-          el dibujo a la izquierda y la máxima a la derecha, con el número en medio, y la lluvia
-          justo debajo de la máxima. */}
-      <ChipTiempo
-        dia={tiempo}
-        forma="mes"
-        className="pointer-events-none absolute left-0.5 top-0.5 lg:inset-x-1.5 lg:top-3 lg:justify-between"
-      />
-      <LluviaDelDia dia={tiempo} className="pointer-events-none absolute right-0.5 top-[3px] lg:right-1.5 lg:top-[29px]" />
+          ~50 px y el círculo del número ocupa el centro, así que el tiempo es **una sola pieza,
+          centrada, en una franja propia por encima del número**: el dibujo y, si llueve, la gota
+          con su porcentaje a su lado (`⛈️ 💧57`). Antes iban en las dos esquinas de arriba y sueltos,
+          dos cosas pequeñas lejos una de otra que parecían pegatinas (24-12-2026, «se ve raro»); y
+          antes aún, apilados en una esquina, pegados a las cifras. La franja son los 6 px que
+          `reservaTiempo` añade al relleno de arriba. En escritorio el envoltorio desaparece
+          (`lg:contents`) y cada pieza se coloca sola, a lo ancho de la fila del número: el dibujo a
+          la izquierda y la máxima a la derecha, con el número en medio, y la lluvia justo debajo
+          de la máxima. */}
+      <span className="pointer-events-none absolute inset-x-0 top-0.5 flex items-center justify-center gap-1 lg:contents">
+        <ChipTiempo dia={tiempo} forma="mes" className="lg:absolute lg:inset-x-1.5 lg:top-3 lg:justify-between" />
+        <LluviaDelDia dia={tiempo} className="lg:absolute lg:right-1.5 lg:top-[29px]" />
+      </span>
     </button>
 
       {/* Solo en escritorio. Pocos títulos y el resto contado: una celda que

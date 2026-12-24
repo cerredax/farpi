@@ -38,9 +38,9 @@ const ICONO_TIEMPO = 'mr-0.5 inline-block h-3 w-3 -translate-y-px align-middle'
  * **La lluvia del día en la celda del mes**: una gota y el porcentaje, solo si merece decirse
  * (`LLUVIA_QUE_SE_DICE`; por debajo es ruido). Va aparte del chip, también **fuera del flujo**,
  * porque no cabe dentro: la celda mide ~51 px en el móvil y ~109 en escritorio, y el número del día
- * va en medio. En el móvil ocupa la esquina de arriba a la derecha, **en la fila del dibujo** (que va
- * a la izquierda) y por encima de las cifras, sin el `%` (la gota ya dice qué es el número) y un poco
- * más pequeña; en escritorio va bajo la máxima, con el signo.
+ * va en medio. En el móvil va **junto al dibujo, formando con él una pieza centrada por encima de las
+ * cifras** (la celda del mes la envuelve), sin el `%` (la gota ya dice qué es el número); en escritorio
+ * va bajo la máxima, con el signo.
  * No dice nada a un lector de pantalla: el botón de la celda ya lleva el porcentaje en su nombre.
  */
 export function LluviaDelDia({ dia, className = '' }: { dia: TiempoDelDia | undefined; className?: string }) {
@@ -49,11 +49,11 @@ export function LluviaDelDia({ dia, className = '' }: { dia: TiempoDelDia | unde
     <span
       aria-hidden
       data-lluvia-dia={dia.fecha}
-      className={`inline-flex items-center gap-px whitespace-nowrap text-[9px] font-bold leading-none lg:gap-0.5 lg:text-[10px] ${
+      className={`inline-flex items-center gap-px whitespace-nowrap text-[10px] font-bold leading-none lg:gap-0.5 ${
         dia.lluvia >= LLUVIA_POR_HORAS ? 'text-primary-strong' : 'text-muted'
       } ${className}`}
     >
-      <Droplet className="h-1.5 w-1.5 fill-current lg:h-2 lg:w-2" strokeWidth={0} />
+      <Droplet className="h-2 w-2 fill-current" strokeWidth={0} />
       {dia.lluvia}
       <span className="hidden lg:inline">%</span>
     </span>
@@ -71,15 +71,19 @@ interface ChipTiempoProps {
   /**
    * - `corto`: el dibujo y la máxima, uno sobre otro (`☀️` / `14°`), para donde no cabe más:
    *   la fecha de la agenda, que mide 44 px.
-   * - `medio`: el dibujo, la máxima, la mínima y, si merece decirse, la lluvia (y su tramo de
-   *   horas, si se tienen), apilados: la cabecera de cada columna de la semana.
+   * - `medio`: la cabecera de cada columna de la semana. **Las temperaturas y la lluvia en dos
+   *   líneas a la izquierda** (`🌡18°/14°` y `💧57 % · 16–19 h`) y el dibujo **arriba a la derecha,
+   *   en la fila del día** (`absolute`: su contenedor, la cabecera de la columna, es el que lleva
+   *   `relative`). Apilado y centrado, como estuvo, hacía una pirámide de seis líneas de 156 px.
    * - `detalle`: con palabras en una línea (`☀️ Despejado · 14°/5°`), para donde hay
    *   sitio: la vista Día y el panel del día.
    * - `mes`: el resumen del día en la celda del mes: el dibujo solo en el móvil (la celda
    *   mide ~55 px) y con la máxima desde `lg`.
-   * - `hoy`: una línea corta bajo el saludo de Inicio (`🌧️ 🌡18°/14° · 💧57 % · de 16 a 19 h`): sin
-   *   la palabra del estado, que el dibujo y el `aria-label` ya dicen, y con el porcentaje solo si
-   *   merece decirse (`LLUVIA_QUE_SE_DICE`). En grupos que saltan de línea, como `detalle`.
+   * - `hoy`: lo corto para la tarjeta de Inicio, sin la palabra del estado, que el dibujo y el
+   *   `aria-label` ya dicen, y con el porcentaje solo si merece decirse (`LLUVIA_QUE_SE_DICE`). Desde
+   *   `lg`, **una línea** en grupos que saltan de línea (`🌧️ 🌡18°/14° · 💧57 % · 16–19 h`); en el móvil,
+   *   **dos** —las temperaturas, más grandes, y la lluvia debajo—, sin los `·` de delante de cada grupo.
+   *   Quien la usa le da el fondo (la píldora) que la hace destacar.
    */
   forma?: 'corto' | 'medio' | 'detalle' | 'mes' | 'hoy'
   className?: string
@@ -114,47 +118,70 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
   const conHoras = (horas?.length ?? 0) > 0
   const lluviaDelDia = conHoras && dia.lluvia !== null ? t.lluvia(dia.lluvia) : lluvia
   const diaLluvioso = dia.lluvia !== null && dia.lluvia >= LLUVIA_POR_HORAS
-  // Para Inicio, donde el sitio es lo que falta: solo el número y el signo (la gota dice de qué es).
+  // Donde el sitio es lo que falta (Inicio y la cabecera de la semana): solo el número y el signo, que la
+  // gota ya dice de qué es. En Inicio solo desde `LLUVIA_QUE_SE_DICE`; en la semana, con horas, siempre.
   const lluviaCorta = dia.lluvia !== null && dia.lluvia >= LLUVIA_QUE_SE_DICE ? `${dia.lluvia} %` : null
+  const lluviaCortaConHoras = conHoras && dia.lluvia !== null ? `${dia.lluvia} %` : lluviaCorta
 
-  const apilado = forma === 'corto' || forma === 'medio'
+  const disposicion =
+    forma === 'corto' ? 'inline-flex flex-col items-center gap-1 whitespace-nowrap'
+    : forma === 'medio' ? 'flex flex-col items-start gap-0.5 whitespace-nowrap'
+    : forma === 'mes' ? 'inline-flex items-center gap-0.5 whitespace-nowrap'
+    : 'inline-flex items-center gap-2'
   return (
     <span
       role="img"
       aria-label={etiqueta}
       title={etiqueta}
       data-tiempo={dia.fecha}
-      className={`inline-flex items-center leading-none ${forma === 'detalle' || forma === 'hoy' ? '' : 'whitespace-nowrap'} ${
-        apilado ? 'flex-col gap-1' : forma === 'mes' ? 'gap-0.5' : 'gap-2'
-      } ${className}`}
+      className={`leading-none ${disposicion} ${className}`}
     >
       <span
         aria-hidden
         className={`leading-none ${
-          forma === 'corto' || forma === 'hoy' ? 'text-xl' : forma === 'mes' ? 'text-xs lg:text-base' : 'text-2xl'
+          forma === 'corto' ? 'text-xl'
+          : forma === 'hoy' ? 'text-2xl'
+          : forma === 'mes' ? 'text-sm lg:text-base'
+          // El dibujo de la semana **sale del flujo** y se va arriba a la derecha, a la altura del
+          // número del día (la cabecera de la columna es el contenedor `relative`; el chip, no).
+          : forma === 'medio' ? 'absolute right-2 top-2.5 text-2xl'
+          : 'text-2xl'
         }`}
       >
         {info.emoji}
       </span>
 
       {forma === 'hoy' ? (
-        // En grupos que no se parten por dentro, como la línea de Día: si no cabe junto a la casa de
-        // la tarjeta, salta de grupo en vez de meterse debajo de ella.
-        <span aria-hidden className="min-w-0 text-sm font-semibold text-ink">
-          <span className="whitespace-nowrap">
+        // Desde `lg`, una línea en grupos que no se parten por dentro (`🌡18°/14° · 💧57 % · 16–19 h`).
+        // En el móvil, en **dos**, dentro de la píldora que pone `TiempoDeHoy`: las temperaturas
+        // arriba, más grandes —es lo que se mira—, y la lluvia debajo, con su gota y de cuándo a cuándo.
+        // Los `·` de delante de cada grupo sobran sin una línea a la que separar.
+        <span aria-hidden className="min-w-0 text-sm font-semibold text-ink max-lg:flex max-lg:flex-col max-lg:gap-1">
+          <span className="whitespace-nowrap max-lg:text-base max-lg:font-bold max-lg:leading-none">
             <Thermometer className={`${ICONO_TIEMPO} text-muted`} strokeWidth={2.5} />
             {dia.max}°/<span className="text-muted">{dia.min}°</span>
           </span>
-          {lluviaCorta && (
-            <>
+          {(lluviaCorta || ventana) && (
+            <span className="max-lg:flex max-lg:items-center max-lg:gap-1 max-lg:text-xs max-lg:leading-none">
               {' '}
-              <span className="whitespace-nowrap">
-                · <Droplet className={`${ICONO_TIEMPO} fill-current ${diaLluvioso ? 'text-primary-strong' : 'text-muted'}`} strokeWidth={0} />
-                {lluviaCorta}
-              </span>
-            </>
+              {lluviaCorta && (
+                <span className={`whitespace-nowrap ${diaLluvioso ? 'max-lg:font-bold max-lg:text-primary-strong' : ''}`}>
+                  <span className="max-lg:hidden">· </span>
+                  <Droplet className={`${ICONO_TIEMPO} fill-current ${diaLluvioso ? 'text-primary-strong' : 'text-muted'}`} strokeWidth={0} />
+                  {lluviaCorta}
+                </span>
+              )}
+              {ventana && (
+                <>
+                  {' '}
+                  <span className="whitespace-nowrap">
+                    <span className={lluviaCorta ? '' : 'max-lg:hidden'}>· </span>
+                    {t.tramoCorto(ventana.desde, ventana.hasta)}
+                  </span>
+                </>
+              )}
+            </span>
           )}
-          {ventana && <>{' '}<span className="whitespace-nowrap">· {t.tramo(ventana.desde, ventana.hasta)}</span></>}
         </span>
       ) : forma === 'detalle' ? (
         // En tres grupos que no se parten por dentro: si la línea no cabe (`Chubascos de nieve · …`
@@ -182,15 +209,16 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
             <Thermometer className={`${ICONO_TIEMPO} font-normal text-muted`} strokeWidth={2.5} />
             {dia.max}°<span className="font-semibold text-muted">/{dia.min}°</span>
           </span>
-          {/* El porcentaje del día y, debajo, de cuándo a cuándo: las dos cosas, no una en vez de la otra.
-              Si el día es de lluvia (como las horas del canal), el porcentaje va en negrita y de marca. */}
-          {lluviaDelDia && (
+          {/* El porcentaje del día y, **en la misma línea**, de cuándo a cuándo: las dos cosas, no una en vez
+              de la otra (`57 % · 16–19 h`; ~90 px de los ~100 que deja una columna de móvil). Si el día es de
+              lluvia (como las horas del canal), va en negrita y de marca. */}
+          {lluviaCortaConHoras && (
             <span aria-hidden className={`text-xs ${diaLluvioso ? 'font-bold text-primary-strong' : 'font-semibold text-muted'}`}>
               <Droplet className={`${ICONO_TIEMPO} fill-current`} strokeWidth={0} />
-              {lluviaDelDia}
+              {lluviaCortaConHoras}
+              {ventana && <span className="font-semibold text-muted"> · {t.tramoCorto(ventana.desde, ventana.hasta)}</span>}
             </span>
           )}
-          {ventana && <span aria-hidden className="text-xs font-semibold text-muted">{t.tramo(ventana.desde, ventana.hasta)}</span>}
         </>
       ) : forma === 'mes' ? (
         <span aria-hidden className="hidden text-xs font-bold text-ink lg:inline">{dia.max}°</span>

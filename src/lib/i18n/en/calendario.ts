@@ -233,6 +233,9 @@ export const calendario: typeof es = {
       `${estado}, high ${max}°, low ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}${ventana ? `, rain from ${ventana.desde} to ${ventana.hasta} h` : ''}`,
     lluvia: (porcentaje: number) => `${porcentaje} % rain`,
     tramo: (desde: number, hasta: number) => `${desde}–${hasta} h`,
+    // Sin el espacio: en inglés una hora de reloj de 24 h se escribe pegada a la `h` (`16–19h`), y es lo bastante corta
+    // para la cabecera de cada día de la semana.
+    tramoCorto: (desde: number, hasta: number) => `${desde}–${hasta}h`,
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
       `At ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,
   },

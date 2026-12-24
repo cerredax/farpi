@@ -266,8 +266,10 @@ export const calendario = {
       `${estado}, máxima ${max}°, mínima ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}${ventana ? `, lluvia de ${ventana.desde} a ${ventana.hasta} h` : ''}`,
     /** Al final del detalle del día, cuando la probabilidad merece decirse. */
     lluvia: (porcentaje: number) => `${porcentaje} % de lluvia`,
-    /** Las horas en que llueve ese día (de 0 a 23; la segunda es la hora en que acaba), tras el porcentaje: `57 % de lluvia · de 16 a 19 h` en Día y `💧57 % · de 16 a 19 h` en Inicio. */
+    /** Las horas en que llueve ese día (de 0 a 23; la segunda es la hora en que acaba), tras el porcentaje: `57 % de lluvia · de 16 a 19 h` en la línea de Día. */
     tramo: (desde: number, hasta: number) => `de ${desde} a ${hasta} h`,
+    /** El mismo tramo en corto, para donde no cabe la frase: la cabecera de cada día de la semana y el tiempo de Inicio (`16–19 h`). */
+    tramoCorto: (desde: number, hasta: number) => `${desde}–${hasta} h`,
     /** Lo que lee un lector de pantalla de **una hora** del eje de la vista Día (el dibujo y los números van a la vista, no al lector). */
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
       `A las ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}`,

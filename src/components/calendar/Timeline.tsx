@@ -248,8 +248,9 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
    * `calc()` sobre él) para que el día entre entero sin caja con scroll propio.
    * `22rem` es lo que ocupan la cabecera de la app, la del calendario, la fila de los
    * días y el aire de la página; si no llega, manda el suelo de 28 px y se desliza. Con
-   * el tiempo delante la fila de los días es más alta (el dibujo, la máxima y la mínima
-   * apilados), y esa altura se descuenta: 3rem en la semana, 1rem en la línea del día.
+   * el tiempo delante la fila de los días es más alta (las temperaturas y la lluvia bajo el
+   * nombre del día: ~40 px más), y esa altura se descuenta: 3rem en la semana, 1rem en la línea
+   * del día.
    */
   const hayTiempo = days.some(d => tiempo[getLocalDateString(d)])
   // El tiempo hora a hora, **solo en la vista Día**: es la que tiene una columna y ancho para decirlo.
@@ -338,22 +339,27 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
         {days.map((day, i) => {
           const hoy = isToday(day)
           return (
-            <div key={day.toISOString()} className="flex flex-col items-center gap-0.5 py-2" style={{ gridColumn: i + 2, gridRow: 1 }}>
-              <span className={`text-[11px] font-bold uppercase tracking-widest ${hoy ? 'text-hoy-strong' : 'text-muted'}`}>
-                {capitalize(format(day, days.length === 1 ? 'EEEE' : 'EEE', { locale }))}
-              </span>
-              <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${
-                  hoy ? 'bg-hoy text-hoy-strong' : 'text-ink'
-                }`}
-              >
-                {format(day, 'd')}
-              </span>
+            // **El día y el tiempo, en la misma fila** (24-12-2026): el nombre y el número a la izquierda y el dibujo
+            // a la derecha (`absolute`, por eso la columna es `relative`), y debajo, a la izquierda, las temperaturas
+            // y la lluvia. Centrado y apilado —día, número, dibujo, temperatura, lluvia, tramo— eran seis líneas
+            // de 156 px con forma de pirámide; así son tres y ~75. Alineado a la izquierda, como lo que hay debajo.
+            <div key={day.toISOString()} className="relative flex flex-col gap-0.5 px-2 py-2" style={{ gridColumn: i + 2, gridRow: 1 }}>
+              <div className="flex items-center gap-1.5">
+                <span className={`text-[11px] font-bold uppercase tracking-widest ${hoy ? 'text-hoy-strong' : 'text-muted'}`}>
+                  {capitalize(format(day, days.length === 1 ? 'EEEE' : 'EEE', { locale }))}
+                </span>
+                <span
+                  className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${
+                    hoy ? 'bg-hoy text-hoy-strong' : 'text-ink'
+                  }`}
+                >
+                  {format(day, 'd')}
+                </span>
+              </div>
               <ChipTiempo
                 dia={tiempo[getLocalDateString(day)]}
                 horas={tiempoHoras[getLocalDateString(day)]}
                 forma="medio"
-                className="mt-1"
               />
             </div>
           )
@@ -488,15 +494,21 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   aria-label={etiqueta}
                   title={etiqueta}
                   data-tiempo-hora={`${h.fecha}T${String(hora).padStart(2, '0')}`}
-                  className="pointer-events-none absolute right-2 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-ink"
+                  // **Tres columnas** (dibujo, temperatura, lluvia) y no un grupo alineado a la derecha: con `3 %`,
+                  // `10 %` y `100 %` de anchos distintos, las temperaturas y las gotas de una hora a otra no caían
+                  // en la misma vertical y el canal se leía desordenado. Las dos de la derecha son de ancho fijo y
+                  // la del dibujo es la que mide el dibujo (un emoji ocupa más de 1 rem en algunos sistemas y se
+                  // salía de su columna): como la fila se ancla a la derecha, eso solo mueve el dibujo. Suman
+                  // 93 px en el peor caso, de los 96 que dejan los 104 del canal menos el margen de las horas.
+                  className="pointer-events-none absolute right-2 grid -translate-y-1/2 grid-cols-[auto_1.5rem_2.875rem] items-center gap-x-0.5 whitespace-nowrap text-[11px] font-semibold leading-none text-ink"
                   style={{ top: enHoras(i + 0.5) }}
                 >
                   <span aria-hidden className="text-sm leading-none">{info.emoji}</span>
-                  <span aria-hidden>{h.temp}°</span>
+                  <span aria-hidden className="text-right tabular-nums">{h.temp}°</span>
                   {/* El porcentaje de **todas** las horas, no solo de las que llueve: se mira para saber
                       cuándo sí y cuándo no. Donde llueve, en negrita y de marca; el resto, apagado. */}
                   {h.lluvia !== null && (
-                    <span aria-hidden className={`flex items-center gap-0.5 ${llueve ? 'font-bold text-primary-strong' : 'text-muted'}`}>
+                    <span aria-hidden className={`flex items-center justify-between tabular-nums ${llueve ? 'font-bold text-primary-strong' : 'text-muted'}`}>
                       {/* La gota dice qué es ese número: junto a la temperatura, `18° 57 %` no se sabe de qué es. */}
                       <Droplet className="h-2.5 w-2.5 fill-current" strokeWidth={0} />
                       {`${h.lluvia} %`}

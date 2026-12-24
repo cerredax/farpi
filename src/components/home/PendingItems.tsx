@@ -51,7 +51,7 @@ function RotuloDeCesta({ emoji, name }: { emoji: string | null; name: string }) 
     /* Un `h3` y no una `section` con nombre: una `section` nombrada es un landmark,
        y tres cestas serían tres regiones anidadas dentro de la de "Listas de
        casa". El `h3` ya nombra el grupo y se navega igual. */
-    <h3 className="flex items-center gap-1.5 bg-surface px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
+    <h3 className="flex items-center gap-1.5 bg-surface px-4 py-1 lg:py-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
       <span className="flex-shrink-0" aria-hidden>{emoji ?? '📋'}</span>
       <span className="min-w-0 truncate">{name}</span>
     </h3>
@@ -61,7 +61,9 @@ function RotuloDeCesta({ emoji, name }: { emoji: string | null; name: string }) 
 function FilaDeCompra({ item, onToggle }: { item: PendingItem; onToggle: (id: string) => void }) {
   const t = useT()
   return (
-    <li className="flex items-center gap-3 px-4 py-1">
+    // En el móvil la fila mide lo que el botón de marcar (44 px) y nada más: con varias cosas
+    // apuntadas, cada 8 px de relleno son 8 px por cosa. Desde `lg` conserva su aire.
+    <li className="flex items-center gap-3 px-4 py-0 lg:py-1">
       <CircleCheck
         checked={false}
         onClick={() => onToggle(item.id)}

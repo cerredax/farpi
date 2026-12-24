@@ -6,8 +6,11 @@ interface DayIllustrationProps {
   className?: string
 }
 
-/** El rincón de la tarjeta de hoy, que es para lo que nació. */
-const EN_LA_TARJETA = 'pointer-events-none absolute -right-1 -top-1.5 h-20 w-20 lg:h-24 lg:w-24'
+/**
+ * El rincón de la tarjeta de hoy, que es para lo que nació. En el móvil es más pequeña
+ * (64 px) para que el `+` y el tiempo, que van en la fila de debajo, empiecen antes.
+ */
+const EN_LA_TARJETA = 'pointer-events-none absolute -right-1 -top-1.5 h-16 w-16 lg:h-24 lg:w-24'
 
 /**
  * La casa de la tarjeta de hoy: chimenea, ventana con forma de corazón sobre

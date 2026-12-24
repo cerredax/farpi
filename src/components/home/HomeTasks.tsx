@@ -37,7 +37,9 @@ export const HomeTasks = memo(function HomeTasks({ pendingTasks, onToggle }: Hom
     >
       <ul className="divide-y divide-hairline">
         {visible.map(task => (
-          <li key={task.id} className="flex items-center gap-3 px-4 py-3">
+          // Igual que la compra: en el móvil la fila mide lo que el botón de marcar (44 px); el
+          // relleno de 12 px de arriba y abajo la dejaba en 68 y cinco tareas ocupaban media pantalla.
+          <li key={task.id} className="flex items-center gap-3 px-4 py-0 lg:py-3">
             <CircleCheck
               checked={false}
               onClick={() => onToggle(task.id)}

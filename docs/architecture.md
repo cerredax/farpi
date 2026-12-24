@@ -1556,7 +1556,10 @@ fila solo en escritorio. Eran cuatro sitios distintos donde buscar lo mismo seg�
 estuvieras.
 
 En **móvil, cuando hay buscador el resumen se calla**: a 390 px no caben las tres cosas, y el
-propio buscador ya dice cuántas hay ("Buscar en 19 ítems…"). En escritorio caben, así que el
+buscador ocupa su sitio. **Notas, Tareas y Documentos lo llevan siempre** (24-12-2026, «en lugar de
+poner 1 nota de la familia, un buscador»): lo ocultaban por debajo de `MINIMO_PARA_BUSCAR` (tres) y en el
+móvil lo único de la fila era la cuenta («0 tareas de la familia»). Con el campo siempre ahí el
+placeholder ya no lleva la cuenta (`Buscar…`, como Listas): «Buscar en 0 notas…» no se lee. En escritorio caben, así que el
 resumen manda a la izquierda y el buscador se queda con tope de ancho (`lg:max-w-sm`), que
 estirado a todo el contenedor era lo que hacía que la pantalla pareciese el móvil ensanchado.
 Comidas no tiene buscador —el menú de la semana cabe entero— y enseña siempre el resumen.
@@ -2138,29 +2141,33 @@ decisiones, cada una con su porqué:
     lluvia`, `· de 16 a 19 h`) y salta de grupo si no cabe: con `whitespace-nowrap` en todo, un
     `Chubascos de nieve` la recortaba por el borde de la tarjeta (`e2e/tiempo.spec.ts` le pone ese
     estado y mide que sigue dentro).
-  - **Mes: el dibujo del día en cada celda, y la máxima desde `lg`.** Va **fuera del flujo**
-    (`absolute`): no hace crecer la celda, que en móvil mide ~55 px. En móvil, **el dibujo y la
-    lluvia son una sola pieza, centrada, en una franja propia sobre el círculo del número** (ver
-    abajo); en escritorio, a la izquierda del número con la máxima a la derecha. Se probó abajo a la
-    derecha en móvil y **tapaba el tercer punto de actividad**, y en las esquinas de arriba (dibujo
-    a la izquierda, lluvia a la derecha) «se veía un poco mal» (24-12-2026): la pieza quedaba
-    pegada al borde y a las cifras. `e2e/tiempo.spec.ts` comprueba que la pieza está centrada, por
-    encima del círculo del número y que no pisa puntos ni número en las dieciséis celdas. El nombre del botón lleva el tiempo escrito: dentro de un botón el
-    `aria-label` de un hijo no se lee.
+  - **Mes: el tiempo del día, todo junto en una línea** (24-12-2026, «se ve raro»: eran tres piezas
+    sueltas alrededor del número, y la mínima no salía). **Móvil: abajo del todo, bajo los puntos**,
+    el dibujo y `máx/mín°` (`⛅ 18/14°`, con el grado una sola vez: la celda mide ~51 px), en el
+    flujo y centrado. **Escritorio: a la derecha de la misma fila del número**, que pasa a la
+    izquierda y deja de ir en un círculo: el dibujo, la máxima (y la mínima desde `xl`, donde la celda
+    pasa de unos 140 px) y la lluvia (ver abajo); es `absolute` y no hace crecer la celda. Es una
+    sola caja y un solo `data-tiempo`: no se renderiza dos veces. Antes: el dibujo a la izquierda del
+    número, la máxima a la derecha y la lluvia debajo; y antes, en móvil, una franja encima del
+    número (se probó abajo a la derecha y **tapaba el tercer punto de actividad**). `reservaTiempo`
+    ya no suma relleno arriba sino que deja **la línea reservada abajo** aunque ese día no tenga
+    previsión, para que las filas midan igual. `e2e/tiempo.spec.ts` comprueba que en las dieciséis
+    celdas va centrada, bajo el número y los puntos, dentro de la celda y con `máx/mín°`. El nombre
+    del botón lleva el tiempo escrito (**también la lluvia, que la celda ya no pinta en el móvil**):
+    dentro de un botón el `aria-label` de un hijo no se lee.
   - **Mes: la lluvia del día, con su gota, si merece decirse** (`LluviaDelDia`, `data-lluvia-dia`;
     23-12-2026). Es una pieza aparte del chip y también `absolute`, **solo desde el 20 %**
     (`LLUVIA_QUE_SE_DICE`: por debajo es ruido, y en el mes no hay horas que lo maticen). No cabe al
     lado: la celda mide ~51 px en el móvil y ~109 en escritorio con el número en medio. En
-    **escritorio** va justo bajo la máxima, con el signo (`💧57%`). En el **móvil**, **a la
-    derecha del dibujo, en su misma fila y centrando el conjunto** sobre el número, sin signo (la
-    gota ya dice qué es) y a 10 px. Para que la pieza tenga sitio sin tocar las cifras,
-    **cuando hay previsión todas las celdas del mes llevan 6 px más de relleno arriba**
-    (`reservaTiempo` en `DayCell`, que `MonthGrid` activa si hay algún día con previsión): así
-    los números de todas las filas siguen alineados, con y sin tiempo, y la celda con lluvia no
-    crece más que la de al lado. Se probó antes apilada bajo el dibujo (pegada a las cifras se
-    leía «1757») y en la esquina opuesta (24-12-2026); el `100` conserva la gota (el test lo
-    escribe y lo mide). Va en negrita y de marca desde el 40 % y
-    apagada entre el 20 y el 39. `e2e/tiempo.spec.ts` mide las celdas (dentro,
+    **escritorio** va a continuación de las temperaturas, en la misma fila (`💧57`), y **el signo
+    solo desde `2xl`** (1536 px): a 1440 px el mes comparte ancho con la agenda y la celda mide ~108 px.
+    **Entre 1400 y 1439 px no se pinta**, porque ahí el mes se estrecha para dejar sitio a la agenda y
+    pisaba el número; por debajo de `xl` tampoco. **En el móvil no se pinta** (24-12-2026, «en
+    móvil quita el porcentaje»): no cabe junto a `máx/mín°` en una celda de ~51 px y se prefirió ganar la
+    mínima; el dibujo ya distingue la lluvia y el porcentaje sigue en el detalle del día y en el nombre
+    del botón. Se probó antes apilada bajo el dibujo (pegada a las cifras se leía «1757»), en la
+    esquina opuesta y, en móvil, junto al dibujo sobre el número. Va en negrita y de marca desde el
+    40 % y apagada entre el 20 y el 39. `e2e/tiempo.spec.ts` mide las celdas (dentro,
     sin pisar dibujo, puntos, títulos ni la **tinta** del número: la caja de su línea trae aire de
     interlineado y la rozaba sin tocar un píxel pintado).
 - **El dibujo es un emoji, y no todos se dibujan bien en todas partes.** `🌫️` (niebla) y `🌁` salen en
@@ -2472,7 +2479,8 @@ muerto, y las once siguen enteras donde hacen falta, que es **al guardar**. Dos 
 salieron al escribirlo: **la categoría que estás mirando no desaparece** aunque te quedes sin
 papeles dentro, porque quitarle la pastilla dejaría la pantalla vacía sin decir por qué; y **con una
 sola carpeta con papeles no sale la tira**, porque «Todos» y esa carpeta enseñan lo mismo — la misma
-idea que el buscador por debajo de `MINIMO_PARA_BUSCAR`. Las descartadas fueron el desplegable
+idea que el buscador de Calendario, Listas (los ítems), Cumpleaños y Finanzas por debajo de `MINIMO_PARA_BUSCAR`
+(el de Notas, Tareas y Documentos va siempre). Las descartadas fueron el desplegable
 —esconde y cuesta dos toques— y agrupar las once en cuatro grupos grandes, que obliga a inventar y
 explicar una jerarquía nueva. Un documento sin categoría se pintaba como «Otros» en su tarjeta pero
 el filtro «Otros» no lo encontraba (`d.category === activeFilter` contra `null`): ahora las dos

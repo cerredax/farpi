@@ -280,12 +280,12 @@ export function DayCell({
       aria-label={[`${fecha}, ${resumen}`, etiquetaDelTiempo(tiempo)].filter(Boolean).join(', ')}
       // Sin relleno lateral, para que la franja de dos días seguidos se toque.
       // `active:` y no solo `hover:`: con el dedo no hay hover.
-      className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl pb-1 ${reservaTiempo ? 'pt-[18px]' : 'pt-3'} lg:pt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong active:bg-surface ${
+      className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl pb-1 pt-3 lg:items-start lg:pl-1 lg:pt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong active:bg-surface ${
         isSelected ? '' : isToday ? 'hover:bg-white/40' : 'hover:bg-canvas'
       }`}
     >
       <span
-        className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition-colors ${numberClass}`}
+        className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition-colors lg:w-auto lg:justify-start ${numberClass}`}
       >
         {dayNumber}
       </span>
@@ -294,19 +294,17 @@ export function DayCell({
         <DayActivity marcas={marcas} />
       </span>
       <DayChips festivos={festivos} />
-      {/* El resumen del día, **fuera del flujo**: no hace crecer la celda. En móvil la celda mide
-          ~50 px y el círculo del número ocupa el centro, así que el tiempo es **una sola pieza,
-          centrada, en una franja propia por encima del número**: el dibujo y, si llueve, la gota
-          con su porcentaje a su lado (`⛈️ 💧57`). Antes iban en las dos esquinas de arriba y sueltos,
-          dos cosas pequeñas lejos una de otra que parecían pegatinas (24-12-2026, «se ve raro»); y
-          antes aún, apilados en una esquina, pegados a las cifras. La franja son los 6 px que
-          `reservaTiempo` añade al relleno de arriba. En escritorio el envoltorio desaparece
-          (`lg:contents`) y cada pieza se coloca sola, a lo ancho de la fila del número: el dibujo a
-          la izquierda y la máxima a la derecha, con el número en medio, y la lluvia justo debajo
-          de la máxima. */}
-      <span className="pointer-events-none absolute inset-x-0 top-0.5 flex items-center justify-center gap-1 lg:contents">
-        <ChipTiempo dia={tiempo} forma="mes" className="lg:absolute lg:inset-x-1.5 lg:top-3 lg:justify-between" />
-        <LluviaDelDia dia={tiempo} className="lg:absolute lg:right-1.5 lg:top-[29px]" />
+      {/* El tiempo del día, **todo junto en una línea** (24-12-2026, «se ve raro»: eran tres piezas sueltas
+          alrededor del número). En móvil, **abajo del todo**, bajo los puntos: el dibujo y `máx/mín°`
+          (`⛅ 22/14°`); la lluvia no cabe en una celda de ~51 px y la dice el dibujo y el detalle del día.
+          `reservaTiempo` deja la línea reservada aunque ese día no tenga previsión, para que las filas
+          midan igual. En escritorio, **a la derecha de la misma fila del número**, que pasa a la
+          izquierda: dibujo, máxima (y mínima desde `xl`) y, desde `xl`, la lluvia (salvo entre 1400 y 1439 px, donde
+          el mes se estrecha para dejar sitio a la agenda y no cabe). Fuera del flujo, así
+          que no hace crecer la celda. Todo es una sola caja y un solo `data-tiempo`. */}
+      <span className={`pointer-events-none ${reservaTiempo ? 'flex h-3' : 'hidden lg:flex'} items-center justify-center gap-1 lg:absolute lg:right-1 lg:top-3 lg:h-4 lg:gap-0.5`}>
+        <ChipTiempo dia={tiempo} forma="mes" />
+        <LluviaDelDia dia={tiempo} className="max-xl:hidden min-[1400px]:max-[1439px]:hidden" />
       </span>
     </button>
 

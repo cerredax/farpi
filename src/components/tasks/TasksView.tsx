@@ -6,7 +6,6 @@ import { isToday, parseISO } from 'date-fns'
 import { useStore } from '@/lib/store-context'
 import { selectTaskGroups, selectTaskMatches, selectTasksOf } from '@/lib/selectors'
 import { assigneesConTareas } from '@/lib/assignees'
-import { MINIMO_PARA_BUSCAR } from '@/lib/constants'
 import { useT } from '@/lib/i18n/contexto'
 import { ViewHeader } from '@/components/ui/ViewHeader'
 import { OffDayConfirmDialog } from './OffDayConfirmDialog'
@@ -29,8 +28,6 @@ export function TasksView() {
   // La clave de la persona por la que se filtra (`assigneeKeyOf`), o `null` para todas.
   const [persona, setPersona]                 = useState<string | null>(null)
 
-  // Con cuatro tareas no hay nada que buscar: se ven de un vistazo.
-  const puedeBuscar = tasks.length >= MINIMO_PARA_BUSCAR
   const buscando = busqueda.trim().length > 0
   // Solo se ofrece filtrar si hay a quién: con las tareas todas de la misma
   // persona (o todas de la casa) el filtro no separaría nada. Y si la persona
@@ -88,12 +85,12 @@ export function TasksView() {
         <div className="mb-4">
           <ViewHeader
             resumen={t.resumen(tasks.length)}
-            buscador={puedeBuscar ? {
+            buscador={{
               value: busqueda,
               onChange: setBusqueda,
-              placeholder: t.buscarEn(tasks.length),
+              placeholder: t.placeholderBuscar,
               ariaLabel: t.buscar,
-            } : null}
+            }}
             onAdd={openCreate}
             addLabel={t.nuevaTarea}
           />

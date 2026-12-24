@@ -55,7 +55,7 @@ export function LluviaDelDia({ dia, className = '' }: { dia: TiempoDelDia | unde
     >
       <Droplet className="h-2 w-2 fill-current" strokeWidth={0} />
       {dia.lluvia}
-      <span className="hidden lg:inline">%</span>
+      <span className="hidden 2xl:inline">%</span>
     </span>
   )
 }
@@ -145,7 +145,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
           className={`leading-none ${
             forma === 'corto' ? 'text-xl'
             : forma === 'hoy' ? 'text-xl lg:text-2xl'
-            : forma === 'mes' ? 'text-sm lg:text-base'
+            : forma === 'mes' ? 'text-[13px] lg:text-sm'
             : 'text-2xl'
           }`}
         >
@@ -229,7 +229,12 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
           )}
         </>
       ) : forma === 'mes' ? (
-        <span aria-hidden className="hidden text-xs font-bold text-ink lg:inline">{dia.max}°</span>
+        // `22/14°` en el móvil y desde `xl`; `22°` entre medias, donde la celda mide ~105 px y no cabe la mínima.
+        <span aria-hidden className="text-[10px] font-bold text-ink lg:text-[11px]">
+          {dia.max}
+          <span className="text-muted lg:hidden xl:inline">/{dia.min}</span>
+          °
+        </span>
       ) : (
         <span aria-hidden className="text-xs font-bold text-ink">{dia.max}°</span>
       )}

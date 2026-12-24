@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useStore } from '@/lib/store-context'
 import { useIsClient } from '@/hooks/useIsClient'
 import { selectDocCategoryFilters, selectVisibleDocuments } from '@/lib/selectors'
-import { MINIMO_PARA_BUSCAR } from '@/lib/constants'
 import type { DocCategory, Document, DocumentDraft } from '@/types'
 
 /** Estado de la pantalla de documentos: búsqueda, filtro por categoría y sheet. */
@@ -81,20 +80,17 @@ export function useDocsState() {
 
   const filtered = selectVisibleDocuments(documents, activeFilter, busqueda)
 
-  const puedeBuscar = documents.length >= MINIMO_PARA_BUSCAR
-
   /**
    * Las categorías que se ofrecen como filtro, y si merece la pena ofrecerlas.
    * Con una sola clase de papel guardado, «Todos» y esa clase enseñan lo mismo:
-   * la tira no filtra nada y solo ocupa sitio, igual que el buscador por debajo
-   * de `MINIMO_PARA_BUSCAR`.
+   * la tira no filtra nada y solo ocupa sitio.
    */
   const categorias = selectDocCategoryFilters(documents, activeFilter)
   const puedeFiltrar = categorias.length > 1
 
   return {
     documents, kids, members, filtered,
-    busqueda, setBusqueda, puedeBuscar,
+    busqueda, setBusqueda,
     activeFilter, setActiveFilter, categorias, puedeFiltrar,
     sheetOpen, setSheetOpen, sheetMode, sheetKey, editingDoc,
     openCreate, openEdit, handleSave,

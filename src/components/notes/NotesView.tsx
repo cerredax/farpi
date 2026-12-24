@@ -40,12 +40,12 @@ export function NotesView() {
       <div className="max-w-lg mx-auto px-4 py-6 space-y-5 lg:max-w-6xl lg:px-6">
         <ViewHeader
           resumen={t.resumen(s.notes.length)}
-          buscador={s.puedeBuscar ? {
+          buscador={{
             value: s.busqueda,
             onChange: s.setBusqueda,
-            placeholder: t.buscarEn(s.notes.length),
+            placeholder: t.placeholderBuscar,
             ariaLabel: t.buscar,
-          } : null}
+          }}
           onAdd={s.openCreate}
           addLabel={t.nuevaNota}
         />

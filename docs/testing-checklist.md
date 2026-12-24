@@ -247,14 +247,17 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       la máxima en una sola fila (`☀️ 14°`), centrada, sin tocar los títulos; una fila de un solo evento
       no crece por la fecha.
 - [ ] En el calendario salen los chips en Agenda, Semana, Día, el panel del día **y en cada celda
-      del mes** (en el móvil el dibujo, **centrado sobre el número**; en escritorio el dibujo a la
-      izquierda del número y la máxima a la derecha). Dejar el ratón sobre uno (escritorio) dice el
+      del mes** (en el móvil el dibujo y `máx/mín°` **abajo del todo**; en escritorio el número a la
+      izquierda y el tiempo a su derecha, en la misma fila). Dejar el ratón sobre uno (escritorio) dice el
       estado con palabras. **La celda del mes no crece** ni tapa los puntos del día.
-- [ ] **La lluvia en el mes** (24-12-2026): en los días con 20 % o más, una gota con el porcentaje
-      **a la derecha del dibujo, en su misma fila y centrando el conjunto sobre el número** (móvil,
-      sin el signo) o bajo la máxima (escritorio, con el signo). Los números de todas las filas
-      siguen alineados, con o sin tiempo. Sin gota ni número en los días secos. No toca el número
-      del día, los puntos ni los títulos. Mirar a mano un día con `100 %` en el móvil (conserva la gota).
+- [ ] **El tiempo en el mes, en una línea** (24-12-2026). **Móvil**: abajo del todo de cada celda,
+      bajo los puntos, el dibujo y `máx/mín°` (`18/14°`); **sin porcentaje de lluvia** (está en el
+      detalle del día al tocarlo). **Escritorio**: el número a la izquierda y, a su derecha en la misma
+      fila, el dibujo y las temperaturas (`18/14°`; solo la máxima por debajo de 1280 px) y, desde 1280 px,
+      la lluvia con su gota (`💧57`; el signo desde 1536 px; entre 1400 y 1439 px no se pinta). En los
+      días con 20 % o más. Sin gota ni número en los días secos. Los números de todas las filas siguen
+      alineados, con o sin tiempo, y no toca el número del día, los puntos ni los títulos. Mirar a mano a
+      1280, 1440 y 1920 px que el tiempo no pisa el número en un día de lluvia.
 - [ ] **La lluvia hora a hora en Semana** (23-12-2026): en los tres primeros días, una gota con el
       porcentaje en la esquina de arriba a la derecha de cada franja **en que llueve (20 % o más)**;
       las horas secas no llevan nada. En el móvil y en escritorio. Tocar donde hay un número abre el
@@ -318,7 +321,7 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Al marcar una tarea sale el aviso "Hecho · Deshacer" y se va solo a los 6 s.
 - [ ] Deshacer devuelve la tarea: la normal se desmarca y la que se repite recupera su fecha.
 - [ ] Se puede asignar una tarea a un adulto o a un hijo, y el nombre sale en la lista.
-- [ ] El buscador de tareas aparece al pasar de 5 y filtra por título y notas.
+- [ ] **El buscador de tareas está siempre** (también con ninguna tarea; 24-12-2026), dice `Buscar…` y filtra por título y notas. En el móvil no sale la cuenta («0 tareas de la familia»); en escritorio sí, a su izquierda. Lo mismo en **Notas** y en **Documentos**.
 
 ## 6. Listas
 

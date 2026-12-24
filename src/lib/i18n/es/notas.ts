@@ -1,8 +1,8 @@
 /** Notas: la pantalla, la tarjeta y el sheet. */
 export const notas = {
   resumen: (n: number) => `${n} nota${n !== 1 ? 's' : ''} de la familia`,
-  /** Solo sale con `MINIMO_PARA_BUSCAR` notas o más, así que nunca con una. */
-  buscarEn: (n: number) => `Buscar en ${n} notas…`,
+  /** El buscador va siempre (24-12-2026), también con una sola nota: no lleva la cuenta, como el de Listas. */
+  placeholderBuscar: 'Buscar…',
   buscar: 'Buscar notas',
   nuevaNota: 'Nueva nota',
   ningunaCoincide: 'Ninguna nota coincide',

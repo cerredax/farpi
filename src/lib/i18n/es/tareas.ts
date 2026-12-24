@@ -7,7 +7,7 @@
  */
 export const tareas = {
   resumen: (n: number) => `${n} tarea${n !== 1 ? 's' : ''} de la familia`,
-  buscarEn: (n: number) => `Buscar en ${n} tareas…`,
+  placeholderBuscar: 'Buscar…',
   buscar: 'Buscar tareas',
   nuevaTarea: 'Nueva tarea',
   filtrarPorPersona: 'Filtrar por persona',

@@ -54,12 +54,12 @@ export function DocsView() {
           // Las dos formas escritas enteras: el sufijo suelto le ponía la «s» al
           // sustantivo y dejaba «1 documento guardados».
           resumen={tv.resumen(s.documents.length)}
-          buscador={s.puedeBuscar ? {
+          buscador={{
             value: s.busqueda,
             onChange: s.setBusqueda,
-            placeholder: tv.buscarEn(s.documents.length),
+            placeholder: tv.placeholderBuscar,
             ariaLabel: tv.buscarDocumentos,
-          } : null}
+          }}
           onAdd={s.openCreate}
           addLabel={tv.anadir}
         />

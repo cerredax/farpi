@@ -2,7 +2,7 @@
 export const documentos = {
   vista: {
     resumen: (n: number) => (n === 1 ? '1 documento guardado' : `${n} documentos guardados`),
-    buscarEn: (n: number) => `Buscar en ${n} documentos…`,
+    placeholderBuscar: 'Buscar…',
     buscarDocumentos: 'Buscar documentos',
     anadir: 'Añadir documento',
     driveConectado:

@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '@/lib/store-context'
 import { selectNoteMatches, selectSortedNotes } from '@/lib/selectors'
-import { MINIMO_PARA_BUSCAR } from '@/lib/constants'
 import type { Note, NoteDraft } from '@/types'
 
 /**
@@ -24,8 +23,6 @@ export function useNotesState() {
   const ordenadas = useMemo(() => selectSortedNotes(notes), [notes])
   const filtered  = useMemo(() => selectNoteMatches(ordenadas, busqueda), [ordenadas, busqueda])
 
-  const puedeBuscar = notes.length >= MINIMO_PARA_BUSCAR
-
   function openCreate() {
     setEditingNote(null)
     setSheetMode('create')
@@ -45,7 +42,7 @@ export function useNotesState() {
 
   return {
     notes, filtered,
-    busqueda, setBusqueda, puedeBuscar,
+    busqueda, setBusqueda,
     sheetOpen, setSheetOpen, sheetMode, sheetKey, editingNote,
     openCreate, openEdit, handleSave, deleteNote,
   }

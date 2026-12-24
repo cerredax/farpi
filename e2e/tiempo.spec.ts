@@ -760,7 +760,9 @@ async function lluviaDelMes(page: Page) {
   })
 }
 
-test('en el mes, cada celda con previsión lleva el resumen de su día, sin hacer crecer la celda ni tapar nada', async ({ page }) => {
+// El tiempo del día en la celda del mes (24-12-2026): **una sola línea**. En el móvil, abajo del todo, bajo los puntos:
+// el dibujo y `máx/mín°` (`⛅ 18/14°`), en el flujo y centrada; la lluvia no cabe y no se pinta.
+test('en el mes, cada celda con previsión lleva su día en una línea abajo del todo, sin tapar nada ni la lluvia', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
@@ -776,84 +778,40 @@ test('en el mes, cada celda con previsión lleva el resumen de su día, sin hace
     const r = chip.getBoundingClientRect()
     const puntos = boton.querySelector('span.lg\\:hidden')!.getBoundingClientRect()
     const numero = boton.children[0].getBoundingClientRect()
-    const choca = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
-    // En el móvil el dibujo y la lluvia van en **una sola pieza**, centrada en la celda y en una franja propia
-    // sobre el número: se mide el conjunto (el dibujo y, si hay, la lluvia) y no cada uno por separado.
-    const lluvia = boton.querySelector('[data-lluvia-dia]')?.getBoundingClientRect()
-    const pieza = lluvia ? new DOMRect(Math.min(r.left, lluvia.left), Math.min(r.top, lluvia.top), Math.max(r.right, lluvia.right) - Math.min(r.left, lluvia.left), Math.max(r.bottom, lluvia.bottom) - Math.min(r.top, lluvia.top)) : r
-    const salidaDelFlujo = (el: Element) => {
-      for (let e: Element | null = el; e && e !== boton; e = e.parentElement) if (getComputedStyle(e).position === 'absolute') return true
-      return false
-    }
     return {
       fecha: chip.getAttribute('data-tiempo'),
-      fueraDeFlujo: salidaDelFlujo(chip),
-      centrada: Math.abs((pieza.left + pieza.right) / 2 - (celda.left + celda.right) / 2) < 2,
-      sobreElNumero: pieza.bottom <= numero.top + 0.5,
+      texto: (chip as HTMLElement).innerText.replace(/\s+/g, ''),
+      centrada: Math.abs((r.left + r.right) / 2 - (celda.left + celda.right) / 2) < 2,
+      bajoElNumero: r.top >= numero.bottom - 0.5,
+      bajoLosPuntos: r.top >= puntos.bottom - 0.5,
       dentro: r.left >= celda.left - 0.5 && r.right <= celda.right + 0.5 && r.top >= celda.top - 0.5 && r.bottom <= celda.bottom + 0.5,
-      tapaPuntos: choca(r, puntos),
-      // Del círculo del número solo cuenta lo que se ve: el número escrito, no su caja.
-      tapaNumero: (() => {
-        const texto = document.createRange()
-        texto.selectNodeContents(boton.children[0])
-        return choca(r, texto.getBoundingClientRect())
-      })(),
-      ancho: numero.width,
-      maxVisible: getComputedStyle(chip.children[1]).display !== 'none',
     }
   }))
   for (const m of medidas) {
-    expect(m.fueraDeFlujo, `${m.fecha} fuera del flujo`).toBe(true)
+    const dia = PREVISION.find(d => d.fecha === m.fecha)!
+    // `18/14°`: la máxima y la mínima, con el grado una sola vez, que a 390 px no cabe más.
+    expect(m.texto.endsWith(`${dia.max}/${dia.min}°`), `${m.fecha} dice máxima y mínima: ${m.texto}`).toBe(true)
     expect(m.centrada, `${m.fecha} centrada en su celda`).toBe(true)
-    expect(m.sobreElNumero, `${m.fecha} en su franja, sobre el círculo del número`).toBe(true)
+    expect(m.bajoElNumero, `${m.fecha} bajo el número`).toBe(true)
+    expect(m.bajoLosPuntos, `${m.fecha} bajo los puntos`).toBe(true)
     expect(m.dentro, `${m.fecha} dentro de su celda`).toBe(true)
-    expect(m.tapaPuntos, `${m.fecha} tapa los puntos`).toBe(false)
-    expect(m.tapaNumero, `${m.fecha} tapa el número`).toBe(false)
-    // En el móvil, solo el dibujo: la máxima no cabe en una celda de ~55 px.
-    expect(m.maxVisible, `${m.fecha} máxima a 390 px`).toBe(false)
   }
 
-  // El botón del día lo dice con palabras (el dibujo, dentro de un botón, no lo lee nadie).
+  // El botón del día lo dice con palabras, **también la lluvia** que la celda ya no pinta en el móvil.
   const etiqueta = es.calendario.tiempo.etiqueta(ESTADO_DE_HOY, DE_HOY.max, DE_HOY.min, DE_HOY.lluvia)
   expect(await page.locator('button[aria-label*="17 de junio"]').first().getAttribute('aria-label')).toContain(etiqueta)
 
-  // La lluvia del día: solo donde merece decirse, con su número, y sin pisar nada.
-  const lluvias = await lluviaDelMes(page)
-  const llueve = PREVISION.filter(d => d.lluvia !== null && d.lluvia >= LLUVIA_QUE_SE_DICE)
-  expect(llueve.length, 'la demo tiene días de lluvia que probar').toBeGreaterThan(0)
-  expect(lluvias.map(l => l.fecha)).toEqual(llueve.map(d => d.fecha))
-  for (const l of lluvias) {
-    const dia = PREVISION.find(d => d.fecha === l.fecha)!
-    // En el móvil, solo el número: la gota ya dice qué es y el `%` no cabe.
-    expect(l.texto, `${l.fecha} dice su porcentaje`).toBe(String(dia.lluvia))
-    expect(l.fueraDeFlujo, `${l.fecha} fuera del flujo`).toBe(true)
-    expect(l.dentro, `${l.fecha} dentro de su celda`).toBe(true)
-    expect(l.tapaNumero, `${l.fecha} tapa el número`).toBe(false)
-    expect(l.tapaDibujo, `${l.fecha} tapa el dibujo`).toBe(false)
-    expect(l.tapaPuntos, `${l.fecha} tapa los puntos`).toBe(false)
-    // En el móvil, la lluvia va en la esquina de arriba a la derecha, en la fila del dibujo (que va a la
-    // izquierda) y con aire sobre las cifras: apilada bajo el dibujo, como estuvo, quedaba pegada a ellas.
-    expect(l.aLaDerechaDelDibujo, `${l.fecha} a la derecha del dibujo`).toBe(true)
-    expect(l.aireSobreLasCifras, `${l.fecha} aire sobre las cifras`).toBeGreaterThanOrEqual(4)
-  }
-  // El peor caso, `100`, con su gota: es el que obligaba a quitarla. Se escribe en la primera celda y se mide.
-  await page.locator('.rejilla-mes [data-lluvia-dia]').first().evaluate(el => { el.childNodes[1].textContent = '100' })
-  const cien = (await lluviaDelMes(page))[0]
-  expect(cien.texto).toBe('100')
-  expect(cien.dentro, '100 dentro de su celda').toBe(true)
-  expect(cien.tapaDibujo, '100 tapa el dibujo').toBe(false)
-  expect(cien.tapaNumero, '100 tapa el número').toBe(false)
-  expect(cien.aLaDerechaDelDibujo, '100 a la derecha del dibujo').toBe(true)
-  // Y un día seco no lleva nada: ni gota ni número.
-  const seco = PREVISION.find(d => d.lluvia !== null && d.lluvia < LLUVIA_QUE_SE_DICE)!
-  await expect(page.locator(`.rejilla-mes [data-lluvia-dia="${seco.fecha}"]`)).toHaveCount(0)
+  // La lluvia no se ve en el móvil: está en el DOM (la pintan los anchos grandes) pero oculta.
+  const gotas = page.locator('.rejilla-mes [data-lluvia-dia]')
+  expect(await gotas.count(), 'la demo tiene días de lluvia que probar').toBeGreaterThan(0)
+  for (const gota of await gotas.all()) await expect(gota).toBeHidden()
   await sinDesbordar(page)
 })
 
 test.describe('en escritorio', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
 
-  test('el mes dice el dibujo a la izquierda y la máxima a la derecha, con el número en medio', async ({ page }) => {
+  test('el mes dice el número a la izquierda y el tiempo junto a la derecha, en la misma fila', async ({ page }) => {
     await conCiudad(page)
     await page.clock.setFixedTime(HOY)
     await page.goto('/calendar')
@@ -861,7 +819,8 @@ test.describe('en escritorio', () => {
 
     const chip = page.locator(`.rejilla-mes [data-tiempo="${DE_HOY.fecha}"]`)
     await expect(chip).toBeVisible()
-    await expect(chip).toContainText(`${DE_HOY.max}°`)
+    // A 1440 px caben la máxima y la mínima.
+    await expect(chip).toContainText(`${DE_HOY.max}/${DE_HOY.min}°`)
     const m = await chip.evaluate(el => {
       const boton = el.closest('button')!
       const celda = boton.getBoundingClientRect()
@@ -869,16 +828,17 @@ test.describe('en escritorio', () => {
       texto.selectNodeContents(boton.children[0])
       const numero = texto.getBoundingClientRect()
       const dibujo = el.children[0].getBoundingClientRect()
-      const maxima = el.children[1].getBoundingClientRect()
-      return { celda, numero, dibujo, maxima }
+      const temperaturas = el.children[1].getBoundingClientRect()
+      return { celda, numero, dibujo, temperaturas }
     })
-    expect(m.dibujo.right, 'el dibujo, antes del número').toBeLessThanOrEqual(m.numero.left)
-    expect(m.maxima.left, 'la máxima, después del número').toBeGreaterThanOrEqual(m.numero.right)
-    expect(m.dibujo.left).toBeGreaterThanOrEqual(m.celda.left)
-    expect(m.maxima.right).toBeLessThanOrEqual(m.celda.right)
+    expect(m.numero.right, 'el número, antes del tiempo').toBeLessThanOrEqual(m.dibujo.left)
+    expect(m.dibujo.right, 'el dibujo, antes de las temperaturas').toBeLessThanOrEqual(m.temperaturas.left + 0.5)
+    expect(m.temperaturas.right, 'cabe en la celda').toBeLessThanOrEqual(m.celda.right)
+    const centro = (r: DOMRect) => (r.top + r.bottom) / 2
+    expect(Math.abs(centro(m.numero) - centro(m.dibujo)), 'en la misma fila que el número').toBeLessThan(5)
   })
 
-  test('el mes dice la lluvia del día bajo la máxima, sin pisar el número ni los títulos', async ({ page }) => {
+  test('el mes dice la lluvia del día a continuación de las temperaturas, sin pisar el número ni los títulos', async ({ page }) => {
     await conCiudad(page)
     await page.clock.setFixedTime(HOY)
     await page.goto('/calendar')
@@ -888,12 +848,13 @@ test.describe('en escritorio', () => {
     expect(lluvias.length).toBeGreaterThan(0)
     for (const l of lluvias) {
       const dia = PREVISION.find(d => d.fecha === l.fecha)!
-      // En escritorio sí hay sitio para el signo.
-      expect(l.texto, `${l.fecha} dice su porcentaje con el signo`).toBe(`${dia.lluvia}%`)
+      // Con la gota, solo el número: el signo es de `2xl` en adelante (a 1440 px el mes comparte ancho con la agenda).
+      expect(l.texto, `${l.fecha} dice su porcentaje`).toBe(String(dia.lluvia))
       expect(l.dentro, `${l.fecha} dentro de su celda`).toBe(true)
       expect(l.tapaNumero, `${l.fecha} tapa el número`).toBe(false)
       expect(l.tapaDibujo, `${l.fecha} tapa el dibujo`).toBe(false)
       expect(l.tapaTitulos, `${l.fecha} tapa un título`).toBe(false)
+      expect(l.aLaDerechaDelDibujo, `${l.fecha} a la derecha del dibujo`).toBe(true)
     }
   })
 

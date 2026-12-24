@@ -74,7 +74,7 @@ recomendado».
     mientras se busca en todo el calendario.
   - **El tiempo** de una ciudad por familia (Ajustes → Casa, solo un admin; `families.weather_*`),
     de Open-Meteo y siempre a través de `/api/tiempo`. Chip en Agenda, Semana, Día, el panel del
-    día y **cada celda del mes** (el dibujo en móvil, con la máxima en escritorio). 16 días de
+    día y **cada celda del mes**, en una línea: abajo del todo con `máx/mín°` en móvil, y a la derecha del número en escritorio con la lluvia desde `xl`. 16 días de
     previsión: lo demás no lleva nada. **Hora a hora los tres primeros días**: en Día, bajo cada
     hora del eje con su porcentaje de lluvia; en Semana, el porcentaje del día y `16–19 h`
     en la cabecera de cada día (el día solo en su fila, el dibujo con las temperaturas en la siguiente y
@@ -260,13 +260,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1286 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **347 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1290 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **351 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
-  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `inicio.spec.ts` (la tarjeta del día, la semana,
+  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1286 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1290 pruebas correctas y ninguna saltada** (24-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

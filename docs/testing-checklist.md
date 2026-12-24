@@ -82,11 +82,13 @@ mostrar el aviso. En un Android real, con el build publicado:
       en el bloque «Cumpleaños», y el de hoy **no** se repite ahí. Con una fecha a dos
       meses vista, el bloque no aparece (la ventana es de catorce días).
 - [ ] **Cumpleaños de fuera de casa.** En el calendario, `+` → "Cumpleaños": no pide hora,
-      ni de quién es, ni cada cuánto se repite. Pon "Abuela Carmen", el día de hoy y 1949:
-      el botón dice "Apuntar cumpleaños". En Inicio sale arriba con la edad, y **no**
-      aparece además en la lista de planes de hoy. Apunta otro sin año de nacimiento: dice
-      "Hoy es el cumple de X", sin edad. Los dos se ven en el calendario y se pueden abrir
-      para corregirlos; al eliminar, ofrece borrar solo ese año o la serie entera.
+      ni de quién es, ni cada cuánto se repite, **ni el año de nacimiento** (24-12-2026): solo el nombre
+      y **el día, en una sola fila**, sin etiquetas partidas a 390 px. Pon "Abuela Carmen" y el día de
+      hoy: el botón dice "Apuntar cumpleaños". En Inicio sale arriba ("Hoy es el cumple de X", sin
+      edad), y **no** aparece además en la lista de planes de hoy. Se ve en el calendario y se puede
+      abrir para corregirlo; al eliminar, ofrece borrar solo ese año o la serie entera. **Los que ya
+      tenían año de nacimiento lo conservan**: editar uno (la abuela de la demo, 22 de junio) y que
+      Inicio y Cumpleaños sigan diciendo «cumple 68 años».
 - [ ] Abajo del todo, el enlace a Ajustes (solo en móvil; en escritorio está en la barra
       lateral).
 - [ ] **La fecha en la cabecera** (23-12-2026): la barra de arriba de Inicio dice «Miércoles, 17 de
@@ -134,6 +136,10 @@ mostrar el aviso. En un Android real, con el build publicado:
 
 ### El formulario de un plan
 
+- [ ] **Notas y Listas, igual** (24-12-2026): en Notas, **fijar es una chincheta a la derecha del
+      título** (se rellena y se pone verde si está fijada; la nota fijada sube arriba del todo). En
+      Listas, **dictar productos es un micro en la fila del buscador y el `+`**, sin texto; sigue
+      abriendo el dictado.
 - [ ] **Sin filas de sobra** (24-12-2026): el **micro está a la derecha del título**, no en una fila propia
       (solo al crear un plan, y solo si el navegador sabe dictar), y el **aviso es una campana al final de
       la fila de la hora**. Tocar la campana abre el selector del sistema con «Sin aviso» y las cuatro

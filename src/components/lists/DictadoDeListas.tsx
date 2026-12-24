@@ -91,11 +91,18 @@ export function DictadoDeListas() {
   }
 
   return (
-    <div>
-      <Button type="button" variant="secondary" size="sm" onClick={abrir} className="gap-2">
-        <Mic size={16} aria-hidden />
-        {t.dictarProductos}
-      </Button>
+    <>
+      {/* **El micro va en la fila del buscador y el `+`** (24-12-2026), solo el icono: «Dictar productos» era un botón
+          con texto en una fila propia. El nombre sigue en `aria-label` y `title`. */}
+      <button
+        type="button"
+        onClick={abrir}
+        aria-label={t.dictarProductos}
+        title={t.dictarProductos}
+        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-surface"
+      >
+        <Mic size={18} strokeWidth={2.2} aria-hidden />
+      </button>
       <BottomSheet
         open={abierto}
         title={t.dictarProductos}
@@ -206,6 +213,6 @@ export function DictadoDeListas() {
           )}
         </div>
       </BottomSheet>
-    </div>
+    </>
   )
 }

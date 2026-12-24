@@ -645,7 +645,8 @@ test('un cumpleaños de fuera se apunta y sube a la tarjeta de hoy', async ({ pa
   await expect(page.getByRole('button', { name: 'Cada año' })).toHaveCount(0)
 
   await page.locator('#event-title').fill('Abuela Carmen')
-  await page.locator('#event-birth-year').fill('1949')
+  // Ya no se pregunta el año de nacimiento (24-12-2026): el cumpleaños es solo un día, en una fila.
+  await expect(page.locator('#event-birth-year')).toHaveCount(0)
   await page.locator('#event-date').fill(iso)
   await page.locator(GUARDAR_EVENTO).click()
 
@@ -663,10 +664,25 @@ test('un cumpleaños de fuera se apunta y sube a la tarjeta de hoy', async ({ pa
   await elegirVista(page, 'Agenda')
   await expect(page.getByText('Abuela Carmen').locator('visible=true')).toHaveCount(0)
 
-  // Y en Inicio va arriba, con la edad que cumple, no en la lista de planes.
+  // Y en Inicio va arriba, no en la lista de planes. Sin año de nacimiento no hay edad.
   await page.goto('/home')
-  const anos = hoy.getFullYear() - 1949
-  await expect(page.getByText(`Hoy Abuela Carmen cumple ${anos} años`)).toBeVisible()
+  await expect(page.getByText('Hoy es el cumple de Abuela Carmen')).toBeVisible()
+})
+
+// El año de nacimiento ya no se pide, pero **los cumpleaños que ya lo tenían lo conservan**: se edita el título
+// y la edad se queda. La abuela de los datos de demo nació en 1958 y cumple el 22 de junio.
+test('un cumpleaños con año de nacimiento lo conserva al editarlo y Inicio sigue diciendo la edad', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-22T10:00:00'))
+  await page.goto('/home')
+  await expect(page.getByText(/cumple 68 años/)).toBeVisible()
+
+  await page.goto('/birthdays')
+  await page.getByRole('button', { name: /Editar el cumpleaños de Cumpleaños de la abuela Marisa/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Editar lo apuntado' })).toBeVisible()
+  await expect(page.locator('#event-birth-year')).toHaveCount(0)
+  await page.locator('#event-title').fill('Abuela Marisa Ruiz')
+  await page.locator(GUARDAR_EVENTO).click()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Abuela Marisa Ruiz' })).toContainText('cumple 68 años')
 })
 
 // Sin año de nacimiento no hay edad, y la felicitación tiene que seguir
@@ -748,11 +764,8 @@ test('los cumpleaños se ven todos juntos y se apuntan desde su pantalla', async
   await page.getByRole('button', { name: 'Editar el cumpleaños de Abuela Carmen' }).click()
   await expect(page.getByRole('dialog', { name: 'Editar lo apuntado' })).toBeVisible()
   await page.locator('#event-title').fill('Abuela Carmen Ruiz')
-  await page.locator('#event-birth-year').fill('1949')
   await page.locator(GUARDAR_EVENTO).click()
-
-  const anos = hoy.getFullYear() - 1949
-  await expect(filas.filter({ hasText: 'Abuela Carmen Ruiz' })).toContainText(`cumple ${anos} años`)
+  await expect(filas.filter({ hasText: 'Abuela Carmen Ruiz' })).toBeVisible()
 
   // El de quien es de la casa no abre formulario: no está apuntado en ninguna
   // parte, se deduce de su fecha de nacimiento, y la fila lleva a donde vive.
@@ -1194,4 +1207,54 @@ test('borrar los apuntes del mes no se lleva ni los otros meses ni los fijos', a
   await buscador.fill('')
   await page.getByRole('tab', { name: 'Fijos' }).click()
   await expect(page.locator('#panel-plantilla')).toContainText('Alquiler')
+})
+
+// Tres filas de sobra que se fueron (24-12-2026): en Listas, «Dictar productos» es un micro en la fila del buscador y
+// el `+`; en Notas, fijar es una chincheta a la derecha del título. Se mide que comparten fila y que se pueden tocar.
+const mismaFila = (a: { y: number; height: number }, b: { y: number; height: number }) => a.y < b.y + b.height && b.y < a.y + a.height
+
+test('en Listas, dictar productos es un micro en la fila del buscador y el +', async ({ page }) => {
+  await page.goto('/lists')
+  const micro = page.getByRole('button', { name: 'Dictar productos', exact: true })
+  await expect(micro).toBeVisible()
+  const m = (await micro.boundingBox())!
+  const buscador = (await page.getByRole('searchbox').boundingBox())!
+  const mas = (await page.getByRole('button', { name: 'Nueva lista' }).boundingBox())!
+  expect(mismaFila(buscador, m), 'el micro va en la fila del buscador').toBe(true)
+  expect(mismaFila(mas, m), 'y del +').toBe(true)
+  expect(m.x, 'entre el buscador y el +').toBeGreaterThanOrEqual(buscador.x + buscador.width - 0.5)
+  expect(m.x + m.width).toBeLessThanOrEqual(mas.x + 0.5)
+  expect(m.width).toBeGreaterThanOrEqual(44)
+  expect(m.height).toBeGreaterThanOrEqual(44)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  // Sigue abriendo el dictado.
+  await micro.click()
+  await expect(page.getByRole('dialog', { name: 'Dictar productos' })).toBeVisible()
+})
+
+test('en Notas, fijar es una chincheta junto al título y se guarda', async ({ page }) => {
+  await page.goto('/notes')
+  await page.getByRole('button', { name: 'Nueva nota' }).click()
+  const hoja = page.getByRole('dialog', { name: 'Nueva nota' })
+  await expect.poll(async () => (await hoja.locator('#note-title').boundingBox())?.y, { timeout: 5000 }).toBeLessThan(800)
+  await page.waitForTimeout(500)
+  const fijar = hoja.getByRole('button', { name: /^Fijar/ })
+  const titulo = (await hoja.locator('#note-title').boundingBox())!
+  const f = (await fijar.boundingBox())!
+  expect(mismaFila(titulo, f), 'la chincheta va en la fila del título').toBe(true)
+  expect(f.x).toBeGreaterThanOrEqual(titulo.x + titulo.width - 0.5)
+  expect(f.width).toBeGreaterThanOrEqual(44)
+  expect(f.height).toBeGreaterThanOrEqual(44)
+
+  await hoja.locator('#note-title').fill('Nota fijada con chincheta')
+  await expect(fijar).toHaveAttribute('aria-pressed', 'false')
+  await fijar.click()
+  await expect(fijar).toHaveAttribute('aria-pressed', 'true')
+  await hoja.getByRole('button', { name: 'Crear nota' }).click()
+  await expect(hoja).toHaveAttribute('inert', '')
+
+  const guardada = await page.evaluate(() =>
+    (JSON.parse(localStorage.getItem('farpi_store_v1') ?? '{}').notes ?? [])
+      .find((n: { title: string }) => n.title === 'Nota fijada con chincheta'))
+  expect(guardada.pinned).toBe(true)
 })

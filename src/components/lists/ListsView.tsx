@@ -103,9 +103,8 @@ export function ListsView() {
           } : null}
           onAdd={s.openCreateList}
           addLabel={t.nuevaLista}
+          acciones={s.lists.length > 0 ? <DictadoDeListas /> : undefined}
         />
-
-        {s.lists.length > 0 && <DictadoDeListas />}
 
         {buscando ? (
           s.coincidencias.length === 0 ? (

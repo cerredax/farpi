@@ -603,10 +603,14 @@ meter en la familia a quien solo queremos felicitar. La salida es `kind = 'cumpl
 - **Día completo, un solo día, de nadie.** Ni hora ni asignación: el color significa "de quién
   es esto" en el resto de la app, y un cumpleaños de fuera no le toca a nadie en particular. Lo
   fija la base con `events_cumple_de_un_dia`.
-- **El año de nacimiento es opcional** (`events.birth_year`). De la abuela se sabe; del amigo
-  del cole, casi nunca. Lo único que cambia es si Inicio dice "cumple 77 años" o "hoy es el
-  cumple de X". Va en la fila y no se deduce de `start_at` porque la serie arranca en el año en
-  curso: la fecha dice el día que se celebra, no el día que nació.
+- **El año de nacimiento es opcional** (`events.birth_year`), **y desde el 24-12-2026 el formulario ya
+  no lo pregunta** («quitarlo para dejarlo en una fila, que queda mejor en el móvil»: su etiqueta se
+  partía en dos a 390 px junto al día). Lo único que cambia es si Inicio dice "cumple 77 años" o "hoy es
+  el cumple de X"; **los cumpleaños nuevos salen siempre sin edad**, y los que ya tenían año lo
+  conservan —editar el título no lo toca, el borrador lo arrastra— y siguen diciendo su edad. La columna,
+  el validador y el cálculo siguen ahí: si se quiere volver a pedirlo, es un campo en el formulario. Va
+  en la fila y no se deduce de `start_at` porque la serie arranca en el año en curso: la fecha dice el día
+  que se celebra, no el día que nació.
 
 **Los dos orígenes se juntan donde se leen y se separan donde se corrigen.** En Inicio son lo
 mismo (`cumplesDeLaCasa`), y en la pantalla de Cumpleaños también —para quien mira son un
@@ -615,7 +619,7 @@ calendario en edición y la del de casa lleva a su ficha en Ajustes (`?seccion=f
 dejó sin tocar cuando nació la pantalla, con el argumento de que corregir era cosa del
 calendario; no aguantó, porque ir al calendario obliga a acertar el mes en el que cae el
 cumpleaños, que es justo el problema por el que existe la lista. **Editar una serie anual
-edita la serie entera** (30-09-2026): nombre, persona, año de nacimiento y día, cada fila en
+edita la serie entera** (30-09-2026): nombre, persona, el año de nacimiento que ya tuviera y día, cada fila en
 su año (`updateYearlySeries`). Hasta entonces se editaba solo «el de este año», que dejaba el
 nombre o el día viejos en los otros veinte y el error salía el año siguiente; corregir un
 cumpleaños nunca es «solo este año». Vale también para un «cada año» cualquiera, y se decide en
@@ -1428,9 +1432,14 @@ mover y borrar— para algo que el 95 % de las veces es marcar. Mover y borrar v
 que se abre tocando el nombre y donde caben con su nombre escrito.
 
 **El orden de los campos de un sheet lo manda lo que más se contesta**, no el orden en que se
-pensaron. En una nota, «Fijar» va por delante del icono: fijar decide **dónde se lee** la nota y
-el icono solo la nombra, y al fondo —detrás de un textarea de seis filas, del aviso de las
-contraseñas y de tres filas de emoji— un chip de un toque quedaba fuera de la pantalla a 390 px.
+pensaron. En una nota, «Fijar» decide **dónde se lee** la nota y el icono solo la nombra, y al
+fondo —detrás de un textarea de seis filas, del aviso de las contraseñas y de tres filas de
+emoji— un chip de un toque quedaba fuera de la pantalla a 390 px. Primero subió delante del icono
+y **desde el 24-12-2026 es una chincheta a la derecha del título**, solo el icono (era una fila entera
+con etiqueta y un chip «Arriba del todo» para un gesto de un toque): se tinta y se rellena si está
+fijada, `aria-pressed` y nombre «Fijar: Arriba del todo». **Dictar productos**, en Listas, es igual:
+un micro de 44 px en la fila del buscador y el `+` (`ViewHeader` admite `acciones`), con el nombre
+en `aria-label`; antes era un botón con texto en una fila propia.
 En una tarea, la fecha va segunda y las notas últimas: «¿cuándo?» es lo segundo que se contesta y
 estaba al final, detrás de dos rejillas de chips, ocupando el sitio unas notas que casi nunca se
 escriben. Lo que cuesta el cambio, y se acepta: la etiqueta pasa a «Empieza el» cuando la tarea

@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { SearchField } from './SearchField'
 
 interface ViewHeaderProps {
@@ -20,6 +21,11 @@ interface ViewHeaderProps {
   onAdd?: () => void
   /** Nombre del botón de alta: "Nueva lista", "Añadir documento"… */
   addLabel: string
+  /**
+   * Acciones de la pantalla que van **en la misma fila**, delante del `+` (en Listas, el micro de «Dictar
+   * productos»). Botones de 44 px: a 390 px caben dos junto al buscador.
+   */
+  acciones?: ReactNode
 }
 
 /**
@@ -39,7 +45,7 @@ interface ViewHeaderProps {
  * buscador se queda a lo suyo con tope de ancho —estirado a 1152 px la pantalla
  * parecía el móvil ensanchado— y la acción cierra a la derecha.
  */
-export function ViewHeader({ resumen, buscador, onAdd, addLabel }: ViewHeaderProps) {
+export function ViewHeader({ resumen, buscador, onAdd, addLabel, acciones }: ViewHeaderProps) {
   return (
     <div className="flex items-center justify-between gap-3 lg:gap-6">
       <p className={`text-xs text-muted ${buscador ? 'hidden lg:block lg:flex-shrink-0' : ''}`}>{resumen}</p>
@@ -54,14 +60,19 @@ export function ViewHeader({ resumen, buscador, onAdd, addLabel }: ViewHeaderPro
         />
       )}
 
-      {onAdd && (
-        <button
-          onClick={onAdd}
-          aria-label={addLabel}
-          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep"
-        >
-          <Plus size={20} />
-        </button>
+      {(acciones || onAdd) && (
+        <div className="flex flex-shrink-0 items-center gap-2">
+          {acciones}
+          {onAdd && (
+            <button
+              onClick={onAdd}
+              aria-label={addLabel}
+              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep"
+            >
+              <Plus size={20} />
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

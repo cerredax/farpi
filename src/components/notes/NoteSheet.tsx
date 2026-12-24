@@ -6,7 +6,6 @@ import { BottomSheet } from '@/components/ui/BottomSheet'
 import { Button } from '@/components/ui/Button'
 import { EmojiPicker } from '@/components/ui/EmojiPicker'
 import { Field } from '@/components/ui/Field'
-import { SelectChip } from '@/components/ui/SelectChip'
 import { SheetFooter } from '@/components/ui/SheetFooter'
 import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
 import { useT } from '@/lib/i18n/contexto'
@@ -100,17 +99,35 @@ export function NoteSheet({ open, mode, initial, onClose, onSave, onDelete }: No
       }
     >
       <form id="note-form" onSubmit={handleSubmit} className="px-5 pt-1 pb-2 space-y-5">
+        {/* **Fijar es una chincheta a la derecha del título** (24-12-2026), solo el icono: era una fila entera
+            (etiqueta y un chip «Arriba del todo») para un gesto de un toque. Decide dónde se lee la nota, y el
+            título es de donde se empieza. Con ella puesta se tinta de marca y se rellena. Sigue en el sheet y no en la
+            tarjeta: un botón no puede llevar botones dentro, y es un gesto que se hace una vez, al escribirla. */}
         <Field label={t.titulo} htmlFor="note-title">
-          <input
-            id="note-title"
-            ref={firstFieldRef}
-            type="text"
-            value={draft.title}
-            onChange={e => patch({ title: e.target.value })}
-            placeholder={t.tituloEjemplo}
-            required
-            className="field-input"
-          />
+          <div className="flex gap-2">
+            <input
+              id="note-title"
+              ref={firstFieldRef}
+              type="text"
+              value={draft.title}
+              onChange={e => patch({ title: e.target.value })}
+              placeholder={t.tituloEjemplo}
+              required
+              className="field-input min-w-0 flex-1"
+            />
+            <button
+              type="button"
+              aria-pressed={draft.pinned}
+              aria-label={`${t.fijar}: ${t.arribaDelTodo}`}
+              title={`${t.fijar}: ${t.arribaDelTodo}`}
+              onClick={() => patch({ pinned: !draft.pinned })}
+              className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                draft.pinned ? 'border-primary-strong bg-primary-strong text-white' : 'border-line bg-canvas text-muted hover:bg-surface'
+              }`}
+            >
+              <Pin size={18} strokeWidth={2.2} fill={draft.pinned ? 'currentColor' : 'none'} aria-hidden />
+            </button>
+          </div>
         </Field>
 
         {/* El cuerpo es texto libre y nada más: sin campos, sin formato y sin
@@ -138,22 +155,6 @@ export function NoteSheet({ open, mode, initial, onClose, onSave, onDelete }: No
               {copiado === null ? t.copiarContenido : copiado ? t.copiado : t.noSePudoCopiar}
             </Button>
           )}
-        </Field>
-
-        {/* Fijar se marca aquí y no en la tarjeta: es un gesto que se hace una
-            vez, al escribir la nota, y ponerlo en el índice obligaría a partir
-            la tarjeta en dos zonas pulsables.
-
-            Va delante del icono, y no al fondo del sheet, porque decide dónde se
-            lee la nota y el icono solo la nombra. Detrás del textarea y de tres
-            filas de emoji, un chip de un toque se queda fuera de la pantalla en un
-            móvil de 390 px. Y sin párrafo debajo:
-            «Fijar» y «Arriba del todo» ya lo dicen. */}
-        <Field label={t.fijar} spacing="group">
-          <SelectChip selected={draft.pinned} onClick={() => patch({ pinned: !draft.pinned })}>
-            <Pin size={13} strokeWidth={2.4} aria-hidden />
-            {t.arribaDelTodo}
-          </SelectChip>
         </Field>
 
         <Field label={t.icono} spacing="group">

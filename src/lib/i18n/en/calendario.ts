@@ -159,7 +159,6 @@ export const calendario: typeof es = {
     desde: 'From',
     hasta: 'To',
     dia: 'Day',
-    anoDeNacimiento: 'Year of birth (optional)',
     fecha: 'Date',
     inicio: 'Start',
     fin: 'End',

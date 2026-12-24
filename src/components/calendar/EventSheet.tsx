@@ -216,37 +216,14 @@ export function EventSheet({
             </div>
           </div>
         ) : s.esCumple ? (
-          /* Un cumpleaños es un día y, si se sabe, un año de nacimiento. No
-             lleva hora ni "todo el día": nadie cumple de seis a ocho. El año es
-             opcional a propósito —de la abuela se sabe, del amigo del cole
-             normalmente no— y lo único que cambia es si Inicio puede decir la
-             edad o solo el nombre.
-
-             `items-end` porque "Año de nacimiento (opcional)" no cabe en una
-             línea a 390 px y la etiqueta se parte en dos: sin esto, su campo
-             baja un renglón y la fila queda descuadrada contra la del día. */
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <Field label={t.dia} htmlFor="event-date">
-                <input id="event-date" type="date" value={s.draft.date} onChange={e => s.handleDateChange(e.target.value)} className="field-input" />
-              </Field>
-            </div>
-            <div className="flex-1">
-              <Field label={t.anoDeNacimiento} htmlFor="event-birth-year">
-                <input
-                  id="event-birth-year"
-                  type="number"
-                  inputMode="numeric"
-                  min={1900}
-                  max={s.draft.date.slice(0, 4)}
-                  value={s.draft.birth_year}
-                  onChange={e => s.patch({ birth_year: e.target.value })}
-                  placeholder="1949"
-                  className="field-input"
-                />
-              </Field>
-            </div>
-          </div>
+          /* Un cumpleaños es solo un día: no lleva hora ni "todo el día" (nadie cumple de
+             seis a ocho) y **ya no se pregunta el año de nacimiento** (24-12-2026, «quitarlo
+             para dejarlo en una fila, que queda mejor en el móvil»): el campo y su etiqueta, que a 390 px se
+             partía en dos, compartían fila con el día. Los que ya tienen año lo conservan —se edita
+             el título y el año se queda— y Inicio sigue diciendo su edad; los nuevos salen sin ella. */
+          <Field label={t.dia} htmlFor="event-date">
+            <input id="event-date" type="date" value={s.draft.date} onChange={e => s.handleDateChange(e.target.value)} className="field-input" />
+          </Field>
         ) : (
           <div className="flex gap-3 items-end">
             <div className="flex-1">

@@ -172,8 +172,12 @@ const ESTADO_POR_CODIGO: Record<number, EstadoDelTiempo> = {
   95: 'tormenta', 96: 'tormenta', 99: 'tormenta',
 }
 
+// **La niebla es una nube y no `🌫️` ni `🌁`** (24-12-2026): en Windows 11 los dos se dibujan como un cuadrado
+// —el primero pálido y sin forma, el segundo una ciudad entre brumas—, y a 20 px no se sabe qué son. Con `☁️` se
+// confunde con «cubierto», pero la palabra va al lado (`aria-label`, `title` y la línea de Día) y un día de niebla
+// es un día gris. El test unitario impide que vuelvan.
 const EMOJI_POR_ESTADO: Record<EstadoDelTiempo, string> = {
-  despejado: '☀️', pocasNubes: '🌤️', nubesYClaros: '⛅', cubierto: '☁️', niebla: '🌫️',
+  despejado: '☀️', pocasNubes: '🌤️', nubesYClaros: '⛅', cubierto: '☁️', niebla: '☁️',
   llovizna: '🌦️', lluvia: '🌧️', nieve: '🌨️', chubascos: '🌦️', chubascosDeNieve: '🌨️', tormenta: '⛈️',
 }
 

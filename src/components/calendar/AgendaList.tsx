@@ -172,8 +172,11 @@ function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, on
             {format(day, 'MMM', { locale })}
           </span>
         )}
-        {/* Solo el dibujo y la máxima: la columna mide 44 px. El detalle completo va en
-            su `aria-label`/`title` y en el panel del día. */}
+        {/* Solo el dibujo y la máxima, **en una fila** (`☀️ 14°`). La columna mide 44 px y la fila ~47: se
+            sale ~2 px por cada lado, que caen en los 8 px de aire que la rodean (relleno de la fila a un lado,
+            hueco con los eventos al otro). Se probó con 48 px y los títulos largos de la agenda dejaban de
+            caber en dos líneas (`e2e/movil.spec.ts`): no se estrechan los eventos por un dibujo. El
+            detalle completo va en su `aria-label`/`title` y en el panel del día. */}
         <ChipTiempo dia={tiempo} forma="corto" className="mt-1" />
       </time>
 

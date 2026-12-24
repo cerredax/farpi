@@ -2039,8 +2039,9 @@ decisiones, cada una con su porqué:
 
 - **No es una vista nueva, es un dato más de las que hay.** En móvil el selector de vista
   comparte fila con el título (le quedan unos 150 px) y una quinta pestaña no cabía. Va como chip
-  **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima, que la
-  columna mide 44 px), bajo el número de cada columna en Semana (con la mínima), en su propia
+  **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima **en una fila**, `☀️ 14°`:
+  mide ~47 px en una columna de 44 y se sale ~2 px por cada lado, en el aire que la rodea; se probó
+  a ensanchar la columna a 48 y los títulos largos de la agenda dejaban de caber en dos líneas), bajo el número de cada columna en Semana (con la mínima), en su propia
   línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
   mes sí, desde el 23-12-2026** (ver «El mes y las horas»): hasta entonces no, porque las celdas
   parecían no tener sitio.
@@ -2144,6 +2145,15 @@ decisiones, cada una con su porqué:
     apagada entre el 20 y el 39. `e2e/tiempo.spec.ts` mide las celdas (dentro,
     sin pisar dibujo, puntos, títulos ni la **tinta** del número: la caja de su línea trae aire de
     interlineado y la rozaba sin tocar un píxel pintado).
+- **El dibujo es un emoji, y no todos se dibujan bien en todas partes.** `🌫️` (niebla) y `🌁` salen en
+  Windows 11 como un **cuadrado** pálido —el segundo con una ciudad dentro— que a 20 px no se sabe qué
+  es (24-12-2026, «el icono de nubes en forma de cuadrado queda fatal»). La niebla usa `☁️`, el mismo que
+  «cubierto»: se parecen y la palabra va al lado (`aria-label`, `title` y la línea de Día). Está en
+  `EMOJI_POR_ESTADO` y un test unitario impide que vuelvan. Se miró cómo salían los demás
+  (`☀️ 🌤️ ⛅ ☁️ 🌦️ 🌧️ 🌨️ ⛈️`) en el mismo navegador y todos se leen. **Solo se ha mirado en este
+  Windows**: en Android o iOS cada emoji es otro dibujo; si alguno sale raro, el cambio es esa línea.
+  La salida de fondo, si hay más sorpresas, es sustituirlos por iconos SVG propios (`lucide`), que
+  salen igual en todas partes pero pierden el color.
 - **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
   negrita, la mínima más suave), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
   con el móvil a un brazo no se veía (23-12-2026). En la semana, el dibujo y las temperaturas van en una

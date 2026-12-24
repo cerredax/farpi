@@ -93,6 +93,14 @@ test.describe('qué dibujo toca a cada código', () => {
     }
   })
 
+  test('ningún estado se dibuja con un emoji que en Windows sale como un cuadrado', () => {
+    // `🌫️` y `🌁` (niebla) son un cuadrado en Windows 11: la niebla es una nube.
+    for (const codigo of DOCUMENTADOS) {
+      expect(estadoDelTiempo(codigo)!.emoji, `código ${codigo}`).not.toMatch(/🌫|🌁/u)
+    }
+    expect(estadoDelTiempo(45)!.emoji).toBe('☁️')
+  })
+
   test('un código que no se conoce no se pinta', () => {
     for (const codigo of [4, 10, 44, 100, -1, 1.5, NaN]) expect(estadoDelTiempo(codigo)).toBeNull()
   })

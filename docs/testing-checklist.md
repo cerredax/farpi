@@ -216,6 +216,10 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 
 - [ ] Con el SQL de `schema.sql` aplicado, Ajustes → Casa → Tiempo: buscar «Logroño», elegir
       la que sale con «Provincia de La Rioja, España» y que se guarde. Recargar y que siga.
+- [ ] **Los dibujos se ven bien en tu móvil** (24-12-2026): mirar uno de niebla (sale `☁️`, no un
+      cuadrado) y los de lluvia, nieve y tormenta en Android/iOS reales. Solo se han visto en un Windows
+      11; si alguno sale raro, avisar. **En Agenda, el dibujo y la máxima van en una sola fila** bajo el
+      día (`☀️ 14°`), centrada, sin tocar los títulos.
 - [ ] En el calendario salen los chips en Agenda, Semana, Día, el panel del día **y en cada celda
       del mes** (en el móvil el dibujo, **centrado sobre el número**; en escritorio el dibujo a la
       izquierda del número y la máxima a la derecha). Dejar el ratón sobre uno (escritorio) dice el

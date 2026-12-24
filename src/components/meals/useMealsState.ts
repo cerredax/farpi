@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { addDays, addWeeks, format, startOfDay, startOfWeek } from 'date-fns'
+import { addDays, format, startOfDay } from 'date-fns'
 import { useStore } from '@/lib/store-context'
 import { getLocalDateString } from '@/lib/date-utils'
 import { selectMealsByCell, selectOccupiedMealSlots, selectSortedMeals } from '@/lib/selectors'
@@ -99,8 +99,10 @@ export function useMealsState() {
     ),
   }
 
-  // Semana desktop (navega con offset)
-  const desktopWeekStart = addWeeks(startOfWeek(new Date(), { weekStartsOn: 1 }), desktopWeekOffset)
+  // Semana de escritorio: **la misma que la del móvil** (24-12-2026), siete días desde hoy y de siete en siete, no
+  // lunes-domingo. Con la semana natural, un jueves la rejilla arrancaba con tres columnas ya pasadas; es el mismo
+  // criterio que la agenda, la semana del calendario y la del móvil. «Hoy» vuelve a la de hoy.
+  const desktopWeekStart = addDays(startOfDay(new Date()), 7 * desktopWeekOffset)
   const desktopWeekEnd = addDays(desktopWeekStart, 6)
   const desktopWeek = {
     start: desktopWeekStart,

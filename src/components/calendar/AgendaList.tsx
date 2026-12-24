@@ -116,12 +116,18 @@ const ROTULO = 'px-1 text-xs font-bold uppercase tracking-widest text-muted'
  * **dos ejes** de la agenda (por días, los tramos; por persona, cada persona con lo
  * suyo); solo cambia el rótulo de encima.
  */
-function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, onAdd, onToggleTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
+function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members, hoyStr, onEdit, onAdd, onToggleTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
   day: Date
   events: Event[]
   tasks: Task[]
-  /** El tiempo de ese día, para el chip de debajo de la fecha. */
+  /** El tiempo de ese día, para el chip que va **a la derecha** de la fecha, en su misma fila. */
   tiempo?: TiempoDelDia
+  /**
+   * Si la agenda lleva tiempo (hay ciudad y previsión). Entonces la columna de la fecha tiene un ancho fijo y
+   * **todas** las filas lo comparten (también las de un día sin previsión): si no, los títulos de los eventos
+   * empezarían cada uno en un sitio según la temperatura de su día. Sin tiempo la columna sigue siendo de 44 px.
+   */
+  conTiempo?: boolean
   kids: Child[]
   members: FamilyMember[]
   hoyStr: string
@@ -146,7 +152,7 @@ function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, on
   const hoy = isToday(day)
 
   return (
-    <li id={ancla ? idDeDia(day) : undefined} className="flex items-start gap-2 px-2 py-2">
+    <li id={ancla ? idDeDia(day) : undefined} className="flex items-center gap-2 px-2 py-2">
       {/* La fecha **no es un botón**: en una lista continua no lleva a ninguna parte y
           anunciarse como "Ver 6 de septiembre" prometería un salto. Apunta algo ese día
           con **doble clic**, como la celda del mes; teclado y lector usan el `+` de la
@@ -155,33 +161,34 @@ function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, on
       <time
         dateTime={getLocalDateString(day)}
         onDoubleClick={() => onAdd?.(day)}
-        className={`flex w-11 flex-shrink-0 touch-manipulation flex-col items-center py-1 ${hoy ? 'text-hoy-strong' : 'text-ink'}`}
+        className={`flex flex-shrink-0 touch-manipulation items-center gap-1 py-1 ${conTiempo ? 'w-28' : 'w-11'} ${hoy ? 'text-hoy-strong' : 'text-ink'}`}
       >
-        {/* La fecha entera, solo para quien escucha: el chip dice "13 JUE" y a oídas se
-            leía "trece jueves". */}
-        <span className="sr-only">{dayLabel}</span>
-        {/* El número y el día de la semana **en una fila** (`17 MIÉ`): con el tiempo debajo, la fecha son dos
-            filas y no tres, y una fila de un solo evento no crece por ella. */}
-        <div className="flex items-baseline gap-0.5">
-          <span className="text-sm font-black leading-none" aria-hidden>{format(day, 'd')}</span>
-          <span
-            aria-hidden
-            className={`text-[11px] font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
-          >
-            {format(day, 'EEE', { locale })}
-          </span>
-        </div>
-        {mostrarMes && (
-          <span aria-hidden className="mt-0.5 text-[11px] font-bold uppercase leading-none text-muted">
-            {format(day, 'MMM', { locale })}
-          </span>
-        )}
-        {/* Solo el dibujo y la máxima, **en una fila** (`☀️ 14°`). La columna mide 44 px y la fila ~47: se
-            sale ~2 px por cada lado, que caen en los 8 px de aire que la rodean (relleno de la fila a un lado,
-            hueco con los eventos al otro). Se probó con 48 px y los títulos largos de la agenda dejaban de
-            caber en dos líneas (`e2e/movil.spec.ts`): no se estrechan los eventos por un dibujo. El
-            detalle completo va en su `aria-label`/`title` y en el panel del día. */}
-        <ChipTiempo dia={tiempo} forma="corto" className="mt-1" />
+        {/* **El día y el tiempo, en una fila** (24-12-2026): `17 MIÉ ☀️ 18/14°`, y toda la fila **centrada en
+            vertical con la hora y el título** del evento (`li` con `items-center`). Eran dos filas, la fecha y debajo
+            el dibujo y la máxima, y la fecha quedaba arriba del texto en vez de a su altura. La fecha mantiene
+            sus 44 px (`17 MIÉ` se sale ~2 px por lado, en el aire que la rodea) y el tiempo va a su derecha. */}
+        <span className="flex w-11 flex-shrink-0 flex-col items-center">
+          {/* La fecha entera, solo para quien escucha: el chip dice "13 JUE" y a oídas se
+              leía "trece jueves". */}
+          <span className="sr-only">{dayLabel}</span>
+          <div className="flex items-baseline gap-0.5">
+            <span className="text-sm font-black leading-none" aria-hidden>{format(day, 'd')}</span>
+            <span
+              aria-hidden
+              className={`text-[11px] font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
+            >
+              {format(day, 'EEE', { locale })}
+            </span>
+          </div>
+          {mostrarMes && (
+            <span aria-hidden className="mt-0.5 text-[11px] font-bold uppercase leading-none text-muted">
+              {format(day, 'MMM', { locale })}
+            </span>
+          )}
+        </span>
+        {/* El dibujo y las dos temperaturas, `máx/mín°`. El detalle completo va en su `aria-label`/`title`
+            y en el panel del día. */}
+        <ChipTiempo dia={tiempo} forma="corto" />
       </time>
 
       <div className="min-w-0 flex-1 self-center">
@@ -213,6 +220,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
   const t = useT().calendario
   const tc = useT().comun
   const locale = localeDeFechas(useIdioma())
+  const conTiempo = Object.keys(tiempo).length > 0
   const hoy = new Date()
   const hoyStr = getLocalDateString(hoy)
   const dias = diasConAgenda(desde, hoy, events, tasks)
@@ -389,6 +397,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       events={dia.events}
                       tasks={dia.tasks}
                       tiempo={tiempo[getLocalDateString(dia.day)]}
+                      conTiempo={conTiempo}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}
@@ -425,6 +434,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       events={group.events}
                       tasks={group.tasks}
                       tiempo={tiempo[getLocalDateString(group.day)]}
+                      conTiempo={conTiempo}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}

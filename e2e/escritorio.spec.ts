@@ -203,6 +203,35 @@ test.describe('escritorio a 1440 px', () => {
     expect((await dias())[0]).toBe('17 de junio')
   })
 
+  // La semana de Comidas de escritorio también arranca **hoy** (24-12-2026): siete días desde hoy, las flechas pasan de
+  // siete en siete y «Hoy» solo sale estando en otra semana. Antes era la natural, lunes-domingo.
+  test('Comidas: la semana arranca hoy, las flechas pasan de siete en siete y «Hoy» vuelve', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+    await page.goto('/meals')
+    await expect(page.getByRole('button', { name: 'Semana siguiente' })).toBeVisible()
+    const columnas = async () => {
+      const etiquetas = await page.locator('button:visible[aria-label^="Copiar menú del"]').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label') ?? ''))
+      return etiquetas.map(e => e.replace('Copiar menú del ', ''))
+    }
+    const hoy = page.getByRole('button', { name: 'Hoy', exact: true })
+
+    // Miércoles 17 → martes 23: el lunes 15 y el martes 16 no están.
+    expect(await columnas()).toEqual(['17 jun', '18 jun', '19 jun', '20 jun', '21 jun', '22 jun', '23 jun'])
+    await expect(page.getByText('17 de junio – 23 de junio 2026')).toBeVisible()
+    await expect(hoy).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Semana siguiente' }).click()
+    expect((await columnas())[0]).toBe('24 jun')
+    await expect(hoy).toBeVisible()
+    await page.getByRole('button', { name: 'Semana anterior' }).click()
+    await page.getByRole('button', { name: 'Semana anterior' }).click()
+    expect((await columnas())[0]).toBe('10 jun')
+
+    await hoy.click()
+    expect((await columnas())[0]).toBe('17 jun')
+    await expect(hoy).toHaveCount(0)
+  })
+
   // El trio de vistas de escritorio. La semana en columnas no existe en móvil
   // —a 390 px cada columna son ~45 px— así que este es el único sitio donde se
   // puede comprobar que el eje de horas se pinta y que sus bloques se abren.

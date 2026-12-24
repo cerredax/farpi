@@ -1,6 +1,5 @@
 /** Notas: la pantalla, la tarjeta y el sheet. */
 export const notas = {
-  resumen: (n: number) => `${n} nota${n !== 1 ? 's' : ''} de la familia`,
   /** El buscador va siempre (24-12-2026), también con una sola nota: no lleva la cuenta, como el de Listas. */
   placeholderBuscar: 'Buscar…',
   buscar: 'Buscar notas',

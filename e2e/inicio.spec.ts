@@ -108,6 +108,22 @@ test.describe('en el móvil (390 px)', () => {
     expect(await sinDesbordar(page)).toBe(true)
   })
 
+  test('el saludo va en el verde de marca y dice la ciudad del tiempo desde sm, no en el móvil', async ({ page }) => {
+    await sembrar(page, conCiudad())
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
+    const saludo = page.locator('main p').filter({ hasText: /^Buenas/ }).first()
+    await expect(saludo).toBeVisible()
+    // No es el gris apagado de antes (110, 104, 97): lleva el color de marca.
+    await expect(saludo).not.toHaveCSS('color', 'rgb(110, 104, 97)')
+    // En el móvil no hay sitio junto al tiempo: la ciudad no se ve.
+    await expect(saludo.getByText('Madrid')).toBeHidden()
+    expect(await sinDesbordar(page)).toBe(true)
+    await page.setViewportSize({ width: 700, height: 900 })
+    await expect(saludo.getByText('Madrid')).toBeVisible()
+    expect(await sinDesbordar(page)).toBe(true)
+  })
+
   test('«Siguiente · en 4 h 30 min» va en la fila del propio plan, y la cabecera ya no lo repite', async ({ page }) => {
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')

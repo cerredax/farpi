@@ -184,7 +184,6 @@ export function BirthdaysView() {
           mismo ancho que usa el detalle de una lista, que es la misma forma. */}
       <div className="max-w-lg mx-auto px-4 py-6 space-y-5 lg:max-w-3xl lg:px-6">
         <ViewHeader
-          resumen={t.resumen(cumples.length)}
           buscador={puedeBuscar ? {
             value: busqueda,
             onChange: setBusqueda,

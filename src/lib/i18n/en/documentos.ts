@@ -2,7 +2,6 @@ import type { documentos as es } from '../es/documentos'
 
 export const documentos: typeof es = {
   vista: {
-    resumen: (n: number) => (n === 1 ? '1 document saved' : `${n} documents saved`),
     placeholderBuscar: 'Search…',
     buscarDocumentos: 'Search documents',
     anadir: 'Add document',

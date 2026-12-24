@@ -243,9 +243,9 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       la que sale con «Provincia de La Rioja, España» y que se guarde. Recargar y que siga.
 - [ ] **Los dibujos se ven bien en tu móvil** (24-12-2026): mirar uno de niebla (sale `☁️`, no un
       cuadrado) y los de lluvia, nieve y tormenta en Android/iOS reales. Solo se han visto en un Windows
-      11; si alguno sale raro, avisar. **En Agenda, la fecha son dos filas**: `17 MIÉ` y debajo el dibujo y
-      la máxima en una sola fila (`☀️ 14°`), centrada, sin tocar los títulos; una fila de un solo evento
-      no crece por la fecha.
+      11; si alguno sale raro, avisar. **En Agenda, el día y el tiempo van en una fila**: `17 MIÉ ☀️ 18/14°`
+      (máxima y mínima), centrada en vertical con la hora y el título del evento; los títulos empiezan en el
+      mismo sitio en todas las filas y los largos siguen cabiendo en dos líneas.
 - [ ] En el calendario salen los chips en Agenda, Semana, Día, el panel del día **y en cada celda
       del mes** (en el móvil el dibujo y `máx/mín°` **abajo del todo**; en escritorio el número a la
       izquierda y el tiempo a su derecha, en la misma fila). Dejar el ratón sobre uno (escritorio) dice el
@@ -321,7 +321,8 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Al marcar una tarea sale el aviso "Hecho · Deshacer" y se va solo a los 6 s.
 - [ ] Deshacer devuelve la tarea: la normal se desmarca y la que se repite recupera su fecha.
 - [ ] Se puede asignar una tarea a un adulto o a un hijo, y el nombre sale en la lista.
-- [ ] **El buscador de tareas está siempre** (también con ninguna tarea; 24-12-2026), dice `Buscar…` y filtra por título y notas. En el móvil no sale la cuenta («0 tareas de la familia»); en escritorio sí, a su izquierda. Lo mismo en **Notas** y en **Documentos**.
+- [ ] **El buscador de tareas está siempre** (también con ninguna tarea; 24-12-2026), dice `Buscar…` y filtra por título y notas. En el móvil no sale la cuenta («0 tareas de la familia»); en escritorio sí, a su izquierda. Lo mismo en **Notas** y en **Documentos**, que **no llevan cuenta**
+      (ni **Cumpleaños**): solo buscador (Cumpleaños, desde tres) y el `+` a la derecha.
 
 ## 6. Listas
 
@@ -359,7 +360,9 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 ## 7. Comidas
 
 - [ ] Vista Hoy funciona.
-- [ ] Vista Semana funciona.
+- [ ] Vista Semana funciona. **En escritorio arranca hoy** (siete días desde hoy, no lunes-domingo), las
+      flechas pasan de siete en siete y «Hoy» solo sale estando en otra semana (en el móvil, «Volver a hoy»).
+- [ ] **Inicio**: el saludo va en verde de marca y negrita; con ciudad elegida, desde `sm` dice la ciudad a su lado.
 - [ ] Se puede crear comida.
 - [ ] Se puede editar comida.
 - [ ] Se puede borrar comida.

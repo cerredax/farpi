@@ -1,7 +1,6 @@
 import type { notas as es } from '../es/notas'
 
 export const notas: typeof es = {
-  resumen: (n: number) => (n === 1 ? '1 family note' : `${n} family notes`),
   placeholderBuscar: 'Search…',
   buscar: 'Search notes',
   nuevaNota: 'New note',

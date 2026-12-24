@@ -1549,7 +1549,7 @@ solo se pinta desde `lg`, y allí `SideNav` está siempre.
 
 ### `ViewHeader`: las pantallas de lista abren igual
 
-Bajo el título de `TopBar`, una fila con el resumen de lo que hay, el buscador y el `+` de alta.
+Bajo el título de `TopBar`, una fila con el resumen de lo que hay (**opcional**), el buscador y el `+` de alta.
 Lo tenían escrito por separado y ya había divergido: Tareas ponía el `+` flotando abajo a la
 derecha, Listas y Comidas lo ponían arriba con el buscador debajo, y Documentos lo subía a la
 fila solo en escritorio. Eran cuatro sitios distintos donde buscar lo mismo según en qué pantalla
@@ -1563,6 +1563,10 @@ placeholder ya no lleva la cuenta (`Buscar…`, como Listas): «Buscar en 0 nota
 resumen manda a la izquierda y el buscador se queda con tope de ancho (`lg:max-w-sm`), que
 estirado a todo el contenedor era lo que hacía que la pantalla pareciese el móvil ensanchado.
 Comidas no tiene buscador —el menú de la semana cabe entero— y enseña siempre el resumen.
+**Notas, Documentos y Cumpleaños no llevan resumen** (24-12-2026, «quitar el total, solo buscador más el `+`»):
+`resumen` es opcional y sin él la fila no pinta nada a la izquierda; el buscador queda a la izquierda y el
+`+` cierra por la derecha (`ml-auto` en las acciones, porque Cumpleaños solo busca con tres o más y sin buscador
+el `+` se iría a la izquierda). Tareas, Listas y Comidas conservan la cuenta.
 
 ## Decisiones de producto
 
@@ -1705,7 +1709,10 @@ hoy y ninguno más, así que planificar la semana que viene no se podía hacer d
 hay flechas en las dos direcciones y, estando en otra semana, «Volver a hoy». **Cada paso son
 siete días desde hoy y no la semana natural**: es el mismo criterio de siempre —empezar en lunes
 enseñaba seis días ya pasados un domingo—, así que «la semana que viene» sigue siendo lo que se
-puede planificar. En escritorio, la semana de Comidas sigue siendo la natural (el calendario es el que arranca hoy).
+puede planificar. **En escritorio, la semana de Comidas es la misma** (24-12-2026): siete días desde hoy y de siete en siete,
+no lunes-domingo (un jueves la rejilla arrancaba con tres columnas ya pasadas). La cabecera lleva `‹ ›` y,
+estando en otra semana, un botón «Hoy» a su izquierda —como el del calendario, y a la izquierda para que las
+flechas no se muevan cuando aparece—; el botón central con el nombre del mes se quitó.
 
 **Las franjas se eligen, y son de la familia.** Las de casa —desayuno, comida, merienda y cena,
 más el comedor— están fijas en el código, pero en una casa que no merienda esa fila es un hueco
@@ -2056,13 +2063,12 @@ decisiones, cada una con su porqué:
 
 - **No es una vista nueva, es un dato más de las que hay.** En móvil el selector de vista
   comparte fila con el título (le quedan unos 150 px) y una quinta pestaña no cabía. Va como chip
-  **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima **en una fila**, `☀️ 14°`:
-  mide ~47 px en una columna de 44 y se sale ~2 px por cada lado, en el aire que la rodea; se probó
-  a ensanchar la columna a 48 y los títulos largos de la agenda dejaban de caber en dos líneas).
-  **La fecha de la Agenda son dos filas** (24-12-2026): `17 MIÉ` —el número y el día de la semana
-  juntos, hasta 46 px con `wed`— y debajo el tiempo; eran tres, y una fila de un solo evento crecía por
-  ella (la fecha pasa de ~59 a 46 px de alto). Poner también el tiempo en esa misma fila pediría ~90 px
-  de columna, que se los quitaría a los títulos, bajo el número de cada columna en Semana (con la mínima), en su propia
+  **no pulsable** (`ChipTiempo`): junto a la fecha en Agenda.
+  **En la Agenda el día y el tiempo van en una fila** (24-12-2026): `17 MIÉ ☀️ 18/14°`, con la máxima y la
+  mínima, y toda la fila **centrada en vertical con la hora y el título** del evento. Antes eran dos filas (la
+  fecha y debajo el tiempo, y la fecha quedaba por encima del texto). Cuesta ancho: con ciudad, la columna de la
+  fecha mide 112 px (`w-28`, la misma en todas las filas para que los títulos empiecen en el mismo sitio) en vez
+  de 44; sin ciudad sigue siendo de 44. En el resto de vistas va bajo el número de cada columna en Semana (con la mínima), en su propia
   línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
   mes sí, desde el 23-12-2026** (ver «El mes y las horas»): hasta entonces no, porque las celdas
   parecían no tener sitio.

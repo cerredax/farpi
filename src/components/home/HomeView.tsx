@@ -238,7 +238,17 @@ export function HomeView() {
             <div className="flex items-center gap-x-3 lg:gap-6">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 lg:flex-nowrap lg:items-baseline lg:gap-4">
                 <div className="min-h-5 lg:min-h-8">
-                  {ahora && <p className="text-sm font-semibold text-muted leading-tight lg:text-xl lg:text-ink lg:font-bold">{getGreeting(ahora, t.inicio.saludo)}</p>}
+                  {/* El saludo en el verde de marca (`primary-strong`, que sí se lee) y en negrita, para que llame más
+                      la atención que el resto de la fila; y **la ciudad del tiempo** a su lado desde `sm` (en el móvil
+                      no hay sitio junto al tiempo), que le da algo más que decir. Sin ciudad, no sale. */}
+                  {ahora && (
+                    <p className="text-sm font-bold text-primary-strong leading-tight lg:text-xl">
+                      {getGreeting(ahora, t.inicio.saludo)}
+                      {family?.weather_city && (
+                        <span className="hidden font-semibold text-muted sm:inline lg:text-base"> · {family.weather_city.split(',')[0]}</span>
+                      )}
+                    </p>
+                  )}
                 </div>
                 <TiempoDeHoy ahora={ahora} />
               </div>

@@ -1,7 +1,6 @@
 'use client'
 
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
-import { format } from 'date-fns'
 import { MealSheet } from './MealSheet'
 import { CopyMealSheet } from './CopyMealSheet'
 import { MealRow } from './MealRow'
@@ -10,16 +9,12 @@ import { WeekList } from './WeekList'
 import { useMealsState } from './useMealsState'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { capitalize } from '@/lib/text'
 import { ViewHeader } from '@/components/ui/ViewHeader'
-import { useIdioma, useT } from '@/lib/i18n/contexto'
-import { localeDeFechas } from '@/lib/i18n/fechas'
+import { useT } from '@/lib/i18n/contexto'
 
 export function MealsView() {
   const s = useMealsState()
-  const diccionario = useT()
-  const t = diccionario.comidas.vista
-  const locale = localeDeFechas(useIdioma())
+  const t = useT().comidas.vista
 
   const sharedSheet = (
     <>
@@ -159,7 +154,18 @@ export function MealsView() {
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Week nav */}
+            {/* «Hoy», como en el calendario: solo sale estando en otra semana (en la de hoy no hay adónde volver y
+                sería un botón que no hace nada). Va **a la izquierda** de las flechas para que estas no se muevan
+                cuando aparece. */}
+            {!s.desktopWeek.isCurrent && (
+              <button
+                onClick={() => s.setDesktopWeekOffset(0)}
+                className="min-h-11 rounded-xl px-3 text-xs font-bold text-primary-strong hover:bg-primary-tint"
+              >
+                {t.hoy}
+              </button>
+            )}
+            {/* Pasar de semana, de siete en siete días desde hoy */}
             <div className="flex items-center gap-1 bg-surface rounded-2xl p-1">
               <button
                 onClick={() => s.setDesktopWeekOffset(o => o - 1)}
@@ -167,12 +173,6 @@ export function MealsView() {
                 className="w-8 h-8 flex items-center justify-center rounded-xl text-muted hover:bg-white hover:text-ink transition-colors"
               >
                 <ChevronLeft size={16} strokeWidth={2} />
-              </button>
-              <button
-                onClick={() => s.setDesktopWeekOffset(0)}
-                className={`px-3 h-8 rounded-xl text-xs font-bold transition-colors ${s.desktopWeek.isCurrent ? 'bg-white text-ink shadow-sm' : 'text-muted hover:bg-white/60'}`}
-              >
-                {s.desktopWeek.isCurrent ? t.estaSemana : capitalize(format(s.desktopWeek.start, diccionario.comidas.formatos.mes, { locale }))}
               </button>
               <button
                 onClick={() => s.setDesktopWeekOffset(o => o + 1)}

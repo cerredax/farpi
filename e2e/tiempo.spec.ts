@@ -119,78 +119,57 @@ test('el día de hoy dice el tiempo con palabras, y sin desbordar', async ({ pag
   await sinDesbordar(page)
 })
 
-test('en la agenda, la fecha de cada día con algo lleva su chip corto', async ({ page }) => {
+test('en la agenda, el día y el tiempo van en una fila, centrados con la hora y el título', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
   await elegirVista(page, 'Agenda')
   const chips = page.locator('li time [data-tiempo]')
   await expect.poll(() => chips.count()).toBeGreaterThan(0)
-  // Corto: el dibujo y la máxima, sin la mínima y **en una sola fila** (la columna de la fecha mide 44 px).
+  // Corto: el dibujo y las dos temperaturas, `máx/mín°`, en una sola fila.
   const primero = chips.first()
   const fecha = (await primero.getAttribute('data-tiempo'))!
   const dia = PREVISION.find(d => d.fecha === fecha)!
-  await expect(primero).toContainText(`${dia.max}°`)
-  await expect(primero).not.toContainText('/')
-  // La fila (~47 px) es más ancha que la columna (44): se sale ~2 px por cada lado, que caen en los 8 px de aire
-  // que la rodean. Se vigila que no pase de 3 (y que la columna no engorde: estrecharía los títulos de la agenda,
-  // que `e2e/movil.spec.ts` mide) y que no empuje la página.
-  const columna = await primero.locator('xpath=ancestor::time').boundingBox()
-  const caja = await primero.boundingBox()
-  expect(caja!.x).toBeGreaterThanOrEqual(columna!.x - 3)
-  expect(caja!.x + caja!.width).toBeLessThanOrEqual(columna!.x + columna!.width + 3)
-  expect(columna!.width).toBeCloseTo(44, 0)
-
-  // Una sola fila: el dibujo y la máxima se solapan en vertical y el dibujo va primero; el chip mide lo que un
-  // dibujo (20 px), no dos líneas.
+  await expect(primero).toContainText(`${dia.max}/${dia.min}°`)
   const piezas = await primero.evaluate(el => {
-    const [dibujo, maxima] = [...el.children].map(c => c.getBoundingClientRect())
+    const [dibujo, temperaturas] = [...el.children].map(c => c.getBoundingClientRect())
     return {
-      mismaFila: dibujo.top < maxima.bottom && maxima.top < dibujo.bottom,
-      dibujoAntes: dibujo.right <= maxima.left + 0.5,
+      mismaFila: dibujo.top < temperaturas.bottom && temperaturas.top < dibujo.bottom,
+      dibujoAntes: dibujo.right <= temperaturas.left + 0.5,
       alto: el.getBoundingClientRect().height,
     }
   })
-  expect(piezas.mismaFila, 'el dibujo y la máxima van en la misma fila').toBe(true)
+  expect(piezas.mismaFila, 'el dibujo y las temperaturas van en la misma fila').toBe(true)
   expect(piezas.dibujoAntes, 'y el dibujo va delante').toBe(true)
   expect(piezas.alto, 'una fila, no dos').toBeLessThan(30)
 
-  // **La fecha son dos filas, no tres** (24-12-2026): `17 MIÉ` —el número y el día de la semana juntos— y debajo el
-  // tiempo. Una fila de un solo evento no crece por ella (46 px, eran ~59), y el día más ancho cabe en la columna.
+  // **El día y el tiempo, en la misma fila** (24-12-2026): `17 MIÉ ☀️ 18/14°`, el tiempo a la derecha del día, y toda
+  // la fila **centrada en vertical con el texto de los eventos** (hora y título), no encima de ellos.
   const filas = await primero.evaluate(el => {
     const time = el.closest('time')!
-    const [numero, dia] = [...time.querySelector('div')!.children] as HTMLElement[]
-    const [n, d, c] = [numero, dia, el].map(x => x.getBoundingClientRect())
     const fila = time.querySelector('div')!
-    // El día de la semana más ancho de cada idioma, escrito en la propia fila.
-    const ancho = (texto: string) => { dia.textContent = texto; return fila.getBoundingClientRect().width }
+    const [numero, dia] = [...fila.children] as HTMLElement[]
+    const [n, d, c] = [numero, dia, el].map(x => x.getBoundingClientRect())
+    // El bloque de eventos de esa fila: la fecha se centra con él entero, no con el primero.
+    const evento = time.nextElementSibling as HTMLElement | null
+    const t = time.getBoundingClientRect()
+    const e = evento?.getBoundingClientRect()
     return {
-      mismaFila: n.top < d.bottom && d.top < n.bottom,
-      numeroAntes: n.right <= d.left + 0.5,
-      tiempoDebajo: c.top >= Math.max(n.bottom, d.bottom) - 0.5,
-      alto: time.getBoundingClientRect().height,
-      anchos: ['dom', 'lun', 'mar', 'wed', 'mon'].map(ancho),
+      mismaFila: n.top < c.bottom && c.top < n.bottom && d.top < c.bottom && c.top < d.bottom,
+      tiempoDespues: c.left >= Math.max(n.right, d.right) - 0.5,
+      centroFecha: t.top + t.height / 2,
+      centroEvento: e ? e.top + e.height / 2 : null,
+      altoEvento: e ? e.height : null,
+      ancho: t.width,
     }
   })
-  expect(filas.mismaFila, 'el número y el día de la semana van en la misma fila').toBe(true)
-  expect(filas.numeroAntes, 'el número delante').toBe(true)
-  expect(filas.tiempoDebajo, 'el tiempo, debajo de los dos').toBe(true)
-  expect(filas.alto, 'la fecha mide dos filas').toBeLessThanOrEqual(50)
-  for (const ancho of filas.anchos) expect(ancho, 'la fila de la fecha cabe en la columna (con ~1 px de aire por lado)').toBeLessThanOrEqual(47)
-
-  // Con frío sigue lejos de tocar nada: `-5°` (un signo más) se sale menos que `14°` y `-10°` ~4 px por cada lado,
-  // aún dentro de los 8 px de aire (mide el hueco que queda hasta el borde de la fila y hasta los eventos).
-  const frio = await primero.evaluate(el => {
-    const columna = el.closest('time')!.getBoundingClientRect()
-    const sobra = (texto: string) => {
-      el.children[1].textContent = texto
-      const c = el.getBoundingClientRect()
-      return Math.max(columna.left - c.left, c.right - columna.right)
-    }
-    return { cinco: sobra('-5°'), diez: sobra('-10°') }
-  })
-  expect(frio.cinco, 'con -5° se sale poco').toBeLessThanOrEqual(3)
-  expect(frio.diez, 'con -10° se sale, pero dentro del aire').toBeLessThanOrEqual(5.5)
+  expect(filas.mismaFila, 'el día y el tiempo van en la misma fila').toBe(true)
+  expect(filas.tiempoDespues, 'el tiempo, a la derecha del día').toBe(true)
+  // Con un evento de una o dos líneas, la fecha está a su altura: dentro de media fila de diferencia.
+  if (filas.centroEvento !== null) expect(Math.abs(filas.centroFecha - filas.centroEvento)).toBeLessThanOrEqual(filas.altoEvento! / 2)
+  // Todas las filas comparten el ancho de la columna: los títulos empiezan en el mismo sitio.
+  const anchos = await page.locator('li time').evaluateAll(ts => [...new Set(ts.map(t => Math.round(t.getBoundingClientRect().width)))])
+  expect(anchos.length, 'una sola anchura de columna').toBe(1)
   await sinDesbordar(page)
 })
 

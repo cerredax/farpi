@@ -1,7 +1,6 @@
 /** Documentos: la pantalla, la tarjeta, el sheet, conectar Google Drive y lo que contestan sus rutas API. */
 export const documentos = {
   vista: {
-    resumen: (n: number) => (n === 1 ? '1 documento guardado' : `${n} documentos guardados`),
     placeholderBuscar: 'Buscar…',
     buscarDocumentos: 'Buscar documentos',
     anadir: 'Añadir documento',

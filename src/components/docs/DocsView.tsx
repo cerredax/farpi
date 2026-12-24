@@ -51,9 +51,6 @@ export function DocsView() {
     <>
       <div className="max-w-lg mx-auto px-4 py-6 space-y-5 lg:max-w-6xl lg:px-6">
         <ViewHeader
-          // Las dos formas escritas enteras: el sufijo suelto le ponía la «s» al
-          // sustantivo y dejaba «1 documento guardados».
-          resumen={tv.resumen(s.documents.length)}
           buscador={{
             value: s.busqueda,
             onChange: s.setBusqueda,

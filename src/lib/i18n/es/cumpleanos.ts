@@ -10,7 +10,6 @@ export const cumpleanos = {
   manana: 'Mañana',
   formatoDia: 'EEE d MMM',
 
-  resumen: (n: number) => `${n} cumpleaños en los próximos doce meses`,
   buscarEn: (n: number) => `Buscar en ${n} cumpleaños…`,
   buscarPorNombre: 'Buscar un cumpleaños por nombre',
   apuntar: 'Apuntar un cumpleaños',

@@ -8,7 +8,6 @@ export const comidas: typeof es = {
     diaDeLaSemana: 'EEEE d MMMM',
     diaDeLista: 'EEEE d',
     semanaCorta: 'EEE',
-    mes: 'MMMM',
   },
 
   vista: {

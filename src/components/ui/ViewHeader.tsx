@@ -3,8 +3,11 @@ import type { ReactNode } from 'react'
 import { SearchField } from './SearchField'
 
 interface ViewHeaderProps {
-  /** Lo que hay en la pantalla: "6 listas de la familia", "12 documentos guardados". */
-  resumen: string
+  /**
+   * Lo que hay en la pantalla: "6 listas de la familia". **Opcional**: Notas, Documentos y Cumpleaños no
+   * llevan cuenta (24-12-2026), solo buscador y `+`; sin ella la fila no pinta nada a la izquierda.
+   */
+  resumen?: string
   /** El buscador, o `null` cuando hay tan poco que no hay nada que buscar. */
   buscador?: {
     value: string
@@ -48,11 +51,13 @@ interface ViewHeaderProps {
 export function ViewHeader({ resumen, buscador, onAdd, addLabel, acciones }: ViewHeaderProps) {
   return (
     <div className="flex items-center justify-between gap-3 lg:gap-6">
-      <p className={`text-xs text-muted ${buscador ? 'hidden lg:block lg:flex-shrink-0' : ''}`}>{resumen}</p>
+      {resumen && (
+        <p className={`text-xs text-muted ${buscador ? 'hidden lg:block lg:flex-shrink-0' : ''}`}>{resumen}</p>
+      )}
 
       {buscador && (
         <SearchField
-          className="min-w-0 flex-1 lg:ml-auto lg:w-full lg:max-w-sm lg:flex-none"
+          className={`min-w-0 flex-1 lg:w-full lg:max-w-sm lg:flex-none ${resumen ? 'lg:ml-auto' : ''}`}
           value={buscador.value}
           onChange={buscador.onChange}
           placeholder={buscador.placeholder}
@@ -61,7 +66,7 @@ export function ViewHeader({ resumen, buscador, onAdd, addLabel, acciones }: Vie
       )}
 
       {(acciones || onAdd) && (
-        <div className="flex flex-shrink-0 items-center gap-2">
+        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
           {acciones}
           {onAdd && (
             <button

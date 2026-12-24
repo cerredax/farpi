@@ -10,7 +10,6 @@ export const comidas = {
     diaDeLista: 'EEEE d',
     /** La cabecera de cada columna de la rejilla. */
     semanaCorta: 'EEE',
-    mes: 'MMMM',
   },
 
   vista: {

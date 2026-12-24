@@ -9,7 +9,6 @@ export const cumpleanos: typeof es = {
   manana: 'Tomorrow',
   formatoDia: 'EEE d MMM',
 
-  resumen: (n: number) => (n === 1 ? '1 birthday in the next twelve months' : `${n} birthdays in the next twelve months`),
   buscarEn: (n: number) => (n === 1 ? 'Search 1 birthday…' : `Search ${n} birthdays…`),
   buscarPorNombre: 'Search birthdays by name',
   apuntar: 'Add a birthday',

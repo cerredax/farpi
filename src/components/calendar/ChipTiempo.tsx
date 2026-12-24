@@ -69,8 +69,8 @@ interface ChipTiempoProps {
    */
   horas?: TiempoDeLaHora[]
   /**
-   * - `corto`: el dibujo y la máxima, **en una sola fila** (`☀️ 14°`), para donde no cabe más:
-   *   la fecha de la agenda, que mide 44 px y de la que la fila se sale ~2 px por cada lado (47 de ancho).
+   * - `corto`: el dibujo y las dos temperaturas, **en una sola fila** (`☀️ 18/14°`), a la derecha de la fecha
+   *   de la agenda y en su misma fila.
    * - `medio`: la cabecera de cada columna de la semana. **El dibujo y las temperaturas en una
    *   fila a la izquierda** (`⛅ 🌡18°/14°`) y debajo la lluvia, **solo si la hay** (`💧57 % · 16–19 h`);
    *   el día va solo, en la fila de encima, y lo pone quien usa el chip. Apilado y centrado, como
@@ -236,7 +236,11 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
           °
         </span>
       ) : (
-        <span aria-hidden className="text-xs font-bold text-ink">{dia.max}°</span>
+        <span aria-hidden className="text-xs font-bold text-ink">
+          {dia.max}
+          <span className="text-muted">/{dia.min}</span>
+          °
+        </span>
       )}
     </span>
   )

@@ -10,7 +10,6 @@ export const listas = {
   },
 
   vista: {
-    resumen: (n: number) => (n === 1 ? '1 lista de la familia' : `${n} listas de la familia`),
     // Corto a propósito: en un móvil de 390 px, junto a tres botones (dictar, compartir y el `+`), hasta
     // «Buscar en 19 ítems…» se cortaba a media palabra. Que busca en todas lo dice el `aria-label`.
     buscarEnTodas: 'Buscar…',

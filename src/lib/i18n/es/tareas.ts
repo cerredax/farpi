@@ -6,7 +6,6 @@
  * `comun.recurrencias` y `comun.prioridades`, que ya viajan por la clave del dato.
  */
 export const tareas = {
-  resumen: (n: number) => `${n} tarea${n !== 1 ? 's' : ''} de la familia`,
   placeholderBuscar: 'Buscar…',
   buscar: 'Buscar tareas',
   nuevaTarea: 'Nueva tarea',

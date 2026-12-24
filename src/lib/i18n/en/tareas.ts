@@ -1,7 +1,6 @@
 import type { tareas as es } from '../es/tareas'
 
 export const tareas: typeof es = {
-  resumen: (n: number) => (n === 1 ? '1 family task' : `${n} family tasks`),
   placeholderBuscar: 'Search…',
   buscar: 'Search tasks',
   nuevaTarea: 'New task',

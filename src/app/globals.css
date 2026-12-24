@@ -72,12 +72,12 @@
   --color-accent-strong:  #9B5A45; /* texto salmón legible: es el color de "hoy" */
   --color-accent-tint:    #F3E2DB; /* fondo salmón muy claro */
 
-  /* «Hoy» en el mes (30-09-2026): la celda entera en azul claro. El azul no significa
-     nada más en la interfaz (verde = marca y día elegido, amarillo = la casa, lila =
-     cumpleaños, rojo = atrasado), y es claro para que los puntos y los títulos de
-     encima se sigan leyendo. `hoy-strong` sobre `hoy` da 5,8:1. */
-  --color-hoy:            #DCE8F4;
-  --color-hoy-strong:     #2F5A85;
+  /* «Hoy» en el mes: la celda entera en salmón claro (24-12-2026). Fue salmón, pasó a azul el
+     30-09-2026 y volvió: el azul se comía los iconos del tiempo (nubes y lluvia son azul y lila)
+     en la tira de Inicio y en el calendario. Es claro para que los puntos, los títulos y los
+     iconos de encima se sigan leyendo. `hoy-strong` sobre `hoy` da 5,3:1. */
+  --color-hoy:            #F3E2DB;
+  --color-hoy-strong:     #8A4A37;
   --color-sand:           #E9C46A; /* amarillo de marca: avisos suaves */
   --color-sand-hover:     #DDB652; /* hover del botón de aviso */
   --color-sand-strong:    #9A7D1A; /* texto legible sobre fondo sand */

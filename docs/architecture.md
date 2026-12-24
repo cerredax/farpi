@@ -1556,17 +1556,19 @@ fila solo en escritorio. Eran cuatro sitios distintos donde buscar lo mismo seg�
 estuvieras.
 
 En **móvil, cuando hay buscador el resumen se calla**: a 390 px no caben las tres cosas, y el
-buscador ocupa su sitio. **Notas, Tareas y Documentos lo llevan siempre** (24-12-2026, «en lugar de
+buscador ocupa su sitio. **Notas, Tareas y Documentos llevan el buscador siempre** (24-12-2026, «en lugar de
 poner 1 nota de la familia, un buscador»): lo ocultaban por debajo de `MINIMO_PARA_BUSCAR` (tres) y en el
-móvil lo único de la fila era la cuenta («0 tareas de la familia»). Con el campo siempre ahí el
-placeholder ya no lleva la cuenta (`Buscar…`, como Listas): «Buscar en 0 notas…» no se lee. En escritorio caben, así que el
+móvil lo único de la fila era la cuenta («0 tareas de la familia», que ya no existe). Con el campo siempre ahí el
+placeholder ya no lleva la cuenta (`Buscar…`, como Listas): «Buscar en 0 notas…» no se lee. En escritorio caben, así que, **donde lo hay**, el
 resumen manda a la izquierda y el buscador se queda con tope de ancho (`lg:max-w-sm`), que
 estirado a todo el contenedor era lo que hacía que la pantalla pareciese el móvil ensanchado.
 Comidas no tiene buscador —el menú de la semana cabe entero— y enseña siempre el resumen.
-**Notas, Documentos y Cumpleaños no llevan resumen** (24-12-2026, «quitar el total, solo buscador más el `+`»):
-`resumen` es opcional y sin él la fila no pinta nada a la izquierda; el buscador queda a la izquierda y el
+**Notas, Tareas, Listas, Documentos y Cumpleaños no llevan resumen** (24-12-2026, «quitar el total, solo buscador más el `+`»):
+`resumen` es opcional y sin él la fila no pinta nada a la izquierda; el buscador **ocupa todo el ancho que deja el `+`**
+(sin tope de `lg:max-w-sm`, que es solo de las pantallas con resumen) y el
 `+` cierra por la derecha (`ml-auto` en las acciones, porque Cumpleaños solo busca con tres o más y sin buscador
-el `+` se iría a la izquierda). Tareas, Listas y Comidas conservan la cuenta.
+el `+` se iría a la izquierda). Solo Comidas (y Finanzas) conservan su resumen. Tareas y Listas lo
+tuvieron hasta el 24-12-2026: en escritorio seguía a la izquierda y era el único sitio donde se veía la cuenta.
 
 ## Decisiones de producto
 
@@ -1888,18 +1890,20 @@ que una textura no hace—, y se probó **una línea vertical** donde acaba la s
 tamaño real era una raya más entre las de la rejilla. La trama va **muy separada** —1 px cada 7—
 porque la celda de escritorio escribe títulos a 10 px encima.
 
-**Hoy es la celda entera en azul claro, y el día elegido un aro verde** (30-09-2026). Se
+**Hoy es la celda entera en salmón claro, y el día elegido un aro verde** (30-09-2026; azul hasta el 24-12-2026). Se
 distinguen por la forma —relleno y aro— y no por el tono, así que sobreviven a cualquier
 dicromacia (el verde y el salmón de marca están a **ΔE 2,3 en protanopía**: como dos círculos
 de distinto tono eran el mismo). **Hoy es un rectángulo y no un número** porque, por más formas
 que se le dieron al número —aro, disco macizo, aro sobre tinte, filete, pastilla—, seguía
-siendo un círculo de 32 px que buscar entre treinta. **Azul porque no significa nada más**: el
-verde es marca y día elegido, el amarillo es «toda la casa», el lila un cumpleaños, el rojo lo
-atrasado, y el salmón anterior era de la misma familia que dos colores de persona y se leía
-como una alerta. **Claro y no pleno** (`hoy`, `#DCE8F4`; número en `hoy-strong`, 5,8:1)
+siendo un círculo de 32 px que buscar entre treinta. **Salmón desde el 24-12-2026, que antes era azul**: el
+azul (`#DCE8F4`) significaba «hoy» sin competir con nada, pero **se comía los iconos del tiempo** de la
+tira de Inicio y del calendario, que son azul y lila (nubes y lluvia). El salmón no choca con ninguno (el sol es
+amarillo intenso). Lo que se descartó entonces sigue siendo cierto —es de la familia de dos colores de persona y puede
+leerse como alerta—, y se acepta a cambio del tiempo; el verde sigue siendo marca y día elegido, el amarillo «toda la
+casa», el lila un cumpleaños y el rojo lo atrasado. **Claro y no pleno** (`hoy`, `#F3E2DB`; número en `hoy-strong` `#8A4A37`, 5,3:1)
 porque encima van los puntos de cada persona —sobre `#3B6FA0` un punto Cuero daba 1,2:1 y
 desaparecía— y, en escritorio, los títulos. Hoy no lleva la trama de fin de semana (se dibuja
-encima del fondo y lo ensucia). **Es el mismo azul en todo el calendario**: la fecha de hoy en la
+encima del fondo y lo ensucia). **Es el mismo salmón en todo el calendario**: la fecha de hoy en la
 agenda y el panel del día en `hoy-strong`, y en las vistas Día y Semana el número de la cabecera
 sobre `hoy` y la columna de hoy tintada al 40 %. La raya roja de la hora actual no cambia: dice
 «ahora», no «hoy», y el rojo es su convención.
@@ -2260,7 +2264,7 @@ reversión **deliberada** de lo que decía el comentario de `TopBar` (el saludo 
 dos sitios era decir la hora dos veces); el saludo sigue solo en la tarjeta.
 
 **La tarjeta dice tres cosas que antes había que buscar** (23-12-2026): el tiempo de hoy, cuál es el
-siguiente plan y cuánto falta, y un `+` para apuntar (que desde el 24-12-2026 está en «Esta semana»). **Y en el móvil cabe en menos sitio**
+siguiente plan y cuánto falta, y un `+` para apuntar. **Y en el móvil cabe en menos sitio**
 (24-12-2026, «el buenos días y demás se come mucho espacio»): de 134 px de cabecera antes del primer
 plan a ~114, y las filas de debajo, de 77 a 46 los planes y de 68 a 45 las tareas. Lo que se
 decidió, y lo que se descartó:
@@ -2268,7 +2272,8 @@ decidió, y lo que se descartó:
 - **La cabecera es una sola fila y la tarjeta es blanca** (`HomeView`, 24-12-2026, «lo veo mucho saludo y poca
   información»). El saludo, **en pequeño**, y **el tiempo a su derecha, en la misma línea**, como ya iba en
   escritorio (en el móvil bajaba a una fila propia: una fila menos; si no cupiera, salta debajo en vez de
-  recortarse). El `+` ya no está en la tarjeta. Ya no hay casita con
+  recortarse). **El `+` va a la derecha de esta misma fila** (24-12-2026, «da de alta muchas cosas»: arriba, que es
+  donde se busca; ver más abajo). Ya no hay casita con
   sol ni saludo grande ni caja crema con degradado: la tarjeta es la misma superficie blanca, con borde y
   sombra, que las demás secciones, y lo primero que se ve de la pantalla son los planes.
   `DayIllustration` se queda solo en el login y la portada. Desde `lg` el saludo se agranda y la línea
@@ -2300,11 +2305,13 @@ decidió, y lo que se descartó:
   Va sin entrada de historial, como `MoreMenu`, porque cierra y abre otro sheet en el mismo
   instante. **El formulario del plan es uno solo para crear y para abrir**: dos `EventSheet` en la
   misma página repetirían `#event-title`. Sin ninguna lista creada la fila de la compra no se
-  ofrece. **Vive en el rótulo de «Esta semana»** (24-12-2026, «quitar el más de alta… tendría que ir
-  donde está la agenda»): estaba en la tarjeta de hoy, a la derecha del saludo, y gastaba una fila
-  entera en el móvil; el sitio natural de apuntar es donde se mira lo apuntado. No vive en `TopBar`
-  porque los sheets cuelgan de esta pantalla. Se descartó un `+` flotante (la regla de `ViewHeader`:
-  el alta va arriba).
+  ofrece. **Vive arriba, a la derecha de la cabecera de la tarjeta de hoy** (24-12-2026, «da de alta muchas
+  cosas»). Pasó un rato al rótulo de «Esta semana» (para no gastar una fila en el móvil) y volvió: con el
+  saludo y el tiempo en una sola línea, el botón ya no cuesta una fila, porque en el móvil le roba su relleno
+  a la tarjeta (`-my-2`: la cabecera crece 8 px). **El precio**: son 56 px menos de ancho, y a 390 px el tiempo con
+  lluvia (206 px) ya no cabe junto al saludo y baja debajo (sin lluvia sigue en la línea; desde ~430 px, siempre).
+  No vive en `TopBar` porque los sheets cuelgan de esta pantalla. Se descartó un `+` flotante (la regla de
+  `ViewHeader`: el alta va arriba).
 - **El formulario del plan, sin filas de sobra** (24-12-2026, «que ocupe una fila no me gusta»). El
   **micro va a la derecha del título** (el botón `icono` de 44 px, que se hizo para ir junto a un campo):
   dictar rellena el título, el día y la hora, así que es de donde se empieza, y suelto era una fila

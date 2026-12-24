@@ -171,10 +171,10 @@ export function DayCell({
   const marcas = marcasDelDia(events, tasks, members, kids, ahora)
 
   /**
-   * Hoy es la celda entera en azul claro (el azul no significa nada más en la
-   * interfaz) y el número, sin disco. Claro y no pleno porque los puntos de cada
-   * persona van encima: sobre `#3B6FA0` un punto Cuero daba 1,2:1; sobre este,
-   * 5,3:1. Número en `hoy-strong` sobre `hoy`: 5,8:1. El día elegido es un aro
+   * Hoy es la celda entera en salmón claro (el azul de antes se comía los iconos
+   * del tiempo) y el número, sin disco. Claro y no pleno porque los puntos de cada
+   * persona van encima: sobre un tono pleno un punto Cuero daba 1,2:1. Número en
+   * `hoy-strong` sobre `hoy`: 5,3:1. El día elegido es un aro
    * verde en el número (en escritorio, el borde de la celda): hoy es relleno y
    * elegido es aro, y cuando coinciden se ven las dos.
    */

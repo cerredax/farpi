@@ -95,7 +95,6 @@ export function ListsView() {
     <>
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4 lg:max-w-5xl lg:px-6">
         <ViewHeader
-          resumen={t.resumen(s.lists.length)}
           buscador={puedeBuscar ? {
             value: s.busqueda,
             onChange: s.setBusqueda,

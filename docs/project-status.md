@@ -30,7 +30,7 @@ recomendado».
   falta, cumpleaños, planes, tareas y menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
   celdas del calendario (tiempo, puntos de quién tiene algo, ausencias) y debajo el detalle del día
   elegido, que arranca en mañana a cualquier hora, y **el `+` para apuntar un plan, una tarea o algo de la
-  compra va en su rótulo**. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
+  compra va arriba, a la derecha de la cabecera de la tarjeta de hoy**. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
   tareas al lado y los cumpleaños debajo. La tarjeta de hoy es una superficie blanca con
   el saludo en pequeño. Los planes
   que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
@@ -52,7 +52,7 @@ recomendado».
   los pasados); el escritorio abre en Mes, y su semana también empieza hoy. Elegir un día del
   mes enseña qué hay ese día y ofrece apuntar ahí.
   En móvil se pasa de mes o de día con el dedo y aparece «Hoy» cuando lo mirado no contiene hoy.
-  - **Hoy es la celda entera en azul claro** y el mismo azul en agenda, panel del día y cabecera
+  - **Hoy es la celda entera en salmón claro** y el mismo salmón en agenda, panel del día y cabecera
     de Día y Semana; el día elegido lleva un aro verde. Lo que ya ha pasado se ve más apagado
     (`eventoYaPasado`, en `lib/events.ts`); vacaciones, descansos y festivos no se apagan.
   - **En móvil, el mes es un mapa limpio**: una marca por persona y clase (círculo los planes,
@@ -260,13 +260,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1296 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **357 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1298 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **359 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1296 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1298 pruebas correctas y ninguna saltada** (24-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

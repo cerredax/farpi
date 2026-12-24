@@ -534,7 +534,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
               key={day.toISOString()}
               data-hoy={isToday(day) ? '1' : undefined}
               // La misma trama que en la rejilla: sábado, domingo y festivo.
-              // La columna de hoy lleva el mismo azul que la celda de hoy en el mes, más
+              // La columna de hoy lleva el mismo salmón que la celda de hoy en el mes, más
               // suave (40 %) porque aquí ocupa media pantalla y los bloques van encima.
               className={`relative ${i > 0 ? 'border-l border-hairline' : ''} ${
                 isWeekend(day) || festivos.length > 0 ? 'dia-libre' : ''

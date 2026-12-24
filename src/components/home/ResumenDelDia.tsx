@@ -19,8 +19,7 @@ interface ResumenDelDiaProps {
  * (El tiempo de hoy es `TiempoDeHoy`, pegado al saludo.)
  *
  * **«Siguiente» solo se dice aquí desde `lg`.** En el móvil lo dice la fila del propio plan
- * (`TodayEvents`) y esta caja no se pinta. El `+` de apuntar ya no vive aquí (24-12-2026): está en
- * el rótulo de «Esta semana» (`SemanaDeInicio`).
+ * (`TodayEvents`) y esta caja no se pinta. El `+` de apuntar no es suyo: va a su derecha, en `HomeView`.
  *
  * El siguiente plan era lo que había que **buscar** en la tarjeta: solo se
  * distinguía por el color de la fila. Aquí se lee sin bajar la vista.

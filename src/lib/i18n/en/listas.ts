@@ -10,7 +10,6 @@ export const listas: typeof es = {
   },
 
   vista: {
-    resumen: (n: number) => (n === 1 ? '1 family list' : `${n} family lists`),
     buscarEnTodas: 'Search…',
     buscarEnTodasAria: 'Search items in all lists',
     nuevaLista: 'New list',

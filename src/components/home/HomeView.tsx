@@ -1,6 +1,7 @@
 'use client'
 
 import { isToday, parseISO } from 'date-fns'
+import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/lib/store-context'
 import { useT } from '@/lib/i18n/contexto'
@@ -233,8 +234,10 @@ export function HomeView() {
             {/* **La cabecera es una sola línea** (24-12-2026): el saludo, en pequeño, y **el tiempo a su lado**, que
                 es como ya iba en escritorio; en el móvil el tiempo bajaba a una fila propia. Si no cabe (un detalle de
                 lluvia largo), salta debajo en vez de recortarse. Desde `lg`, el saludo, el tiempo y la línea de
-                «Siguiente», que ocupa lo que sobra. El `+` ya no vive aquí: está en el rótulo de «Esta semana». El
-                alto mínimo del saludo es lo que impide que salte al hidratar. */}
+                «Siguiente», que ocupa lo que sobra. **El `+` de apuntar vuelve aquí, a la derecha** (24-12-2026, «da de alta
+                muchas cosas»): es lo primero que se busca, arriba. Con `-my-2` en el móvil mide sus 44 px y solo
+                agranda la cabecera 8 px (se come casi todo el relleno de la tarjeta, y le deja 4 px de aire). El alto mínimo del saludo es lo que impide
+                que salte al hidratar. */}
             <div className="flex items-center gap-x-3 lg:gap-6">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 lg:flex-nowrap lg:items-baseline lg:gap-4">
                 <div className="min-h-5 lg:min-h-8">
@@ -254,6 +257,16 @@ export function HomeView() {
               </div>
 
               <ResumenDelDia events={todayEvents} ahora={ahora} />
+
+              <button
+                type="button"
+                onClick={() => setAltaAbierta(true)}
+                aria-label={t.inicio.alta.boton}
+                aria-haspopup="dialog"
+                className="-my-2 ml-auto flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep lg:my-0"
+              >
+                <Plus size={20} />
+              </button>
             </div>
           </div>
 
@@ -288,7 +301,6 @@ export function HomeView() {
               members={members}
               onOpen={setEventoAbierto}
               onToggleTask={handleTaskToggle}
-              onAlta={() => setAltaAbierta(true)}
             />
           </div>
         )}

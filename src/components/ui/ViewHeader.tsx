@@ -4,7 +4,7 @@ import { SearchField } from './SearchField'
 
 interface ViewHeaderProps {
   /**
-   * Lo que hay en la pantalla: "6 listas de la familia". **Opcional**: Notas, Documentos y Cumpleaños no
+   * Lo que hay en la pantalla: "Menú de la familia". **Opcional**: Notas, Tareas, Listas, Documentos y Cumpleaños no
    * llevan cuenta (24-12-2026), solo buscador y `+`; sin ella la fila no pinta nada a la izquierda.
    */
   resumen?: string
@@ -46,7 +46,8 @@ interface ViewHeaderProps {
  * cosas, y el propio buscador ya dice cuántas hay ("Buscar en 19 ítems…"). En
  * escritorio caben las tres, así que el resumen manda a la izquierda, el
  * buscador se queda a lo suyo con tope de ancho —estirado a 1152 px la pantalla
- * parecía el móvil ensanchado— y la acción cierra a la derecha.
+ * parecía el móvil ensanchado— y la acción cierra a la derecha. **Sin resumen** (casi todas las
+ * pantallas desde el 24-12-2026) no hay nada que dejar a la izquierda y el buscador ocupa todo el espacio que deja el `+`.
  */
 export function ViewHeader({ resumen, buscador, onAdd, addLabel, acciones }: ViewHeaderProps) {
   return (
@@ -57,7 +58,9 @@ export function ViewHeader({ resumen, buscador, onAdd, addLabel, acciones }: Vie
 
       {buscador && (
         <SearchField
-          className={`min-w-0 flex-1 lg:w-full lg:max-w-sm lg:flex-none ${resumen ? 'lg:ml-auto' : ''}`}
+          // Con resumen, el buscador conserva tope de ancho y se pega a la derecha; sin él (24-12-2026) ocupa todo el
+          // espacio que deja el `+`, también en escritorio.
+          className={`min-w-0 flex-1 ${resumen ? 'lg:ml-auto lg:w-full lg:max-w-sm lg:flex-none' : ''}`}
           value={buscador.value}
           onChange={buscador.onChange}
           placeholder={buscador.placeholder}

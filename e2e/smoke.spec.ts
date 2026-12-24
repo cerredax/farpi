@@ -469,32 +469,32 @@ test('un aviso pedido y luego pasado a «todo el día» se guarda sin aviso', as
 // «Hoy» en el mes es la celda entera en azul claro, no solo el número. Se mira el
 // color calculado y no la clase: es lo que ve quien mira, y una clase que Tailwind no
 // genera (un token mal escrito) pasaría un test de clases y dejaría la celda en blanco.
-test('hoy se marca con la celda entera en azul claro', async ({ page }) => {
+test('hoy se marca con la celda entera en salmón claro', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-06-17T14:00:00') })
   await page.goto('/calendar')
   await elegirVista(page, 'Mes')
   const hoy = page.locator('button[aria-label*="17 de junio"]').first()
-  await expect(hoy.locator('xpath=..')).toHaveCSS('background-color', 'rgb(220, 232, 244)')
+  await expect(hoy.locator('xpath=..')).toHaveCSS('background-color', 'rgb(243, 226, 219)')
   // Y solo esa: el resto de celdas del mes siguen sin relleno.
   await expect(page.locator('button[aria-label*="16 de junio"]').first().locator('xpath=..'))
-    .not.toHaveCSS('background-color', 'rgb(220, 232, 244)')
+    .not.toHaveCSS('background-color', 'rgb(243, 226, 219)')
   // El número ya no lleva disco propio: el relleno es de la celda.
   await expect(hoy.locator('span').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 })
 
-// Hoy es el mismo azul en todo el calendario, no solo en el mes: la agenda dice «17» en
-// azul, y en las vistas Día y Semana la columna de hoy va tintada. Se mira el color
+// Hoy es el mismo salmón en todo el calendario, no solo en el mes: la agenda dice «17» en
+// salmón fuerte, y en las vistas Día y Semana la columna de hoy va tintada. Se mira el color
 // calculado (un token que Tailwind no genera dejaría el elemento sin color).
-test('hoy es azul también en la agenda y en la vista Semana', async ({ page }) => {
+test('hoy es salmón también en la agenda y en la vista Semana', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-06-17T14:00:00') })
   await page.goto('/calendar')
-  // Agenda: la fecha de hoy en azul fuerte (`hoy-strong`).
+  // Agenda: la fecha de hoy en salmón fuerte (`hoy-strong`).
   await page.locator('header button[aria-haspopup="menu"]').click()
   await page.getByRole('menuitemradio').first().click()
   const hoy = page.getByText('Hoy', { exact: true }).first()
   await expect(hoy).toBeVisible()
   await expect(page.locator('li', { hasText: 'Pediatra de Cris' }).locator('span[aria-hidden]').first())
-    .toHaveCSS('color', 'rgb(47, 90, 133)')
+    .toHaveCSS('color', 'rgb(138, 74, 55)')
 
   // Semana: la columna de hoy lleva fondo y el resto no.
   await page.locator('header button[aria-haspopup="menu"]').click()

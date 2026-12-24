@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
 import { addDays, isSameDay, startOfDay } from 'date-fns'
 import { DayPanel } from '@/components/calendar/DayPanel'
 import { MonthGrid } from '@/components/calendar/MonthGrid'
@@ -24,8 +23,6 @@ interface SemanaDeInicioProps {
   members: FamilyMember[]
   onOpen: (event: Event) => void
   onToggleTask: (id: string) => void
-  /** Abre el menú de apuntar algo (un plan, una tarea o algo de la compra). */
-  onAlta: () => void
 }
 
 /** Cuántos días enseña la tira: hoy y los seis siguientes. */
@@ -49,7 +46,7 @@ const DIAS_DE_LA_SEMANA = 7
  * Son **siete días desde hoy** y no la semana de lunes a domingo: un sábado, esta última enseñaría
  * dos días y cinco ya pasados. Más allá de la semana está el calendario, a un toque.
  */
-export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, kids, members, onOpen, onToggleTask, onAlta }: SemanaDeInicioProps) {
+export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, kids, members, onOpen, onToggleTask }: SemanaDeInicioProps) {
   const t = useT().inicio
   const hoy = startOfDay(ahora)
   const dias = Array.from({ length: DIAS_DE_LA_SEMANA }, (_, i) => addDays(hoy, i))
@@ -60,21 +57,6 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
   return (
     <HomeSection
       label={t.semana.titulo}
-      // El `+` de apuntar vive en la agenda (24-12-2026), no en la tarjeta de hoy: es donde se mira lo que hay
-      // apuntado y donde se echa en falta algo que apuntar. Mismo botón discreto que el de la compra.
-      accion={
-        <span className="-my-2 -mr-2 flex items-center">
-          <button
-            type="button"
-            onClick={onAlta}
-            aria-label={t.alta.boton}
-            aria-haspopup="dialog"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
-          >
-            <Plus size={17} strokeWidth={2.6} />
-          </button>
-        </span>
-      }
       footer={<SectionLink href="/calendar">{t.verCalendario}</SectionLink>}
     >
       <MonthGrid

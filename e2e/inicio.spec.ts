@@ -5,7 +5,7 @@ import { es } from '../src/lib/i18n/es'
 import { event } from './unit/fixtures'
 
 // Inicio de punta a punta en modo demo (23-12-2026): la cabecera de la app con la fecha
-// de hoy, la tarjeta (el tiempo y el `+` bajo el saludo, y «Siguiente» en la fila de su plan), que «Mañana» suba de noche,
+// de hoy, la tarjeta (el tiempo junto al saludo, el `+` a la derecha de la cabecera, y «Siguiente» en la fila de su plan), que «Mañana» suba de noche,
 // los tres bloques de hoy en columnas en escritorio, la compra a la vista y apuntar desde el `+`.
 //
 // El reloj es siempre el miércoles 17 de junio de 2026, que es el día en que está
@@ -71,7 +71,10 @@ test.describe('en el móvil (390 px)', () => {
     expect(await sinDesbordar(page)).toBe(true)
   })
 
-  test('el tiempo de hoy va en la misma línea que el saludo, a su derecha, y el `+` ya no está en la tarjeta', async ({ page }) => {
+  // El `+` le quita 56 px a la cabecera: el saludo y el tiempo con lluvia (206 px) piden 431 px de pantalla para ir en
+  // una línea, y por eso este test mide a 440. A 390 px el tiempo con lluvia baja debajo del saludo (test siguiente).
+  test('el tiempo de hoy va en la misma línea que el saludo, a su derecha, y el `+` cierra la cabecera por la derecha', async ({ page }) => {
+    await page.setViewportSize({ width: 440, height: 900 })
     await sembrar(page, conCiudad())
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
@@ -97,14 +100,44 @@ test.describe('en el móvil (390 px)', () => {
     expect(m.t.left, 'a la derecha del saludo').toBeGreaterThanOrEqual(m.saludo.right - 1)
     expect(Math.abs((m.t.top + m.t.bottom) / 2 - (m.saludo.top + m.saludo.bottom) / 2), 'en la misma línea').toBeLessThan(6)
     expect(m.lluvia.top, 'la lluvia, al lado de las temperaturas y no debajo').toBeLessThan(m.temperaturas.bottom - 1)
-    expect(m.t.right, 'cabe en la tarjeta').toBeLessThanOrEqual(390 - 16)
-    // El `+` no está en la tarjeta de hoy: está en el rótulo de «Esta semana».
-    const semana = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) })
-    await expect(semana.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toHaveCount(1)
+    expect(m.t.right, 'cabe en la tarjeta').toBeLessThanOrEqual(440 - 16)
+    // El `+` vuelve arriba (24-12-2026, «da de alta muchas cosas»): en la cabecera de la tarjeta de hoy, a la derecha, en la
+    // misma línea del saludo, y no en el rótulo de «Esta semana». Mide 44×44 sin agrandar la cabecera.
+    const mas = page.getByRole('button', { name: 'Apuntar algo', exact: true })
+    await expect(mas).toHaveCount(1)
+    await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) }).getByRole('button', { name: 'Apuntar algo', exact: true })).toHaveCount(0)
+    const b = (await mas.boundingBox())!
+    expect(b.width).toBeGreaterThanOrEqual(44)
+    expect(b.height).toBeGreaterThanOrEqual(44)
+    expect(b.x, 'a la derecha del tiempo').toBeGreaterThanOrEqual(m.t.right - 1)
+    expect(Math.abs(b.y + b.height / 2 - (m.saludo.top + m.saludo.bottom) / 2), 'en la línea del saludo').toBeLessThan(12)
+    expect(b.x + b.width, 'cabe en la tarjeta').toBeLessThanOrEqual(440 - 16)
+    const cabeceraAlto = await page.evaluate(() => {
+      const saludo = [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!
+      return saludo.closest('div.px-4')!.getBoundingClientRect().height
+    })
+    expect(cabeceraAlto, 'el `+` no agranda la cabecera').toBeLessThanOrEqual(56)
     // El dibujo no va solo: el estado se dice con palabras para quien no lo ve.
     const estado = es.calendario.tiempo.estados[estadoDelTiempo(DE_HOY.codigo)!.estado]
     await expect(tiempo).toHaveAttribute('aria-label', new RegExp(`^${estado}`))
+    expect(await sinDesbordar(page)).toBe(true)
+  })
+
+  test('a 390 px, con lluvia, el tiempo baja bajo el saludo y el `+` sigue a la derecha, sin desbordar', async ({ page }) => {
+    await sembrar(page, conCiudad())
+    await page.clock.setFixedTime(A_LAS('14:00'))
+    await page.goto('/home')
+    await expect(page.locator(`main [data-tiempo="${HOY}"]`).first()).toBeVisible()
+    const m = await page.evaluate(() => {
+      const saludo = [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!.getBoundingClientRect()
+      const t = document.querySelector('main [data-tiempo]')!.getBoundingClientRect()
+      const b = document.querySelector('main button[aria-label="Apuntar algo"]')!.getBoundingClientRect()
+      return { saludo, t, b }
+    })
+    expect(m.t.top, 'el tiempo, debajo del saludo y no recortado').toBeGreaterThanOrEqual(m.saludo.bottom - 1)
+    expect(m.b.x, 'el `+` a la derecha del saludo').toBeGreaterThan(m.saludo.right)
+    expect(m.b.x + m.b.width).toBeLessThanOrEqual(390 - 16)
+    expect(m.b.width).toBeGreaterThanOrEqual(44)
     expect(await sinDesbordar(page)).toBe(true)
   })
 
@@ -183,12 +216,12 @@ test.describe('en el móvil (390 px)', () => {
     await expect(lineaSiguiente(page)).toHaveCount(0)
     // El `+` sigue ahí: apuntar algo no depende de nada de lo anterior.
     await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
-    // Y sin tiempo ni `+` la cabecera es solo el saludo: una línea, sin hueco debajo.
+    // Y sin tiempo la cabecera es el saludo y el `+`: una línea, sin hueco debajo.
     const cabecera = await page.evaluate(() => {
       const saludo = [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!
       return saludo.closest('div.px-4')!.getBoundingClientRect().height
     })
-    expect(cabecera, 'una sola línea de saludo').toBeLessThanOrEqual(48)
+    expect(cabecera, 'una sola línea de saludo').toBeLessThanOrEqual(56)
   })
 
   test('un plan en curso no tiene cuenta atrás: dice «Ahora» y cuál es', async ({ page }) => {

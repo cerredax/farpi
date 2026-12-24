@@ -109,7 +109,7 @@ mostrar el aviso. En un Android real, con el build publicado:
       hacer» miden lo mismo que su círculo (unos 44 px), sin relleno de más. Con 10 cosas apuntadas
       y la lista desplegada la pantalla sigue siendo manejable. En escritorio nada ha cambiado: el
       chip sigue bajo el título y las filas conservan su aire.
-- [ ] **El `+` de «Esta semana»** abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
+- [ ] **El `+` de la cabecera de la tarjeta de hoy** (arriba a la derecha, en la línea del saludo; no en «Esta semana») abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
       compra. Cada fila abre su formulario sin salir de Inicio y lo guardado aparece en la
       tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
       hoy en «Tareas de hoy», lo de la compra en la cesta principal. Una casa sin listas no ve la
@@ -321,8 +321,8 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Al marcar una tarea sale el aviso "Hecho · Deshacer" y se va solo a los 6 s.
 - [ ] Deshacer devuelve la tarea: la normal se desmarca y la que se repite recupera su fecha.
 - [ ] Se puede asignar una tarea a un adulto o a un hijo, y el nombre sale en la lista.
-- [ ] **El buscador de tareas está siempre** (también con ninguna tarea; 24-12-2026), dice `Buscar…` y filtra por título y notas. En el móvil no sale la cuenta («0 tareas de la familia»); en escritorio sí, a su izquierda. Lo mismo en **Notas** y en **Documentos**, que **no llevan cuenta**
-      (ni **Cumpleaños**): solo buscador (Cumpleaños, desde tres) y el `+` a la derecha.
+- [ ] **El buscador de tareas está siempre** (también con ninguna tarea; 24-12-2026), dice `Buscar…` y filtra por título y notas. **Tareas, Listas, Notas, Documentos y Cumpleaños no llevan cuenta** («0 tareas de la familia», «6 listas de la familia»), ni en el móvil ni en escritorio:
+      solo buscador (en Cumpleaños, desde tres) y el `+` a la derecha.
 
 ## 6. Listas
 

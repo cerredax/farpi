@@ -84,7 +84,6 @@ export function TasksView() {
             pone `AppShell`. */}
         <div className="mb-4">
           <ViewHeader
-            resumen={t.resumen(tasks.length)}
             buscador={{
               value: busqueda,
               onChange: setBusqueda,

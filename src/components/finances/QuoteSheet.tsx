@@ -2,7 +2,6 @@
 
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { Field } from '@/components/ui/Field'
-import { SelectChip } from '@/components/ui/SelectChip'
 import { SheetFooter } from '@/components/ui/SheetFooter'
 import { Suggestions } from '@/components/ui/Suggestions'
 import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
@@ -100,18 +99,40 @@ export function QuoteSheet({ open, initial, titulos, onClose, onSave, onDelete }
           />
         </Field>
 
-        <Field label={textos.cuanto} htmlFor="quote-amount">
-          <input
-            id="quote-amount"
-            type="text"
-            inputMode="decimal"
-            value={draft.amount}
-            onChange={e => patch({ amount: e.target.value })}
-            placeholder={textos.ejemploCuanto}
-            required
-            className="field-input"
-          />
-        </Field>
+        {/* **El precio y «¿Cómo está?» en una fila, este como desplegable** (24-12-2026). Eran tres filas —el precio,
+            hasta cuándo vale y una fila de chips—, y el estado casi siempre es el de por defecto (pedido): un
+            desplegable dice el valor actual en una línea. Mismo patrón que «Prioridad» y «Repetición» en el
+            formulario de una tarea. «Hasta cuándo vale» va debajo, solo: su etiqueta y el `(opcional)` no caben en
+            media fila a 390 px y descuadraban los campos. */}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={textos.cuanto} htmlFor="quote-amount">
+            <input
+              id="quote-amount"
+              type="text"
+              inputMode="decimal"
+              value={draft.amount}
+              onChange={e => patch({ amount: e.target.value })}
+              placeholder={textos.ejemploCuanto}
+              required
+              className="field-input"
+            />
+          </Field>
+
+          <Field label={textos.comoEsta} htmlFor="quote-status">
+            <select
+              id="quote-status"
+              value={draft.status}
+              onChange={e => patch({ status: e.target.value as QuoteDraft['status'] })}
+              className="field-input"
+            >
+              {QUOTE_STATUSES.map(estado => (
+                <option key={estado.value} value={estado.value}>
+                  {t.comun.estadosDePresupuesto[estado.value].nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
 
         <Field label={textos.validoHasta} htmlFor="quote-valid" hint={textos.opcional}>
           <input
@@ -121,20 +142,6 @@ export function QuoteSheet({ open, initial, titulos, onClose, onSave, onDelete }
             onChange={e => patch({ valid_until: e.target.value })}
             className="field-input"
           />
-        </Field>
-
-        <Field label={textos.comoEsta} spacing="group">
-          <div className="flex flex-wrap gap-2">
-            {QUOTE_STATUSES.map(estado => (
-              <SelectChip
-                key={estado.value}
-                selected={draft.status === estado.value}
-                onClick={() => patch({ status: estado.value })}
-              >
-                {t.comun.estadosDePresupuesto[estado.value].nombre}
-              </SelectChip>
-            ))}
-          </div>
         </Field>
 
         <Field label={textos.notas} htmlFor="quote-notes" hint={textos.opcional}>

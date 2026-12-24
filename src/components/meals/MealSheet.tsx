@@ -104,8 +104,8 @@ export function MealSheet({
   // El campo "Plato" hace de buscador del recetario: lo que se teclea filtra los
   // platos ya cocinados. Con tope de 5 no se veía como tal —salían siempre los
   // mismos y había que reescribir el resto—, así que aquí se abre el catálogo
-  // entero y el bloque pasa a ser scrollable. **Pero sin teclear nada solo salen los más repetidos**
-  // (`PLATOS_MAS_REPETIDOS`), no toda la lista (24-12-2026).
+  // entero y el bloque pasa a ser scrollable. **Pero sin teclear nada no salen chips**: los más repetidos van
+  // **en un desplegable** (`PLATOS_MAS_REPETIDOS`), que dice una línea y no una lista a la vista (24-12-2026).
   const buscando = draft.name.trim().length > 0
   const sugerencias = selectSuggestions(historial, draft.name, buscando ? PLATOS_SUGERIDOS : PLATOS_MAS_REPETIDOS)
 
@@ -193,14 +193,27 @@ export function MealSheet({
             required
             className="field-input"
           />
-          <Suggestions
-            values={sugerencias}
-            onPick={name => patch({ name })}
-            scroll={buscando}
-            label={buscando
-              ? t.yaLoHabeisHecho(sugerencias.length)
-              : t.losQueMasRepetis}
-          />
+          {buscando ? (
+            <Suggestions
+              values={sugerencias}
+              onPick={name => patch({ name })}
+              scroll
+              label={t.yaLoHabeisHecho(sugerencias.length)}
+            />
+          ) : sugerencias.length > 0 && (
+            // El desplegable arranca siempre en su rótulo: elegir un plato lo escribe en el campo y vuelve a él.
+            <select
+              aria-label={t.losQueMasRepetis}
+              value=""
+              onChange={e => patch({ name: e.target.value })}
+              className="field-input"
+            >
+              <option value="">{t.losQueMasRepetis}</option>
+              {sugerencias.map(plato => (
+                <option key={plato} value={plato}>{plato}</option>
+              ))}
+            </select>
+          )}
           {buscando && sugerencias.length === 0 && historial.length > 0 && (
             <p className="text-[11px] text-muted">{t.platoNuevo}</p>
           )}

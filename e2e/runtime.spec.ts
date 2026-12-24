@@ -2128,21 +2128,27 @@ test('un presupuesto aceptado se apunta en el mes que se paga', async ({ page })
 
 })
 
-// «Los que más repetís» en Comidas (24-12-2026): sin teclear nada salen **solo los primeros** (`PLATOS_MAS_REPETIDOS`),
-// no el catálogo entero en un recuadro con scroll; al teclear vuelve el catálogo buscable.
-test('al apuntar una comida, «Los que más repetís» no saca toda la lista', async ({ page }) => {
+// «Los que más repetís» en Comidas (24-12-2026): sin teclear nada es **un desplegable** (`PLATOS_MAS_REPETIDOS`) y no
+// una tanda de chips a la vista; elegir un plato lo escribe en el campo, y al teclear vuelve el catálogo de chips.
+test('al apuntar una comida, «Los que más repetís» es un desplegable que rellena el plato', async ({ page }) => {
   await page.goto('/meals')
   await page.waitForTimeout(800)
   await page.getByRole('button', { name: 'Añadir comida' }).first().click()
   const hoja = page.getByRole('dialog', { name: 'Añadir comida' })
-  const rotulo = hoja.getByText('Los que más repetís')
-  await expect(rotulo).toBeVisible()
-  const botones = rotulo.locator('xpath=following-sibling::div[1]/button')
-  const sinTeclear = await botones.count()
-  expect(sinTeclear).toBeGreaterThan(0)
-  expect(sinTeclear, 'solo los más repetidos').toBeLessThanOrEqual(6)
+  await page.waitForTimeout(600)
+  const desplegable = hoja.getByRole('combobox', { name: 'Los que más repetís' })
+  await expect(desplegable).toBeVisible()
+  const opciones = await desplegable.locator('option').allTextContents()
+  // Ningún chip de plato a la vista: los platos solo están en el desplegable.
+  await expect(hoja.getByRole('button', { name: opciones[1], exact: true })).toHaveCount(0)
+  expect(opciones.length, 'el rótulo y al menos un plato').toBeGreaterThan(1)
+  expect(opciones.length - 1, 'solo los más repetidos').toBeLessThanOrEqual(20)
 
-  // Al teclear sigue siendo el catálogo: lo que coincide, sin el tope de seis.
+  // Elegir uno lo escribe en el campo.
+  await desplegable.selectOption({ index: 1 })
+  await expect(hoja.locator('#meal-name')).toHaveValue(opciones[1])
+
+  // Al teclear sigue siendo el catálogo en chips: lo que coincide.
   await hoja.locator('#meal-name').fill('a')
   await expect(hoja.getByText(/^Ya lo habéis hecho \(\d+\)$/)).toBeVisible()
 })

@@ -195,11 +195,12 @@ export const HORAS_MINIMAS_AGENDA = 6
 export const PLATOS_SUGERIDOS = 30
 
 /**
- * Cuántos platos se ofrecen como «Los que más repetís» **antes de teclear nada**: los primeros, que caben en una o
- * dos filas. Salía el catálogo entero (hasta 30, en un recuadro con scroll) y se leía como una lista que hay que
- * recorrer; en cuanto se teclea, el bloque vuelve a ser el catálogo buscable de `PLATOS_SUGERIDOS`.
+ * Cuántos platos lista el desplegable «Los que más repetís» **antes de teclear nada**. Salían como chips (hasta 30 en un
+ * recuadro con scroll, y luego 6) y no gustaba verlos varios a la vista (24-12-2026): ahora van en un desplegable de una
+ * línea, que aguanta una lista más larga sin ocupar sitio. En cuanto se teclea, vuelven los chips del catálogo buscable
+ * de `PLATOS_SUGERIDOS`.
  */
-export const PLATOS_MAS_REPETIDOS = 6
+export const PLATOS_MAS_REPETIDOS = 20
 
 /**
  * Con cuántos días de antelación se avisa de que un documento caduca. Lo

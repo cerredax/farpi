@@ -365,8 +365,10 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Vista Semana funciona. **En escritorio arranca hoy** (siete días desde hoy, no lunes-domingo), las
       flechas pasan de siete en siete y «Hoy» solo sale estando en otra semana (en el móvil, «Volver a hoy»).
 - [ ] **Inicio**: el saludo va en verde de marca y negrita; con ciudad elegida, desde `sm` dice la ciudad a su lado.
-- [ ] Se puede crear comida. **Sin teclear nada, «Los que más repetís» saca solo los seis primeros platos**
-      (no toda la lista); al escribir en «Plato», vuelve el catálogo que coincide (`Ya lo habéis hecho (N)`).
+- [ ] Se puede crear comida. **Sin teclear nada, «Los que más repetís» es un desplegable** (veinte platos como máximo, sin
+      chips a la vista) y elegir uno rellena «Plato»; al escribir, vuelve el catálogo en chips (`Ya lo habéis hecho (N)`).
+- [ ] **En escritorio, el menú también sale en lista**: a la derecha de la rejilla a 1440 px, debajo a 1280. Platos
+      enteros, «Sin menú» en los días vacíos, y tocar una comida la edita.
 - [ ] Se puede editar comida.
 - [ ] Se puede borrar comida.
 - [ ] Fecha por defecto usa fecha local.
@@ -747,6 +749,8 @@ arrancar. Es lo que hace que se pueda ver la diferencia sin esperar un mes.
 - [ ] Apuntar otro con el mismo título —escrito con otras mayúsculas o tildes— cae en el
       mismo grupo, y el título ya usado se ofrece bajo el campo.
 - [ ] Un precio con fecha pasada dice «Caducó el…» y **no** se esconde.
+- [ ] **El alta**: «Cuánto» y «Cómo está» (un desplegable: Pedido, Aceptado, Descartado) van en la misma fila; «El precio
+      vale hasta» va debajo, solo. Lo elegido en «Cómo está» se guarda.
 
 ## 8d. Cumpleaños
 

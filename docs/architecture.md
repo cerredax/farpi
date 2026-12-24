@@ -1523,8 +1523,8 @@ la vista (24 px) y no en el alto de la cabecera.
 ### Cómo aprovecha el ancho cada vista
 
 - `CalendarView`: dos columnas desde `lg`.
-- `MealsView`: rejilla semanal de siete días desde `lg` (`WeekGrid`), con la lista vertical
-  (`WeekList`) por debajo. Cambiaba en `md` y era la única pantalla que se adelantaba al corte.
+- `MealsView`: rejilla semanal de siete días desde `lg` (`WeekGrid`) y, junto a ella o debajo, el menú en lista
+  (`WeekMenuList`), con la lista vertical (`WeekList`) por debajo de `lg`. Cambiaba en `md` y era la única pantalla que se adelantaba al corte.
 - `TasksView`: las pendientes en dos columnas desde `lg`, y las completadas igual al desplegarse.
 - `ListsView`: el índice en rejilla (dos desde `lg`, tres desde `xl`) y la lista abierta hasta
   `lg:max-w-3xl`, porque una lista de la compra sigue siendo una columna.
@@ -1715,6 +1715,19 @@ puede planificar. **En escritorio, la semana de Comidas es la misma** (24-12-202
 no lunes-domingo (un jueves la rejilla arrancaba con tres columnas ya pasadas). La cabecera lleva `‹ ›` y,
 estando en otra semana, un botón «Hoy» a su izquierda —como el del calendario, y a la izquierda para que las
 flechas no se muevan cuando aparece—; el botón central con el nombre del mes se quitó.
+
+**El menú, también como listado en escritorio** (24-12-2026, «que salga un listado de comidas también»).
+`WeekMenuList` va **a la derecha de la rejilla desde 1440 px** (una columna de 20 rem; la rejilla pide 700 px y a 1440
+sobran ~790) y **debajo de ella, en dos columnas, por debajo**. Cada día dice lo que se come **con los platos enteros**
+(en la celda se recortan) y solo las franjas que tienen algo; los días vacíos, «Sin menú». Tocar una comida la edita. Para
+**añadir** se usa la rejilla. Sus botones **no llevan `aria-label`**: el nombre es lo que dicen, para no repetir los de la
+rejilla (`Editar comida del 17 jun`), que en la misma página serían ambiguos. Se descartaron un conmutador
+Rejilla/Lista y el catálogo de todos los platos.
+
+**«Los que más repetís» es un desplegable** (24-12-2026). Salían como chips —primero todo el catálogo con scroll, luego
+seis— y no gustaba verlos varios a la vista. Sin teclear nada, el campo «Plato» lleva debajo un `<select>` con los veinte
+más repetidos (`PLATOS_MAS_REPETIDOS`); elegir uno lo escribe en el campo. **En cuanto se teclea, vuelven los chips** del
+catálogo buscable (`Ya lo habéis hecho (N)`): ahí lo que se quiere es ver las coincidencias.
 
 **Las franjas se eligen, y son de la familia.** Las de casa —desayuno, comida, merienda y cena,
 más el comedor— están fijas en el código, pero en una casa que no merienda esa fila es un hueco
@@ -2154,7 +2167,11 @@ decisiones, cada una con su porqué:
   - **Mes: el tiempo del día, todo junto en una línea** (24-12-2026, «se ve raro»: eran tres piezas
     sueltas alrededor del número, y la mínima no salía). **Móvil: abajo del todo, bajo los puntos**,
     el dibujo y `máx/mín°` (`⛅ 18/14°`, con el grado una sola vez: la celda mide ~51 px), en el
-    flujo y centrado. **Escritorio: a la derecha de la misma fila del número**, que pasa a la
+    flujo y centrado, **en gris y un punto más fino** (el dibujo, de 12 px): con las temperaturas en
+    tinta y negrita los **puntos de lo que hay ese día**, que son lo importante de la celda, quedaban en
+    segundo plano («que se note más», 24-12-2026). Por eso los puntos miden **9 px y no 7** (los de días
+    pasados, al 55 % y no al 40 %) y la línea reservada, 14 px. Es igual en la semana de Inicio, que usa las
+    mismas celdas. Desde `lg` el tiempo sigue en tinta y negrita. **Escritorio: a la derecha de la misma fila del número**, que pasa a la
     izquierda y deja de ir en un círculo: el dibujo, la máxima (y la mínima desde `xl`, donde la celda
     pasa de unos 140 px) y la lluvia (ver abajo); es `absolute` y no hace crecer la celda. Es una
     sola caja y un solo `data-tiempo`: no se renderiza dos veces. Antes: el dibujo a la izquierda del
@@ -2190,7 +2207,7 @@ decisiones, cada una con su porqué:
   La salida de fondo, si hay más sorpresas, es sustituirlos por iconos SVG propios (`lucide`), que
   salen igual en todas partes pero pierden el color.
 - **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
-  negrita, la mínima más suave), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
+  negrita, la mínima más suave; **salvo en la celda del mes del móvil**, donde van en gris para que manden los puntos), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
   con el móvil a un brazo no se veía (23-12-2026). En la semana, el dibujo y las temperaturas van en una
   fila bajo el número del día. La semana descuenta de la altura de la hora lo que
   ocupa la fila de días con el tiempo delante (3 rem). `e2e/tiempo.spec.ts` fija los tamaños.

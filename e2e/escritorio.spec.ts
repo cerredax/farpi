@@ -232,6 +232,41 @@ test.describe('escritorio a 1440 px', () => {
     await expect(hoy).toHaveCount(0)
   })
 
+  // El menú de la semana también como **listado** (24-12-2026): a la derecha de la rejilla a 1440 px, debajo a 1280, con los
+  // platos enteros y solo las franjas que tienen algo. Tocar una comida la edita.
+  test('Comidas: el menú en lista va a la derecha de la rejilla a 1440 px y debajo a 1280', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+    await page.goto('/meals')
+    const lista = page.getByRole('region', { name: 'El menú de la semana en lista' })
+    await expect(lista).toBeVisible()
+    await expect(lista.getByRole('heading', { level: 3 })).toHaveCount(7)
+    // Hoy tiene comidas en la demo: salen con su franja y el plato entero, y los días sin nada dicen «Sin menú».
+    await expect(lista.getByRole('heading', { level: 3 }).first()).toContainText('Miércoles 17')
+    await expect(lista.getByText('Pollo al horno con patatas')).toBeVisible()
+    await expect(lista.getByText('Sin menú').first()).toBeVisible()
+
+    const rejilla = await medirRejilla(page)
+    const l = (await lista.boundingBox())!
+    expect(rejilla, 'la rejilla de ocho columnas').not.toBeNull()
+    const caja = (await page.locator('[class*="grid-cols-[112px"]').first().boundingBox())!
+    expect(l.x, 'a la derecha de la rejilla').toBeGreaterThanOrEqual(caja.x + caja.width - 1)
+    expect(l.width, 'una sola columna de unos 320 px').toBeLessThanOrEqual(330)
+    expect(rejilla!.scroll, 'la rejilla sigue entrando sin arrastrar').toBeLessThanOrEqual(rejilla!.ancho + 1)
+
+    // Tocar una comida de la lista abre su formulario de edición.
+    await lista.getByRole('button', { name: /Pollo al horno con patatas/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Editar comida' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // A 1280 px la rejilla no deja sitio: la lista baja debajo, sin desbordar.
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.waitForTimeout(300)
+    const abajo = (await lista.boundingBox())!
+    const rej = (await page.locator('[class*="grid-cols-[112px"]').first().boundingBox())!
+    expect(abajo.y, 'debajo de la rejilla').toBeGreaterThanOrEqual(rej.y + rej.height - 1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+
   // El trio de vistas de escritorio. La semana en columnas no existe en móvil
   // —a 390 px cada columna son ~45 px— así que este es el único sitio donde se
   // puede comprobar que el eje de horas se pinta y que sus bloques se abren.

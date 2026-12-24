@@ -35,6 +35,9 @@ export const comidas = {
     copiar: 'Copiar',
     anadir: 'Añadir',
     copiarMenuDel: (fecha: string) => `Copiar menú del ${fecha}`,
+    /** El menú de la semana como listado, junto a la rejilla (solo escritorio). */
+    listado: 'El menú de la semana en lista',
+    sinMenu: 'Sin menú',
     anadirPara: (franja: string, fecha: string) => `Añadir ${franja.toLowerCase()} para ${fecha}`,
     editarDel: (franja: string, fecha: string) => `Editar ${franja.toLowerCase()} del ${fecha}`,
   },

@@ -6,6 +6,7 @@ import { CopyMealSheet } from './CopyMealSheet'
 import { MealRow } from './MealRow'
 import { WeekGrid } from './WeekGrid'
 import { WeekList } from './WeekList'
+import { WeekMenuList } from './WeekMenuList'
 import { useMealsState } from './useMealsState'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -200,17 +201,26 @@ export function MealsView() {
           </div>
         </div>
 
-        {/* Grid */}
-        <WeekGrid
-          weekDays={s.desktopWeek.days}
-          slots={s.slots}
-          mealsByCell={s.mealsByCell}
-          onCreate={s.openCreate}
-          onEdit={s.openEdit}
-          onCopyDay={s.openCopyDay}
-          hasMealsForDate={s.hasMealsForDate}
-          cellMinHeight={96}
-        />
+        {/* La rejilla y, **a su derecha desde 1440 px** (debajo de ella, en dos columnas, por debajo: la rejilla pide
+            700 px), el menú como listado con los platos enteros (24-12-2026). */}
+        <div className="space-y-6 min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,1fr)_20rem] min-[1440px]:items-start min-[1440px]:gap-6 min-[1440px]:space-y-0">
+          <WeekGrid
+            weekDays={s.desktopWeek.days}
+            slots={s.slots}
+            mealsByCell={s.mealsByCell}
+            onCreate={s.openCreate}
+            onEdit={s.openEdit}
+            onCopyDay={s.openCopyDay}
+            hasMealsForDate={s.hasMealsForDate}
+            cellMinHeight={96}
+          />
+          <WeekMenuList
+            weekDays={s.desktopWeek.days}
+            slots={s.slots}
+            mealsByCell={s.mealsByCell}
+            onEdit={s.openEdit}
+          />
+        </div>
       </div>
 
       {sharedSheet}

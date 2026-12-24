@@ -263,6 +263,32 @@ test('un presupuesto pedido eliminado se puede recuperar', async ({ page }) => {
   await expect(page.getByText('Reforma del trastero').first()).toBeVisible()
 })
 
+// El alta de un presupuesto (24-12-2026): «¿Cómo está?» es un desplegable y va en la misma fila que «Cuánto».
+test('el presupuesto nuevo lleva «Cómo está» como desplegable, en la fila de «Cuánto»', async ({ page }) => {
+  await page.goto('/finances')
+  await page.getByRole('tab', { name: 'Presupuestos' }).click()
+  await page.getByRole('button', { name: 'Nuevo presupuesto pedido' }).click()
+  const alta = page.getByRole('dialog', { name: 'Nuevo presupuesto' })
+  await page.waitForTimeout(600)
+  const estado = alta.getByRole('combobox', { name: 'Cómo está' })
+  await expect(estado).toBeVisible()
+  expect(await estado.locator('option').allTextContents()).toEqual(['Pedido', 'Aceptado', 'Descartado'])
+  const [e, c] = await Promise.all([estado.boundingBox(), page.locator('#quote-amount').boundingBox()])
+  expect(Math.abs(e!.y - c!.y), 'en la misma fila').toBeLessThan(6)
+  expect(e!.x, 'a la derecha de «Cuánto»').toBeGreaterThan(c!.x + c!.width - 1)
+  expect(e!.height).toBeGreaterThanOrEqual(44)
+
+  // Lo elegido se guarda.
+  await page.locator('#quote-title').fill('Toldo del patio')
+  await page.locator('#quote-provider').fill('Toldos Pérez')
+  await page.locator('#quote-amount').fill('620')
+  await estado.selectOption('aceptado')
+  await alta.getByRole('button', { name: 'Apuntar presupuesto' }).click()
+  await page.getByText('Toldos Pérez').first().click()
+  await page.waitForTimeout(600)
+  await expect(page.getByRole('dialog', { name: 'Editar presupuesto' }).getByRole('combobox', { name: 'Cómo está' })).toHaveValue('aceptado')
+})
+
 // «¿Qué me toca a mí?»: con tareas de más de una persona, una fila de chips filtra
 // por quién las tiene. En los datos de demo hay de Carlos (que es quien está
 // dentro), de María, de Cris y de toda la casa.

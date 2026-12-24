@@ -114,19 +114,21 @@ export function resumenDelDia({ planes, tareas, vacaciones, descansos, familia }
 export function DayActivity({ marcas }: { marcas: Marca[] }) {
   // El hueco se reserva aunque no haya nada: si no, los días con algo quedan
   // más altos que los demás y la tira se descuadra fila a fila.
-  if (marcas.length === 0) return <span className="block h-3" aria-hidden />
+  if (marcas.length === 0) return <span className="block h-3.5" aria-hidden />
 
   /**
-   * Tres marcas de 7 px y ninguna cuenta detrás: son 27 px de los ~52 de la
-   * celda a 390 px. El anillo se queda, y no por adorno: los colores de persona
+   * Tres marcas de 9 px y ninguna cuenta detrás: son 33 px de los ~52 de la
+   * celda a 390 px. Eran de 7 (y las de días pasados al 40 %) hasta el 24-12-2026: con el tiempo
+   * debajo, en color y con la temperatura en negrita, los puntos —que son lo que dice qué hay ese
+   * día— quedaban en segundo plano. El anillo se queda, y no por adorno: los colores de persona
    * están en L* 71-88 y sin él un punto champán sobre blanco no se ve.
    */
   return (
-    <span className="flex h-3 items-center justify-center gap-[3px]" aria-hidden>
+    <span className="flex h-3.5 items-center justify-center gap-[3px]" aria-hidden>
       {marcas.slice(0, MAX_MARCAS).map((marca, i) => (
         <span
           key={i}
-          className={`h-[7px] w-[7px] flex-shrink-0 ring-1 ring-ink/15 ${marca.tarea ? 'rounded-[1px]' : 'rounded-full'} ${marca.pasado ? 'opacity-40' : ''}`}
+          className={`h-[9px] w-[9px] flex-shrink-0 ring-1 ring-ink/20 ${marca.tarea ? 'rounded-[2px]' : 'rounded-full'} ${marca.pasado ? 'opacity-55' : ''}`}
           style={{ backgroundColor: marca.color }}
         />
       ))}

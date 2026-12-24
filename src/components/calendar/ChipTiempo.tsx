@@ -145,7 +145,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
           className={`leading-none ${
             forma === 'corto' ? 'text-xl'
             : forma === 'hoy' ? 'text-xl lg:text-2xl'
-            : forma === 'mes' ? 'text-[13px] lg:text-sm'
+            : forma === 'mes' ? 'text-[12px] lg:text-sm'
             : 'text-2xl'
           }`}
         >
@@ -230,7 +230,9 @@ export function ChipTiempo({ dia, horas, forma = 'medio', className = '' }: Chip
         </>
       ) : forma === 'mes' ? (
         // `22/14°` en el móvil y desde `xl`; `22°` entre medias, donde la celda mide ~105 px y no cabe la mínima.
-        <span aria-hidden className="text-[10px] font-bold text-ink lg:text-[11px]">
+        // **En el móvil, en gris y un punto más fino** (24-12-2026): los puntos de lo que hay ese día
+        // son lo importante de la celda y el tiempo, en tinta y negrita, se los comía. Desde `lg` sigue igual.
+        <span aria-hidden className="text-[10px] font-semibold text-muted lg:text-[11px] lg:font-bold lg:text-ink">
           {dia.max}
           <span className="text-muted lg:hidden xl:inline">/{dia.min}</span>
           °

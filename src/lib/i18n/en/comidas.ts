@@ -32,6 +32,8 @@ export const comidas: typeof es = {
     copiar: 'Copy',
     anadir: 'Add',
     copiarMenuDel: (fecha: string) => `Copy the menu for ${fecha}`,
+    listado: "The week's menu as a list",
+    sinMenu: 'No menu',
     anadirPara: (franja: string, fecha: string) => `Add ${franja.toLowerCase()} for ${fecha}`,
     editarDel: (franja: string, fecha: string) => `Edit ${franja.toLowerCase()} on ${fecha}`,
   },

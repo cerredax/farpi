@@ -132,6 +132,16 @@ mostrar el aviso. En un Android real, con el build publicado:
 > escrito en la celda del mes abre su evento, la franja de una ausencia y el nombre de un
 > festivo (con y sin nombre propio). Lo de aquí es lo que hay que mirar con los ojos.
 
+### El formulario de un plan
+
+- [ ] **Sin filas de sobra** (24-12-2026): el **micro está a la derecha del título**, no en una fila propia
+      (solo al crear un plan, y solo si el navegador sabe dictar), y el **aviso es una campana al final de
+      la fila de la hora**. Tocar la campana abre el selector del sistema con «Sin aviso» y las cuatro
+      antelaciones; con una elegida, la campana se pone verde y **debajo sale una línea** (`30 minutos
+      antes · Le llega a quien…`). Con «todo el día», o siendo un cumpleaños, no hay campana. Mirarlo en
+      un móvil real, **sobre todo en iPhone**, donde el selector es el del sistema; y que el campo de la
+      hora no quede estrecho con la campana al lado.
+
 ### Las vistas
 
 - [ ] En móvil hay cuatro pestañas: **Agenda, Día, Semana y Mes**. En escritorio, tres:

@@ -2275,6 +2275,16 @@ decidió, y lo que se descartó:
   misma página repetirían `#event-title`. Sin ninguna lista creada la fila de la compra no se
   ofrece. Vive en la tarjeta y no en `TopBar` porque los sheets cuelgan de esta pantalla. Se
   descartó un `+` flotante (la regla de `ViewHeader`: el alta va arriba).
+- **El formulario del plan, sin filas de sobra** (24-12-2026, «que ocupe una fila no me gusta»). El
+  **micro va a la derecha del título** (el botón `icono` de 44 px, que se hizo para ir junto a un campo):
+  dictar rellena el título, el día y la hora, así que es de donde se empieza, y suelto era una fila
+  entera. El **aviso es una campana al final de la fila de la hora**, no una fila de cinco píldoras
+  debajo (etiqueta y dos líneas de opciones, ~130 px): avisar es «a qué hora», y ahí está. Es un
+  `select` nativo con la campana pintada encima y `opacity-0`: en el móvil abre el selector del sistema,
+  que **no se recorta dentro del sheet** (un menú propio, como el de las vistas, quedaría cortado por
+  su scroll), y se lee como «Avisar, combobox». Apagada si no hay aviso; con aviso se tinta del color de
+  marca y **debajo, solo entonces, una línea** dice cuánto y a quién le llega. Solo en un plan con hora:
+  en todo el día, cumpleaños y vacaciones no hay campana y la fila de la hora vuelve a dos columnas.
 
 **«Mañana» sube de noche** (`mananaVaPrimero`). La pregunta que se hace al acostarse es «¿qué hay
 mañana?», y con la tarjeta del día encima, la compra y las tareas, había que bajar para leerla. Sube

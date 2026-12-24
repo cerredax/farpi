@@ -1,12 +1,12 @@
 'use client'
 
+import { Bell } from 'lucide-react'
 import { useEffect, useId } from 'react'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { DeleteButton } from '@/components/ui/DeleteButton'
 import { Field } from '@/components/ui/Field'
-import { SelectChip } from '@/components/ui/SelectChip'
 import { SheetFooter } from '@/components/ui/SheetFooter'
 import { useDictado } from '@/hooks/useDictado'
 import { buildAssignees } from '@/lib/assignees'
@@ -86,6 +86,9 @@ export function EventSheet({
   useEffect(() => {
     if (!open) cancelarDictado()
   }, [open, cancelarDictado])
+
+  // El aviso solo lo admite un plan con hora: ahí vive su campana (ver la fila de la hora).
+  const conAviso = s.draft.kind === 'evento' && !s.draft.all_day
 
   const esSerie = mode === 'edit' && !!initial?.recurrence_group_id && !!onDeleteSeries
 
@@ -177,23 +180,22 @@ export function EventSheet({
         {/* En vacaciones y descansos el título sobra: el tipo ya dice lo que es,
             y el placeholder enseña con qué nombre se va a guardar. */}
         <Field label={s.esCumple ? t.deQuien : s.tituloOpcional ? t.tituloOpcional : t.titulo} htmlFor="event-title">
-          <input
-            id="event-title"
-            ref={firstFieldRef}
-            type="text"
-            value={s.draft.title}
-            onChange={e => s.patch({ title: e.target.value })}
-            placeholder={s.esVacaciones ? t.placeholders.vacaciones : s.esDescanso ? t.placeholders.descanso : s.esFestivo ? t.placeholders.festivo : s.esCumple ? t.placeholders.cumple : t.placeholders.evento}
-            className="field-input"
-          />
-        </Field>
-
-        {mode === 'create' && s.draft.kind === 'evento' && dictado.soportado && (
-          <div className="space-y-2">
-            <BotonMicrofono dictado={dictado} />
-            <ErrorDeDictado dictado={dictado} />
+          {/* **El micro va en la fila del título**, a su derecha (24-12-2026): dictar rellena el título, el día y la
+              hora, así que es de donde se empieza, y como botón suelto ocupaba una fila entera del formulario. */}
+          <div className="flex gap-2">
+            <input
+              id="event-title"
+              ref={firstFieldRef}
+              type="text"
+              value={s.draft.title}
+              onChange={e => s.patch({ title: e.target.value })}
+              placeholder={s.esVacaciones ? t.placeholders.vacaciones : s.esDescanso ? t.placeholders.descanso : s.esFestivo ? t.placeholders.festivo : s.esCumple ? t.placeholders.cumple : t.placeholders.evento}
+              className="field-input min-w-0 flex-1"
+            />
+            {mode === 'create' && s.draft.kind === 'evento' && <BotonMicrofono dictado={dictado} />}
           </div>
-        )}
+          {mode === 'create' && s.draft.kind === 'evento' && <ErrorDeDictado dictado={dictado} />}
+        </Field>
 
         <Field label={t.descripcion} htmlFor="event-description">
           <textarea id="event-description" value={s.draft.description} onChange={e => s.patch({ description: e.target.value })} placeholder={t.descripcionPlaceholder} rows={2} className="field-input resize-none" />
@@ -279,44 +281,51 @@ export function EventSheet({
 
         {!s.draft.all_day && !s.esVacaciones && (
           <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-3">
+            {/* **El aviso es una campana al final de la fila de la hora** (24-12-2026), no una fila de píldoras
+                debajo: avisar es «a qué hora», y ahí está. Solo en un plan con hora. Un cumpleaños o unas
+                vacaciones ocupan días enteros, y «30 minutos antes de las 00:00» no es un aviso sino una alarma
+                a medianoche; el resumen de las siete ya los cuenta. Llega a **toda la casa** que tenga los avisos
+                activados, como el resumen del día. Sin aviso es lo normal y lo que viene puesto: nada cambia para
+                quien no lo toca. Es un `select` nativo (en el móvil abre el selector del sistema, que no se recorta
+                dentro del sheet) con la campana pintada encima, tintada cuando hay aviso. */}
+            <div className={`grid items-end gap-3 ${conAviso ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2'}`}>
               <Field label={t.inicio} htmlFor="event-start">
                 <input id="event-start" type="time" value={s.draft.start_time} onChange={e => s.patch({ start_time: e.target.value })} className="field-input" aria-describedby={s.guardarSinHora ? idAyudaHora : undefined} />
               </Field>
               <Field label={t.fin} htmlFor="event-end">
                 <input id="event-end" type="time" value={s.draft.end_time} onChange={e => s.patch({ end_time: e.target.value })} className="field-input" />
               </Field>
+              {conAviso && (
+                <div className="relative h-[46px] w-[46px] rounded-xl focus-within:ring-2 focus-within:ring-primary-strong">
+                  <span
+                    aria-hidden
+                    className={`flex h-full w-full items-center justify-center rounded-xl border transition-colors ${
+                      s.draft.remind_before_minutes !== null ? 'border-primary-strong bg-primary-strong text-white' : 'border-line bg-canvas text-muted'
+                    }`}
+                  >
+                    <Bell size={18} strokeWidth={2.2} fill={s.draft.remind_before_minutes !== null ? 'currentColor' : 'none'} />
+                  </span>
+                  <select
+                    aria-label={t.avisar}
+                    value={s.draft.remind_before_minutes === null ? '' : String(s.draft.remind_before_minutes)}
+                    onChange={e => s.patch({ remind_before_minutes: e.target.value === '' ? null : Number(e.target.value) })}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  >
+                    <option value="">{t.sinAviso}</option>
+                    {ANTELACIONES_DE_AVISO.map(a => (
+                      <option key={a.minutos} value={a.minutos}>{t.antelaciones[a.minutos]}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
             {s.guardarSinHora && <p id={idAyudaHora} className="text-xs text-muted">{t.sinHoraEsTodoElDia}</p>}
-          </div>
-        )}
-
-        {/* El aviso, solo en un plan con hora. Un cumpleaños o unas vacaciones
-            ocupan días enteros, y «30 minutos antes de las 00:00» no es un aviso
-            sino una alarma a medianoche; el resumen de las siete ya los cuenta.
-            Llega a **toda la casa** que tenga los avisos activados, como el
-            resumen del día. Sin aviso es lo normal y lo que viene puesto: nada
-            cambia para quien no lo toca. */}
-        {s.draft.kind === 'evento' && !s.draft.all_day && (
-          <Field label={t.avisar} spacing="group">
-            <div className="flex flex-wrap gap-2">
-              <SelectChip selected={s.draft.remind_before_minutes === null} onClick={() => s.patch({ remind_before_minutes: null })}>
-                {t.sinAviso}
-              </SelectChip>
-              {ANTELACIONES_DE_AVISO.map(a => (
-                <SelectChip
-                  key={a.minutos}
-                  selected={s.draft.remind_before_minutes === a.minutos}
-                  onClick={() => s.patch({ remind_before_minutes: a.minutos })}
-                >
-                  {t.antelaciones[a.minutos]}
-                </SelectChip>
-              ))}
-            </div>
             {s.draft.remind_before_minutes !== null && (
-              <p className="text-xs text-muted">{t.leLlega}</p>
+              <p className="text-xs text-muted">
+                <span className="font-bold text-ink">{t.antelaciones[s.draft.remind_before_minutes as keyof typeof t.antelaciones]}</span> · {t.leLlega}
+              </p>
             )}
-          </Field>
+          </div>
         )}
 
         {/* De quién es no aplica a un cumpleaños de fuera: no es de nadie de la

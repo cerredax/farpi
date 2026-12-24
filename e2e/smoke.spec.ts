@@ -375,7 +375,7 @@ test('un plan con hora puede pedir que se avise antes, y se guarda', async ({ pa
   await sheet.locator('#event-date').fill('2027-04-12')
 
   // Sin hora no hay cuándo avisar: pedirlo y guardar dice qué falta.
-  await sheet.getByRole('button', { name: '30 minutos antes' }).click()
+  await sheet.getByRole('combobox', { name: 'Avisar' }).selectOption('30')
   await sheet.locator(GUARDAR_EVENTO).click()
   await expect(sheet.getByText('Pon la hora de inicio para que el aviso sepa cuándo llegar.')).toBeVisible()
 
@@ -389,21 +389,62 @@ test('un plan con hora puede pedir que se avise antes, y se guarda', async ({ pa
   expect(guardado.remind_before_minutes).toBe(30)
 })
 
+// El micro y el aviso no ocupan filas propias (24-12-2026): el micro va a la derecha del título y el aviso es una
+// campana al final de la fila de la hora. Se mide que comparten fila y que miden lo que se puede tocar.
+test('en el sheet de un plan, el micro va con el título y el aviso con la hora, sin filas propias', async ({ page }) => {
+  await page.addInitScript(() => {
+    const R = class { start() {} stop() {} abort() {} addEventListener() {} }
+    Object.assign(window, { webkitSpeechRecognition: R, SpeechRecognition: R })
+  })
+  await page.goto('/calendar')
+  await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
+  const sheet = page.getByRole('dialog', { name: 'Apuntar en el calendario' })
+  // El sheet entra deslizándose: se mide cuando ha dejado de moverse.
+  await expect.poll(async () => (await sheet.locator('#event-title').boundingBox())?.y, { timeout: 5000 }).toBeLessThan(800)
+  await page.waitForTimeout(500)
+  const caja = async (l: ReturnType<typeof sheet.locator>) => (await l.boundingBox())!
+  const mismaFila = (a: { y: number; height: number }, b: { y: number; height: number }) => a.y < b.y + b.height && b.y < a.y + a.height
+
+  const titulo = await caja(sheet.locator('#event-title'))
+  const micro = await caja(sheet.getByRole('button', { name: 'Dictar con la voz' }))
+  expect(mismaFila(titulo, micro), 'el micro va en la fila del título').toBe(true)
+  expect(micro.x, 'y a su derecha').toBeGreaterThanOrEqual(titulo.x + titulo.width - 0.5)
+  expect(micro.width).toBeGreaterThanOrEqual(44)
+  expect(micro.height).toBeGreaterThanOrEqual(44)
+
+  const fin = await caja(sheet.locator('#event-end'))
+  const campana = await caja(sheet.getByRole('combobox', { name: 'Avisar' }))
+  expect(mismaFila(fin, campana), 'la campana va en la fila de la hora').toBe(true)
+  expect(campana.x, 'y a la derecha del fin').toBeGreaterThanOrEqual(fin.x + fin.width - 0.5)
+  expect(campana.width).toBeGreaterThanOrEqual(44)
+  expect(campana.height).toBeGreaterThanOrEqual(44)
+  // La hora sigue pudiéndose escribir con la campana al lado: los dos campos caben en su columna.
+  expect(fin.width, 'el campo de la hora no se queda estrecho').toBeGreaterThanOrEqual(110)
+
+  // Sin aviso la campana está apagada; con aviso se tinta y la fila de abajo lo dice.
+  const aviso = sheet.getByRole('combobox', { name: 'Avisar' })
+  await expect(sheet.getByText('Le llega a quien tenga los avisos activados en Ajustes.')).toHaveCount(0)
+  await aviso.selectOption('30')
+  await expect(sheet.getByText('Le llega a quien tenga los avisos activados en Ajustes.')).toBeVisible()
+  await aviso.selectOption('')
+  await expect(sheet.getByText('Le llega a quien tenga los avisos activados en Ajustes.')).toHaveCount(0)
+})
+
 test('el aviso no se ofrece en un evento de todo el día ni en un cumpleaños', async ({ page }) => {
   await page.goto('/calendar')
   await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
   const sheet = page.getByRole('dialog', { name: 'Apuntar en el calendario' })
-  await expect(sheet.getByRole('button', { name: '30 minutos antes' })).toBeVisible()
+  await expect(sheet.getByRole('combobox', { name: 'Avisar' })).toBeVisible()
 
   // Todo el día: no hay hora de la que restar.
   await sheet.getByRole('switch').click()
-  await expect(sheet.getByRole('button', { name: '30 minutos antes' })).toHaveCount(0)
+  await expect(sheet.getByRole('combobox', { name: 'Avisar' })).toHaveCount(0)
   await sheet.getByRole('switch').click()
-  await expect(sheet.getByRole('button', { name: '30 minutos antes' })).toBeVisible()
+  await expect(sheet.getByRole('combobox', { name: 'Avisar' })).toBeVisible()
 
   // Un cumpleaños ocupa el día entero y ya lo cuenta el resumen de las siete.
   await sheet.locator('#event-kind').selectOption('cumple')
-  await expect(sheet.getByRole('button', { name: '30 minutos antes' })).toHaveCount(0)
+  await expect(sheet.getByRole('combobox', { name: 'Avisar' })).toHaveCount(0)
 })
 
 test('un aviso pedido y luego pasado a «todo el día» se guarda sin aviso', async ({ page }) => {
@@ -413,7 +454,7 @@ test('un aviso pedido y luego pasado a «todo el día» se guarda sin aviso', as
   await sheet.locator('#event-title').fill('Cambia de idea')
   await sheet.locator('#event-date').fill('2027-04-13')
   await sheet.locator('#event-start').fill('09:00')
-  await sheet.getByRole('button', { name: '1 hora antes' }).click()
+  await sheet.getByRole('combobox', { name: 'Avisar' }).selectOption('60')
   await sheet.getByRole('switch').click() // ahora es de todo el día
   await sheet.locator(GUARDAR_EVENTO).click()
   await expect(sheet).toHaveAttribute('inert', '')

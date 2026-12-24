@@ -155,6 +155,29 @@ test('en la agenda, la fecha de cada día con algo lleva su chip corto', async (
   expect(piezas.dibujoAntes, 'y el dibujo va delante').toBe(true)
   expect(piezas.alto, 'una fila, no dos').toBeLessThan(30)
 
+  // **La fecha son dos filas, no tres** (24-12-2026): `17 MIÉ` —el número y el día de la semana juntos— y debajo el
+  // tiempo. Una fila de un solo evento no crece por ella (46 px, eran ~59), y el día más ancho cabe en la columna.
+  const filas = await primero.evaluate(el => {
+    const time = el.closest('time')!
+    const [numero, dia] = [...time.querySelector('div')!.children] as HTMLElement[]
+    const [n, d, c] = [numero, dia, el].map(x => x.getBoundingClientRect())
+    const fila = time.querySelector('div')!
+    // El día de la semana más ancho de cada idioma, escrito en la propia fila.
+    const ancho = (texto: string) => { dia.textContent = texto; return fila.getBoundingClientRect().width }
+    return {
+      mismaFila: n.top < d.bottom && d.top < n.bottom,
+      numeroAntes: n.right <= d.left + 0.5,
+      tiempoDebajo: c.top >= Math.max(n.bottom, d.bottom) - 0.5,
+      alto: time.getBoundingClientRect().height,
+      anchos: ['dom', 'lun', 'mar', 'wed', 'mon'].map(ancho),
+    }
+  })
+  expect(filas.mismaFila, 'el número y el día de la semana van en la misma fila').toBe(true)
+  expect(filas.numeroAntes, 'el número delante').toBe(true)
+  expect(filas.tiempoDebajo, 'el tiempo, debajo de los dos').toBe(true)
+  expect(filas.alto, 'la fecha mide dos filas').toBeLessThanOrEqual(50)
+  for (const ancho of filas.anchos) expect(ancho, 'la fila de la fecha cabe en la columna (con ~1 px de aire por lado)').toBeLessThanOrEqual(47)
+
   // Con frío sigue lejos de tocar nada: `-5°` (un signo más) se sale menos que `14°` y `-10°` ~4 px por cada lado,
   // aún dentro de los 8 px de aire (mide el hueco que queda hasta el borde de la fila y hasta los eventos).
   const frio = await primero.evaluate(el => {

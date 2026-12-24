@@ -160,13 +160,17 @@ function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, on
         {/* La fecha entera, solo para quien escucha: el chip dice "13 JUE" y a oídas se
             leía "trece jueves". */}
         <span className="sr-only">{dayLabel}</span>
-        <span className="text-sm font-black leading-none" aria-hidden>{format(day, 'd')}</span>
-        <span
-          aria-hidden
-          className={`mt-0.5 text-[11px] font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
-        >
-          {format(day, 'EEE', { locale })}
-        </span>
+        {/* El número y el día de la semana **en una fila** (`17 MIÉ`): con el tiempo debajo, la fecha son dos
+            filas y no tres, y una fila de un solo evento no crece por ella. */}
+        <div className="flex items-baseline gap-0.5">
+          <span className="text-sm font-black leading-none" aria-hidden>{format(day, 'd')}</span>
+          <span
+            aria-hidden
+            className={`text-[11px] font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
+          >
+            {format(day, 'EEE', { locale })}
+          </span>
+        </div>
         {mostrarMes && (
           <span aria-hidden className="mt-0.5 text-[11px] font-bold uppercase leading-none text-muted">
             {format(day, 'MMM', { locale })}

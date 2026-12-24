@@ -2041,7 +2041,11 @@ decisiones, cada una con su porqué:
   comparte fila con el título (le quedan unos 150 px) y una quinta pestaña no cabía. Va como chip
   **no pulsable** (`ChipTiempo`): bajo la fecha en Agenda (dibujo y máxima **en una fila**, `☀️ 14°`:
   mide ~47 px en una columna de 44 y se sale ~2 px por cada lado, en el aire que la rodea; se probó
-  a ensanchar la columna a 48 y los títulos largos de la agenda dejaban de caber en dos líneas), bajo el número de cada columna en Semana (con la mínima), en su propia
+  a ensanchar la columna a 48 y los títulos largos de la agenda dejaban de caber en dos líneas).
+  **La fecha de la Agenda son dos filas** (24-12-2026): `17 MIÉ` —el número y el día de la semana
+  juntos, hasta 46 px con `wed`— y debajo el tiempo; eran tres, y una fila de un solo evento crecía por
+  ella (la fecha pasa de ~59 a 46 px de alto). Poner también el tiempo en esa misma fila pediría ~90 px
+  de columna, que se los quitaría a los títulos, bajo el número de cada columna en Semana (con la mínima), en su propia
   línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
   mes sí, desde el 23-12-2026** (ver «El mes y las horas»): hasta entonces no, porque las celdas
   parecían no tener sitio.

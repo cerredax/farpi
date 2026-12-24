@@ -1141,8 +1141,8 @@ test('en Inicio, cada ítem dice sus unidades', async ({ page }) => {
   await page.goto('/home')
   await page.waitForTimeout(1000)
 
-  // La sección abre plegada: el pliegue nombra las otras listas, y Casa es una.
-  const cestas = page.getByRole('button', { expanded: false }).filter({ hasText: 'Casa' }).first()
+  // La sección abre plegada, con su botón «Ver todas las listas».
+  const cestas = page.getByRole('button', { name: 'Ver todas las listas', expanded: false })
   await cestas.click()
 
   // Acotado a su sección: fuera de ella hay más sitios donde sale la compra, y
@@ -1164,7 +1164,7 @@ test('en Inicio, lo que falta va por cestas y el nombre de la lista se dice una 
   await page.goto('/home')
   await page.waitForTimeout(1000)
 
-  await page.getByRole('button', { expanded: false }).filter({ hasText: 'Casa' }).first().click()
+  await page.getByRole('button', { name: 'Ver todas las listas', expanded: false }).click()
 
   const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
 
@@ -1183,9 +1183,9 @@ test('en Inicio, lo que falta va por cestas y el nombre de la lista se dice una 
   await expect(plegar).toBeVisible()
   await expect(plegar).toHaveText('')
 
-  // Y al plegarlo vuelve el pliegue, que nombra las listas de las que no se ve nada.
+  // Y al plegarlo vuelve el botón «Ver todas las listas».
   await plegar.click()
-  await expect(seccion.getByRole('button', { expanded: false })).toContainText('Casa')
+  await expect(seccion.getByRole('button', { name: 'Ver todas las listas', expanded: false })).toBeVisible()
 })
 
 // Un plan terminado se puede desplegar y editar desde Inicio.
@@ -2126,4 +2126,23 @@ test('un presupuesto aceptado se apunta en el mes que se paga', async ({ page })
   await expect(page.locator('section[aria-label="El día a día"]')).toContainText('Pintar el salón')
 })
 
+})
+
+// «Los que más repetís» en Comidas (24-12-2026): sin teclear nada salen **solo los primeros** (`PLATOS_MAS_REPETIDOS`),
+// no el catálogo entero en un recuadro con scroll; al teclear vuelve el catálogo buscable.
+test('al apuntar una comida, «Los que más repetís» no saca toda la lista', async ({ page }) => {
+  await page.goto('/meals')
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Añadir comida' }).first().click()
+  const hoja = page.getByRole('dialog', { name: 'Añadir comida' })
+  const rotulo = hoja.getByText('Los que más repetís')
+  await expect(rotulo).toBeVisible()
+  const botones = rotulo.locator('xpath=following-sibling::div[1]/button')
+  const sinTeclear = await botones.count()
+  expect(sinTeclear).toBeGreaterThan(0)
+  expect(sinTeclear, 'solo los más repetidos').toBeLessThanOrEqual(6)
+
+  // Al teclear sigue siendo el catálogo: lo que coincide, sin el tope de seis.
+  await hoja.locator('#meal-name').fill('a')
+  await expect(hoja.getByText(/^Ya lo habéis hecho \(\d+\)$/)).toBeVisible()
 })

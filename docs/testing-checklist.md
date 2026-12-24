@@ -122,7 +122,7 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] **La tarjeta de hoy es blanca y compacta.** Saludo en pequeño con el tiempo a su lado si hay
       ciudad, sin casita ni saludo grande. «Lo demás por hacer» dice «18 jun», no «06/18».
 - [ ] **La compra se ve sin desplegar.** Salen las tres primeras cosas de la cesta principal, con su
-      check, y un pliegue «Y 10 más · Casa, Farmacia…» que abre todas las listas. Marcar una sin
+      check, y un botón «Ver todas las listas ⌄» que las abre todas. Marcar una sin
       abrir nada la quita. Con pocas cosas y una sola lista, no hay pliegue.
 - [ ] **Una sola superficie.** Planes, tareas y menú comparten recuadro con líneas entre ellos, sin
       cajas dentro de cajas. En escritorio van en tres columnas del mismo ancho; a 1023 px, apilados.
@@ -340,6 +340,8 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Mientras se escribe salen las **coincidencias del historial** de toda la familia;
       con el campo vacío, no sale ninguna.
 - [ ] Con el campo vacío, pulsar el `+` no apunta nada y el navegador dice que falta.
+- [ ] **«Añadir a <lista>» lleva el micro en la fila del ítem**, a la derecha del campo (no debajo de las
+      sugerencias), y solo si el navegador sabe dictar; al editar un ítem no hay micro.
 - [ ] **Compartir es de todas las listas** (24-12-2026): en Listas, un botón en la fila del buscador, el micro y el `+`
       manda **lo que falta de todas** en un solo mensaje, cada lista bajo su nombre y separadas por una línea en
       blanco; las que están al día no salen. Dentro de una lista **ya no hay** botón de compartir. Solo aparece
@@ -363,7 +365,8 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Vista Semana funciona. **En escritorio arranca hoy** (siete días desde hoy, no lunes-domingo), las
       flechas pasan de siete en siete y «Hoy» solo sale estando en otra semana (en el móvil, «Volver a hoy»).
 - [ ] **Inicio**: el saludo va en verde de marca y negrita; con ciudad elegida, desde `sm` dice la ciudad a su lado.
-- [ ] Se puede crear comida.
+- [ ] Se puede crear comida. **Sin teclear nada, «Los que más repetís» saca solo los seis primeros platos**
+      (no toda la lista); al escribir en «Plato», vuelve el catálogo que coincide (`Ya lo habéis hecho (N)`).
 - [ ] Se puede editar comida.
 - [ ] Se puede borrar comida.
 - [ ] Fecha por defecto usa fecha local.

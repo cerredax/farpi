@@ -40,8 +40,8 @@ recomendado».
   atrasada; lo atrasado se arrastra a hoy. En móvil, si hay más de dos franjas apuntadas, el menú
   adelanta comida y cena cuando las hay y deja desplegar el resto. Tocar
   un plan lo abre en edición. «Listas de casa» enseña **las tres primeras cosas de la cesta
-  principal** —la que más tiene pendiente, la misma a la que apunta su `+`— y un pliegue que dice
-  cuántas más hay y en qué otras listas; abierto, cada lista con lo suyo. Planes, tareas y menú
+  principal** —la que más tiene pendiente, la misma a la que apunta su `+`— y un botón
+  «Ver todas las listas» con chevron; abierto, cada lista con lo suyo. Planes, tareas y menú
   son **una sola superficie con separadores** y, en escritorio, **tres columnas** (por debajo de
   `lg`, apilados). **La cabecera de la app dice la fecha de hoy** («Miércoles, 17 de junio»), donde
   las demás pantallas dicen su nombre; el nombre queda para los lectores de pantalla.
@@ -260,13 +260,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1294 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **355 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1296 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **357 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1294 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1296 pruebas correctas y ninguna saltada** (24-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

@@ -4,7 +4,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet'
 import { Field } from '@/components/ui/Field'
 import { SheetFooter } from '@/components/ui/SheetFooter'
 import { Suggestions } from '@/components/ui/Suggestions'
-import { PLATOS_SUGERIDOS } from '@/lib/constants'
+import { PLATOS_MAS_REPETIDOS, PLATOS_SUGERIDOS } from '@/lib/constants'
 import { getLocalDateString } from '@/lib/date-utils'
 import { editableMealSlots, mealSlotHasCourses } from '@/lib/meal-slots'
 import { borradorDeComida } from '@/lib/meals'
@@ -104,9 +104,10 @@ export function MealSheet({
   // El campo "Plato" hace de buscador del recetario: lo que se teclea filtra los
   // platos ya cocinados. Con tope de 5 no se veía como tal —salían siempre los
   // mismos y había que reescribir el resto—, así que aquí se abre el catálogo
-  // entero y el bloque pasa a ser scrollable.
-  const sugerencias = selectSuggestions(historial, draft.name, PLATOS_SUGERIDOS)
+  // entero y el bloque pasa a ser scrollable. **Pero sin teclear nada solo salen los más repetidos**
+  // (`PLATOS_MAS_REPETIDOS`), no toda la lista (24-12-2026).
   const buscando = draft.name.trim().length > 0
+  const sugerencias = selectSuggestions(historial, draft.name, buscando ? PLATOS_SUGERIDOS : PLATOS_MAS_REPETIDOS)
 
   // El comedor y la comida se apuntan por platos; un desayuno, con uno solo.
   const porPlatos = mealSlotHasCourses(draft.slot)
@@ -195,7 +196,7 @@ export function MealSheet({
           <Suggestions
             values={sugerencias}
             onPick={name => patch({ name })}
-            scroll
+            scroll={buscando}
             label={buscando
               ? t.yaLoHabeisHecho(sugerencias.length)
               : t.losQueMasRepetis}

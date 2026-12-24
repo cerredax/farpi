@@ -111,7 +111,6 @@ export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd,
   const cestaPrincipal = cestas.find(c => c.id === principal) ?? cestas[0]
   const alaVista = cestaPrincipal?.items.slice(0, A_LA_VISTA) ?? []
   const ocultas = items.length - alaVista.length
-  const otras = cestas.filter(c => c.id !== cestaPrincipal?.id)
 
   return (
     <HomeSection
@@ -176,27 +175,21 @@ export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd,
           cestas los dice cada grupo encima de lo suyo, y repetirlos aquí era la
           lista de listas dos veces. La flecha es lo único que vuelve a plegar, así
           que se queda; sin texto necesita nombre a oídas, y lo dice `aria-label`.
-          Plegado lo dice su propio texto: cuántas más, y dónde. */}
+          Plegado lo dice su propio texto, «Ver todas las listas» con el chevron al lado (24-12-2026): antes decía
+          «Y 10 más · Farmacia, Casa», que se leía como una cifra suelta y no como un botón. */}
       {(abierto || ocultas > 0) && (
         <button
           type="button"
           onClick={() => setAbierto(a => !a)}
           aria-expanded={abierto}
           aria-label={abierto ? t.inicio.cesta.plegar : undefined}
-          className="flex min-h-11 w-full items-center gap-2 border-t border-hairline px-4 text-left transition-colors hover:bg-surface"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-hairline px-4 text-sm font-semibold text-primary-strong transition-colors hover:bg-surface"
         >
-          {!abierto && (
-            <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
-              <span className="flex-shrink-0 font-semibold text-ink">{t.inicio.cesta.yMas(ocultas)}</span>
-              {otras.length > 0 && (
-                <span className="min-w-0 truncate font-medium text-muted">· {otras.map(c => c.name).join(', ')}</span>
-              )}
-            </span>
-          )}
+          {!abierto && t.inicio.cesta.desplegar}
           <ChevronDown
             size={16}
             strokeWidth={2.4}
-            className={`ml-auto flex-shrink-0 text-muted transition-transform ${abierto ? 'rotate-180' : ''}`}
+            className={`flex-shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`}
           />
         </button>
       )}

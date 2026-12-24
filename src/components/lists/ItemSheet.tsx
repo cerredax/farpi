@@ -95,16 +95,21 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPo
     >
       <form id="item-form" onSubmit={handleSubmit} className="px-5 pt-1 pb-2 space-y-4">
         <Field label={t.item} htmlFor="item-text">
-          <input
-            id="item-text"
-            ref={firstFieldRef}
-            type="text"
-            value={draft.text}
-            onChange={e => patch({ text: e.target.value })}
-            placeholder={t.ejemplo}
-            required
-            className="field-input"
-          />
+          {/* **El micro va en la fila del ítem**, a su derecha (24-12-2026), como en el título de un plan: era un botón
+              suelto debajo del campo y de las sugerencias, y gastaba una fila entera del formulario. */}
+          <div className="flex gap-2">
+            <input
+              id="item-text"
+              ref={firstFieldRef}
+              type="text"
+              value={draft.text}
+              onChange={e => patch({ text: e.target.value })}
+              placeholder={t.ejemplo}
+              required
+              className="field-input min-w-0 flex-1"
+            />
+            {mode === 'create' && dictado.soportado && <BotonMicrofono dictado={dictado} disabled={dictadoGuardando} />}
+          </div>
           <Suggestions
             values={sugerencias}
             onPick={text => patch({ text })}
@@ -112,10 +117,9 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPo
           />
         </Field>
 
-        {/* Dictar solo al apuntar algo nuevo; sin soporte, el botón no se pinta. */}
+        {/* Dictar solo al apuntar algo nuevo; sin soporte, el botón no se pinta (está en la fila del ítem). */}
         {mode === 'create' && dictado.soportado && (
           <div className="space-y-2">
-            <BotonMicrofono dictado={dictado} disabled={dictadoGuardando} />
             <ErrorDeDictado dictado={dictado} />
             <PropuestaDeItems dictado={dictadoDeLista} />
           </div>

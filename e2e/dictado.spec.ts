@@ -402,3 +402,25 @@ test('el micrófono no se queda abierto: se corta al ocultarse la página y a lo
   await expect(boton).toHaveAttribute('aria-label', 'Procesando lo que has dicho…')
   expect(await paradas()).toBe(2)
 })
+
+// «Añadir compra»: el micro va en la **fila del ítem**, a la derecha del campo (24-12-2026), y no como un botón suelto
+// debajo del campo y de las sugerencias.
+test('en «Añadir a Compra» el micro está en la misma fila que el campo del ítem', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await conVoz(page, 'leche')
+  await page.goto('/home')
+  await page.getByRole('button', { name: 'Apuntar algo', exact: true }).click()
+  await page.getByRole('dialog', { name: '¿Qué quieres apuntar?' }).getByRole('button', { name: 'Algo en Compra' }).click()
+  const hoja = page.getByRole('dialog', { name: 'Añadir a Compra' })
+  await expect(hoja).toBeVisible()
+  await page.waitForTimeout(600) // acaba de subir el sheet: se mide ya quieto
+  const campo = await hoja.locator('#item-text').boundingBox()
+  const micro = await hoja.getByRole('button', { name: 'Dictar con la voz' }).boundingBox()
+  expect(campo && micro).toBeTruthy()
+  // Misma fila (se solapan en vertical), el micro a la derecha del campo y sin salirse de la pantalla.
+  expect(micro!.y).toBeLessThan(campo!.y + campo!.height)
+  expect(campo!.y).toBeLessThan(micro!.y + micro!.height)
+  expect(micro!.x).toBeGreaterThanOrEqual(campo!.x + campo!.width)
+  expect(micro!.x + micro!.width).toBeLessThanOrEqual(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})

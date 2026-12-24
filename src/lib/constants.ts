@@ -195,6 +195,13 @@ export const HORAS_MINIMAS_AGENDA = 6
 export const PLATOS_SUGERIDOS = 30
 
 /**
+ * Cuántos platos se ofrecen como «Los que más repetís» **antes de teclear nada**: los primeros, que caben en una o
+ * dos filas. Salía el catálogo entero (hasta 30, en un recuadro con scroll) y se leía como una lista que hay que
+ * recorrer; en cuanto se teclea, el bloque vuelve a ser el catálogo buscable de `PLATOS_SUGERIDOS`.
+ */
+export const PLATOS_MAS_REPETIDOS = 6
+
+/**
  * Con cuántos días de antelación se avisa de que un documento caduca. Lo
  * comparten la tarjeta del documento y el recordatorio del cron, para que
  * "caduca pronto" signifique lo mismo en pantalla y en el aviso.

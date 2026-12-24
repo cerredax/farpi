@@ -82,9 +82,9 @@ export const inicio: typeof es = {
     vacia: 'The basket is empty, for now',
     apuntarEn: (cesta: string) => `Add something to ${cesta}`,
     apuntarEnLaLista: 'Add something to the list',
-    verTodas: 'See all lists',
+    verTodas: 'Go to Lists',
+    desplegar: 'See all lists',
     plegar: 'Collapse the lists',
-    yMas: (n: number) => (n === 1 ? 'And 1 more' : `And ${n} more`),
     yaTeneis: (texto: string) => `You've got "${texto}", remove it from what's missing`,
   },
 

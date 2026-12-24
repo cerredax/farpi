@@ -2330,9 +2330,10 @@ cumpleaños— el recuadro se apaga solo (`empty:hidden`) y no queda una caja bl
 decía *dónde* faltaba algo pero no *qué*, y la pregunta de la puerta del súper —«¿hace falta
 leche?»— obligaba a abrirla. Ahora se ven **las tres primeras cosas de la cesta principal** —la
 misma a la que apunta el `+`, que se pasa desde `HomeView` y no se recalcula: un empate se rompería
-distinto— y el pliegue dice cuántas más hay y **en qué otras listas**, que era lo único que daba la
-versión anterior. Siguen valiendo la regla de agosto (**ni total por cesta ni el nombre de la lista
-repetido**: la principal encabeza sus filas, el pliegue nombra las demás y abierto cada una va
+distinto— y el pliegue es un botón **«Ver todas las listas» con un chevron** (24-12-2026; antes decía «Y 10 más ·
+Farmacia, Casa», que se leía como una cifra suelta y no como un botón; el enlace del pie a la pantalla de Listas
+pasó a «Ir a Listas» para no repetir el texto). Siguen valiendo la regla de agosto (**ni total por cesta ni el
+nombre de la lista repetido**: la principal encabeza sus filas y abierto cada una va
 encima de lo suyo) y que el pliegue y el despliegue se toquen en el mismo sitio, **debajo**; antes
 el botón estaba arriba y saltaba al abrir. Sin nada que desplegar —todo a la vista y ninguna otra
 lista— no hay botón.

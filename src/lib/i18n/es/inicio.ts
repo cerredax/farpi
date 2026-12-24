@@ -97,10 +97,9 @@ export const inicio = {
     vacia: 'La cesta está vacía, de momento',
     apuntarEn: (cesta: string) => `Apuntar algo en ${cesta}`,
     apuntarEnLaLista: 'Apuntar algo en la lista',
-    verTodas: 'Ver todas las listas',
+    verTodas: 'Ir a Listas',
+    desplegar: 'Ver todas las listas',
     plegar: 'Plegar las listas',
-    /** Lo que no cabe a la vista de la cesta principal y lo que queda en las demás. */
-    yMas: (n: number) => (n === 1 ? 'Y una más' : `Y ${n} más`),
     yaTeneis: (texto: string) => `Ya tenéis "${texto}", quitar de lo que falta`,
   },
 

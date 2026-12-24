@@ -280,16 +280,17 @@ test.describe('en el móvil (390 px)', () => {
     }
     await expect(seccion.getByText('Papel de cocina')).toHaveCount(0)
 
-    // El pliegue dice cuántas más hay y en qué otras listas.
+    // El pliegue es un botón «Ver todas las listas» con su chevron (24-12-2026), sin la cuenta ni los nombres.
     const pliegue = seccion.locator('[aria-expanded]')
-    await expect(pliegue).toContainText('Y 10 más')
-    await expect(pliegue).toContainText('Farmacia')
-    await expect(pliegue).not.toContainText('Compra')
+    await expect(pliegue).toHaveText('Ver todas las listas')
+    await expect(pliegue.locator('svg')).toHaveCount(1)
+    await expect(pliegue).not.toContainText('Y 10 más')
+    await expect(pliegue).not.toContainText('Farmacia')
 
-    // Marcar sin abrir nada: la fila se va y la cuenta sigue siendo de lo que no se ve.
+    // Marcar sin abrir nada: la fila se va y el pliegue sigue ahí.
     await seccion.getByRole('button', { name: 'Ya tenéis "Detergente", quitar de lo que falta' }).click()
     await expect(seccion.getByText('Detergente')).toHaveCount(0)
-    await expect(pliegue).toContainText('Y 10 más')
+    await expect(pliegue).toHaveText('Ver todas las listas')
 
     // Abierto, todo está una sola vez: lo de la vista no se repite encima de lo de las listas.
     await pliegue.click()
@@ -360,10 +361,10 @@ test.describe('en el móvil (390 px)', () => {
       expect(tareas.some(t => t.title === 'Llevar el coche al taller')).toBe(true)
     })
 
-    test('algo para la compra va a la cesta de la vista y suma al pliegue', async ({ page }) => {
+    test('algo para la compra va a la cesta de la vista y queda detrás del pliegue', async ({ page }) => {
       await page.goto('/home')
       const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
-      await expect(seccion.locator('[aria-expanded]')).toContainText('Y 10 más')
+      await expect(seccion.locator('[aria-expanded]')).toHaveText('Ver todas las listas')
 
       const menu = await abrirMenu(page)
       await menu.getByRole('button', { name: 'Algo en Compra' }).click()
@@ -371,8 +372,10 @@ test.describe('en el móvil (390 px)', () => {
       await page.locator('#item-text').fill('Pilas AAA')
       await page.locator('button[type="submit"][form="item-form"]').click()
 
-      // Cae al final de la cesta, fuera de las tres de la vista: lo dice el pliegue.
-      await expect(seccion.locator('[aria-expanded]')).toContainText('Y 11 más')
+      // Cae al final de la cesta, fuera de las tres de la vista: no se ve hasta abrir el pliegue.
+      await expect(seccion.getByText('Pilas AAA')).toHaveCount(0)
+      await seccion.locator('[aria-expanded]').click()
+      await expect(seccion.getByText('Pilas AAA')).toBeVisible()
       const cosas = await cuantoQuedaGuardado(page, 'listItems') as { text: string; list_id: string }[]
       expect(cosas.find(c => c.text === 'Pilas AAA')?.list_id).toBe('l1')
     })

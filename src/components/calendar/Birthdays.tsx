@@ -117,7 +117,7 @@ function FilaCumple({ cumple, kids, members, onEdit, apagado }: {
         type="button"
         onClick={() => onEdit(cumple)}
         aria-label={t.cumples.editar(cumple.title, detalle)}
-        className={`flex min-h-8 w-full items-center gap-2 rounded-xl px-1 text-left transition-colors hover:bg-surface ${
+        className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left transition-colors hover:bg-surface ${
           // El fondo de color de la etiqueta se queda: es lo que dice que el lila
           // es un cumpleaños y no una persona. Lo que baja es el conjunto, que es
           // lo que se lee como "esto ya pasó".
@@ -129,7 +129,7 @@ function FilaCumple({ cumple, kids, members, onEdit, apagado }: {
             familia: la abuela no es de la casa —no está dada de alta a propósito—
             y decir "Familia" ahí la metía en ella por la puerta de atrás. Es la
             etiqueta que faltaba: ni una persona ni la familia, un cumpleaños. */}
-        <span className="min-w-0 truncate text-[11px]">
+        <span className="min-w-0 truncate text-xs">
           <span
             className="etiqueta-persona px-1 py-px"
             style={{ backgroundColor: fondoDePersona(eventColor(cumple, members, kids)) }}
@@ -190,7 +190,7 @@ export function Birthdays({ cumples, kids, members, onEdit }: BirthdaysProps) {
             type="button"
             onClick={() => setVerPasados(v => !v)}
             aria-expanded={verPasados}
-            className="flex min-h-8 w-full items-center gap-1 rounded-xl px-1 text-left text-[11px] font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
+            className="flex min-h-11 w-full items-center gap-1 rounded-xl px-1 text-left text-xs font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
           >
             <ChevronDown
               size={13}

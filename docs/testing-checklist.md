@@ -82,13 +82,14 @@ mostrar el aviso. En un Android real, con el build publicado:
       en el bloque «Cumpleaños», y el de hoy **no** se repite ahí. Con una fecha a dos
       meses vista, el bloque no aparece (la ventana es de catorce días).
 - [ ] **Cumpleaños de fuera de casa.** En el calendario, `+` → "Cumpleaños": no pide hora,
-      ni de quién es, ni cada cuánto se repite, **ni el año de nacimiento** (24-12-2026): solo el nombre
-      y **el día, en una sola fila**, sin etiquetas partidas a 390 px. Pon "Abuela Carmen" y el día de
-      hoy: el botón dice "Apuntar cumpleaños". En Inicio sale arriba ("Hoy es el cumple de X", sin
-      edad), y **no** aparece además en la lista de planes de hoy. Se ve en el calendario y se puede
-      abrir para corregirlo; al eliminar, ofrece borrar solo ese año o la serie entera. **Los que ya
-      tenían año de nacimiento lo conservan**: editar uno (la abuela de la demo, 22 de junio) y que
-      Inicio y Cumpleaños sigan diciendo «cumple 68 años».
+      ni de quién es, ni cada cuánto se repite. Pregunta el día y **el año de nacimiento en una sola fila**
+      (24-12-2026: la etiqueta dice «Año de nacimiento», sin «(opcional)», para que no se parta a 390 px).
+      Pon "Abuela Carmen", el día de hoy y 1949: el botón dice "Apuntar cumpleaños". En Inicio sale arriba
+      con la edad, y **no** aparece además en la lista de planes de hoy. Apunta otro sin año de
+      nacimiento: dice "Hoy es el cumple de X", sin edad. Los dos se ven en el calendario y se pueden abrir
+      para corregirlos (editar la abuela de la demo, 22 de junio, conserva «cumple 68 años»); al eliminar,
+      ofrece borrar solo ese año o la serie entera. **Las filas del bloque «Cumpleaños» del calendario
+      miden 44 px** y el texto va a 12 px.
 - [ ] Abajo del todo, el enlace a Ajustes (solo en móvil; en escritorio está en la barra
       lateral).
 - [ ] **La fecha en la cabecera** (23-12-2026): la barra de arriba de Inicio dice «Miércoles, 17 de

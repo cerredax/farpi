@@ -182,6 +182,7 @@ export const calendario = {
     desde: 'Desde',
     hasta: 'Hasta',
     dia: 'Día',
+    anoDeNacimiento: 'Año de nacimiento',
     fecha: 'Fecha',
     inicio: 'Inicio',
     fin: 'Fin',

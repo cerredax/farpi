@@ -73,6 +73,17 @@ export function parseLocalDate(date: string): Date {
   return new Date(`${date}T12:00:00`)
 }
 
+/**
+ * Una fecha `yyyy-MM-dd` que llega de fuera —la URL (`/calendar?dia=…`) o `sessionStorage`— como `Date`
+ * local, o `null` si no es una fecha que exista. **No basta la forma**: `2026-02-30` la tiene y `new Date`
+ * la convertiría en el 2 de marzo sin quejarse, así que se comprueba que, leída, siga diciendo lo mismo.
+ */
+export function fechaDeFuera(valor: string | null | undefined): Date | null {
+  if (!valor || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null
+  const fecha = parseLocalDate(valor)
+  return Number.isNaN(fecha.getTime()) || getLocalDateString(fecha) !== valor ? null : fecha
+}
+
 /** Comprueba si dos fechas (string yyyy-MM-dd o Date) son el mismo día local. */
 export function isSameLocalDay(a: string | Date, b: string | Date): boolean {
   const toStr = (v: string | Date) =>

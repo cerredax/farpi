@@ -192,7 +192,19 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = ''
           {/* `57 % de lluvia · de 16 a 19 h`: la palabra una sola vez. Y, desde el 27-12-2026, se distingue
               lo que antes no decía nada: el 0 % («sin lluvia»), que el proveedor no dé el dato («lluvia sin
               dato») y un día de lluvia que aún no entra en las horas («sin detalle por horas aún»). */}
-          {lluviaDelDia ? (
+          {/* **Con tramos, lo mismo que Inicio** (27-12-2026): «Lluvia posible de 8 a 9 y de 17 a 19 h ·
+              hasta 57 %», con el porcentaje más alto de esas horas. Era «57 % de lluvia · de 16 a 19 h», que
+              pegaba el porcentaje del día a un tramo. */}
+          {resumen ? (
+            <>
+              {' '}
+              <span data-lluvia-del-dia className="font-bold text-lluvia-strong">
+                · <Droplet className={`${ICONO_TIEMPO} fill-current`} strokeWidth={0} />
+                {resumen.tipo === 'intermitente' ? t.lluviaIntermitente : t.lluviaPosible(cuando!)}
+                {' '}<span className="whitespace-nowrap">· {t.hasta(resumen.maxima)}</span>
+              </span>
+            </>
+          ) : lluviaDelDia ? (
             <>
               {' '}
               <span className="whitespace-nowrap">
@@ -203,11 +215,9 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = ''
           ) : (dia.lluvia === null || dia.lluvia === 0) && (
             <>{' '}<span data-lluvia-estado className="whitespace-nowrap text-muted">· {dia.lluvia === null ? t.lluviaSinDato : t.sinLluvia}</span></>
           )}
-          {resumen && (
-            <>{' '}<span className="whitespace-nowrap">· {resumen.tipo === 'intermitente' ? t.lluviaIntermitente : cuando}</span></>
-          )}
+          {/* Solo si de verdad faltan: un día de lluvia que aún no entra en las horas (del cuarto en adelante). */}
           {!conHoras && diaLluvioso && (
-            <>{' '}<span className="whitespace-nowrap text-muted">· {t.sinHorasAun}</span></>
+            <>{' '}<span data-lluvia-estado="sin-horas" className="whitespace-nowrap text-muted">· {t.sinHorasAun}</span></>
           )}
         </span>
       ) : forma === 'medio' ? (

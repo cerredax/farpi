@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { columnasALaVista, partirEventosDelDia, primeraALaVista, rangoHorario, repartirSolapados, tramoDelEvento, MINUTOS_DIA } from '@/lib/timeline'
+import { columnasALaVista, partirEventosDelDia, planesConLluvia, primeraALaVista, rangoHorario, repartirSolapados, tramoDeLluviaDelPlan, tramoDelEvento, MINUTOS_DIA } from '@/lib/timeline'
+import type { TiempoDeLaHora } from '@/lib/tiempo'
 import { HORAS_MINIMAS_AGENDA } from '@/lib/constants'
 import { event } from './fixtures'
 
@@ -223,5 +224,53 @@ test.describe('primeraALaVista', () => {
     expect(primeraALaVista(5000, 110, 7, 3)).toBe(4)
     expect(primeraALaVista(-20, 110, 7, 3)).toBe(0)
     expect(primeraALaVista(100, 0, 7, 3)).toBe(0)
+  })
+})
+
+test.describe('tramoDeLluviaDelPlan / planesConLluvia', () => {
+  const DIA = '2026-08-03'
+  /** Lluvia de 8 a 9 y de 17 a 19; el resto del día, nada. */
+  const HORAS: TiempoDeLaHora[] = Array.from({ length: 24 }, (_, hora) => ({
+    fecha: DIA, hora, codigo: 61, temp: 18,
+    lluvia: hora === 8 || hora === 17 || hora === 18 ? 60 : 5,
+  }))
+
+  test('un plan dentro de un tramo coincide; uno fuera, no', () => {
+    const reunion = event({ start_at: `${DIA}T18:30:00`, end_at: `${DIA}T19:30:00` })
+    const comida = event({ start_at: `${DIA}T13:00:00`, end_at: `${DIA}T14:00:00` })
+    expect(tramoDeLluviaDelPlan(reunion, DIA, HORAS)).toEqual({ desde: 17, hasta: 19 })
+    expect(tramoDeLluviaDelPlan(comida, DIA, HORAS)).toBeNull()
+  })
+
+  test('coincide con solaparse un minuto, y no al tocar solo el borde', () => {
+    const roza = event({ start_at: `${DIA}T16:00:00`, end_at: `${DIA}T17:01:00` })
+    const toca = event({ start_at: `${DIA}T16:00:00`, end_at: `${DIA}T17:00:00` })
+    const despues = event({ start_at: `${DIA}T19:00:00`, end_at: `${DIA}T20:00:00` })
+    expect(tramoDeLluviaDelPlan(roza, DIA, HORAS)).toEqual({ desde: 17, hasta: 19 })
+    expect(tramoDeLluviaDelPlan(toca, DIA, HORAS)).toBeNull()
+    expect(tramoDeLluviaDelPlan(despues, DIA, HORAS)).toBeNull()
+  })
+
+  test('sin horas del día no se atribuye lluvia, aunque el día la tenga', () => {
+    const reunion = event({ start_at: `${DIA}T18:30:00` })
+    expect(tramoDeLluviaDelPlan(reunion, DIA, undefined)).toBeNull()
+    expect(tramoDeLluviaDelPlan(reunion, DIA, [])).toBeNull()
+  })
+
+  test('un plan de todo el día no coincide con ninguna franja', () => {
+    const excursion = event({ start_at: `${DIA}T00:00:00`, all_day: true })
+    expect(tramoDeLluviaDelPlan(excursion, DIA, HORAS)).toBeNull()
+  })
+
+  test('un plan sin hora de fin ocupa su hora: a las 8:30 coincide con el de la mañana', () => {
+    expect(tramoDeLluviaDelPlan(event({ start_at: `${DIA}T08:30:00` }), DIA, HORAS)).toEqual({ desde: 8, hasta: 9 })
+  })
+
+  test('planesConLluvia: solo los que coinciden, en orden, y nada de otro día', () => {
+    const tarde = event({ title: 'Vecinos', start_at: `${DIA}T18:30:00` })
+    const manana = event({ title: 'Cole', start_at: `${DIA}T08:15:00` })
+    const fuera = event({ title: 'Comida', start_at: `${DIA}T13:00:00` })
+    const otroDia = event({ title: 'Mañana', start_at: '2026-08-04T18:30:00' })
+    expect(planesConLluvia([tarde, fuera, otroDia, manana], DIA, HORAS).map(p => p.event.title)).toEqual(['Cole', 'Vecinos'])
   })
 })

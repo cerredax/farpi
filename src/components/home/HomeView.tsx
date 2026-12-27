@@ -1,11 +1,10 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { startOfDay } from 'date-fns'
 import { useStore } from '@/lib/store-context'
 import { useT } from '@/lib/i18n/contexto'
 import { useIsClient } from '@/hooks/useIsClient'
-import { getGreeting } from '@/lib/date-utils'
+import { fechaDeFuera, getGreeting, getLocalDateString } from '@/lib/date-utils'
 import {
   selectCalmaDelDia,
   selectCestaDestino,
@@ -33,6 +32,7 @@ import { MenuDeAlta, type QueApuntar } from './MenuDeAlta'
 import { ResumenDelDia } from './ResumenDelDia'
 import { TiempoDeHoy } from './TiempoDeHoy'
 import { EventSheet } from '@/components/calendar/EventSheet'
+import { TiempoDelDiaSheet } from '@/components/calendar/TiempoDelDiaSheet'
 import { useTareaAMano } from '@/components/tasks/useTareaAMano'
 import { ItemSheet } from '@/components/lists/ItemSheet'
 import { AccionesDeDictado, PropuestaDeItems, useDictarItems } from '@/components/lists/useDictarItems'
@@ -41,6 +41,15 @@ import { BottomSheet } from '@/components/ui/BottomSheet'
 import { BotonAlta } from '@/components/ui/BotonAlta'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
 import type { Child, Event } from '@/types'
+
+/** Dónde guarda Inicio el día tocado en «Esta semana» mientras dura la pestaña (`YYYY-MM-DD`). */
+const CLAVE_DIA_TOCADO = 'farpi_inicio_dia_tocado'
+
+function leerDiaTocado(): Date | null {
+  try {
+    return typeof window === 'undefined' ? null : fechaDeFuera(sessionStorage.getItem(CLAVE_DIA_TOCADO))
+  } catch { return null }
+}
 
 export function HomeView() {
   const t = useT()
@@ -53,8 +62,22 @@ export function HomeView() {
   const [altaAbierta, setAltaAbierta] = useState(false)
   const [creandoPlan, setCreandoPlan] = useState(false)
   const [dictandoCompra, setDictandoCompra] = useState(false)
-  /** El día tocado en «Esta semana» (`null`: mañana). Lo leen la semana y «Lo demás por hacer». */
-  const [diaTocado, setDiaTocado] = useState<Date | null>(null)
+  /**
+   * El día tocado en «Esta semana» (`null`: mañana). Lo leen la semana y «Lo demás por hacer».
+   *
+   * **Sobrevive a salir de Inicio** (27-12-2026): se guarda en `sessionStorage`, y al volver del calendario
+   * —adonde lleva el enlace del detalle— sigue elegido el sábado y no vuelve a mañana. Solo en la pestaña y
+   * no en `localStorage`: abrir la app otro día empieza otra vez en mañana. Si el guardado se sale de la
+   * ventana de siete días, `diaElegidoDeLaSemana` vuelve a mañana sola.
+   */
+  const [diaTocado, setDiaTocadoEnEstado] = useState<Date | null>(leerDiaTocado)
+  function setDiaTocado(dia: Date | null) {
+    setDiaTocadoEnEstado(dia)
+    try {
+      if (dia) sessionStorage.setItem(CLAVE_DIA_TOCADO, getLocalDateString(dia))
+      else sessionStorage.removeItem(CLAVE_DIA_TOCADO)
+    } catch { /* sin almacenamiento (modo privado estricto): se queda en el estado */ }
+  }
   const compra = selectListaDeLaCompra(lists)
   const vozCompra = useDictarItems(compra?.id, () => setDictandoCompra(false))
 
@@ -108,19 +131,19 @@ export function HomeView() {
 
   const handleTaskToggle = tareaAMano.marcar
 
-  /** Tocar el tiempo de hoy lo abre en «Esta semana»: elige hoy y baja hasta su detalle. */
-  function verTiempoDeHoy() {
-    if (!ahora) return
-    setDiaTocado(startOfDay(ahora))
-    requestAnimationFrame(() => document.getElementById('semana-de-inicio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }
+  /*
+   * Tocar el tiempo de hoy **abre un sheet con el de hoy** (`TiempoDelDiaSheet`, 27-12-2026). Hasta entonces
+   * elegía hoy en «Esta semana» y bajaba hasta su detalle: movía la página y se llevaba el día que se tenía
+   * elegido. El sheet se abre encima, y al cerrarlo la página y el día elegido siguen donde estaban.
+   */
+  const [tiempoDeHoyAbierto, setTiempoDeHoyAbierto] = useState(false)
 
   const todayEvents = useMemo(() => selectTodayEvents(allEvents), [allEvents])
   // La semana usa lo mismo que el calendario: los planes por un lado y los cumpleaños aparte, y el tiempo de la
   // ciudad de la familia (sin ciudad, o si el proveedor falla, vacío y la semana va sin tiempo).
   const eventosSemana = useMemo(() => allEvents.filter(e => !isBirthday(e)), [allEvents])
   const cumplesSemana = useMemo(() => allEvents.filter(isBirthday), [allEvents])
-  const { dias: tiempoSemana } = useTiempo(lugarDeLaFamilia(family))
+  const { dias: tiempoSemana, horas: horasSemana } = useTiempo(lugarDeLaFamilia(family))
 
   // Lo único de la casa que se estropea solo y sin avisar. Los días en que no
   // hay nada que renovar, esto no pinta nada.
@@ -233,7 +256,7 @@ export function HomeView() {
                     </p>
                   )}
                 </div>
-                <TiempoDeHoy ahora={ahora} onVerDetalle={verTiempoDeHoy} />
+                <TiempoDeHoy ahora={ahora} onVerDetalle={() => setTiempoDeHoyAbierto(true)} />
               </div>
 
               <ResumenDelDia events={todayEvents} ahora={ahora} />
@@ -274,6 +297,7 @@ export function HomeView() {
               cumples={cumplesSemana}
               tasks={pendingTasks}
               tiempo={tiempoSemana}
+              horas={horasSemana}
               kids={kids}
               members={members}
               onOpen={setEventoAbierto}
@@ -315,6 +339,18 @@ export function HomeView() {
           tiene ese plan y no con lo del anterior, igual que en el calendario. Al
           crear no hay día elegido ni franja pulsada: es hoy, y el resto se cambia
           en el propio formulario. */}
+      {/* El tiempo de hoy, que abre tocar el de la cabecera: encima de la página, sin moverla ni cambiar
+          el día elegido en «Esta semana». */}
+      <TiempoDelDiaSheet
+        open={tiempoDeHoyAbierto}
+        onClose={() => setTiempoDeHoyAbierto(false)}
+        dia={ahora}
+        tiempo={ahora ? tiempoSemana[getLocalDateString(ahora)] : undefined}
+        horas={ahora ? horasSemana[getLocalDateString(ahora)] : undefined}
+        events={eventosSemana}
+        ciudad={family?.weather_city?.split(',')[0]}
+      />
+
       <EventSheet
         key={eventoAbierto ? `edit-${eventoAbierto.id}` : creandoPlan ? 'crear-plan' : 'sin-evento'}
         open={!!eventoAbierto || creandoPlan}

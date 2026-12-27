@@ -40,8 +40,8 @@ export interface Marca {
 /**
  * Quién tiene algo un día: primero los planes y después las tareas que vencen
  * ese día, **una marca por persona y clase**. El color dice de quién es y la
- * forma la clase: los planes son un círculo y las tareas un cuadrado (en una
- * celda de 52 px el color solo no basta).
+ * forma la clase: los planes son un círculo y las tareas una casilla vacía (en
+ * una celda de 52 px el color solo no basta).
  *
  * Las **ausencias** —vacaciones y descansos— se quedan fuera a propósito: ya las
  * dicen el tinte del día y el bloque de "Vacaciones y descansos".
@@ -136,19 +136,31 @@ export function DayActivity({ marcas }: { marcas: Marca[] }) {
    * día— quedaban en segundo plano. El anillo se queda, y no por adorno: los colores de persona
    * están en L* 71-88 y sin él un punto champán sobre blanco no se ve.
    *
-   * **La tarea es una casilla** (27-12-2026): cuadrada y con el borde en tinta, como la casilla
-   * de marcar de cada tarea. Antes era un cuadrado con el mismo anillo tenue que el círculo de un
-   * plan, y a 9 px las esquinas no se distinguían: la tarea se leía como un plan más.
+   * **La tarea es una casilla vacía** (27-12-2026), como la de marcar cada tarea: 11 px, borde de
+   * 1,5 px en tinta, **interior blanco** y el color de la persona en un cuadradito de 4 px dentro. Fue
+   * un cuadrado de 9 px relleno del color: con el borde en tinta, a ese tamaño seguía leyéndose como
+   * un punto más, porque lo que el ojo ve primero es la mancha de color y no las esquinas. El hueco
+   * blanco es lo que la hace casilla, y eso no depende del color: en gris se distingue igual.
    */
   return (
     <span className="flex h-3.5 items-center justify-center gap-[3px]" aria-hidden>
       {marcasVisibles(marcas).map((marca, i) => (
-        <span
-          key={i}
-          data-marca={marca.tarea ? 'tarea' : 'plan'}
-          className={`h-[9px] w-[9px] flex-shrink-0 ${marca.tarea ? 'rounded-[2px] border-[1.5px] border-ink/75' : 'rounded-full ring-1 ring-ink/20'} ${marca.pasado ? 'opacity-55' : ''}`}
-          style={{ backgroundColor: marca.color }}
-        />
+        marca.tarea ? (
+          <span
+            key={i}
+            data-marca="tarea"
+            className={`flex h-[11px] w-[11px] flex-shrink-0 items-center justify-center rounded-[2.5px] border-[1.5px] border-ink/80 bg-white ${marca.pasado ? 'opacity-55' : ''}`}
+          >
+            <span className="h-1 w-1 rounded-[1px]" style={{ backgroundColor: marca.color }} />
+          </span>
+        ) : (
+          <span
+            key={i}
+            data-marca="plan"
+            className={`h-[9px] w-[9px] flex-shrink-0 rounded-full ring-1 ring-ink/20 ${marca.pasado ? 'opacity-55' : ''}`}
+            style={{ backgroundColor: marca.color }}
+          />
+        )
       ))}
     </span>
   )

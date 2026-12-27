@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import {
   ciudadesDeDemo,
   cuandoLlueve,
+  lluviaDelEje,
   consultaDeCiudad,
   coordenadasDeLaPeticion,
   DIAS_CON_HORAS,
@@ -321,6 +322,35 @@ test.describe('cuándo llueve', () => {
     const muchos = resumenDeLluvia([hora(8, 50), hora(11, 45), hora(14, 60), hora(19, 41)])
     expect(cuandoLlueve(muchos, es.calendario.tiempo)).toBe('intermitente')
     expect(cuandoLlueve(null, es.calendario.tiempo)).toBeNull()
+  })
+
+  test('el eje: un tramo con el mismo porcentaje lo dice una vez, en su banda', () => {
+    const r = lluviaDelEje([hora(16, 57), hora(17, 57), hora(18, 57), hora(19, 5)])
+    expect(r.tramos).toEqual([{ desde: 16, hasta: 19, porcentaje: 57 }])
+    expect(r.etiquetas).toEqual([])
+  })
+
+  test('el eje: si el porcentaje cambia, se dice al empezar y en cada cambio, no en cada hora', () => {
+    const r = lluviaDelEje([hora(16, 45), hora(17, 57), hora(18, 57), hora(19, 70)])
+    expect(r.tramos).toEqual([{ desde: 16, hasta: 20, porcentaje: null }])
+    expect(r.etiquetas).toEqual([{ hora: 16, lluvia: 45 }, { hora: 17, lluvia: 57 }, { hora: 19, lluvia: 70 }])
+  })
+
+  test('el eje: dos tramos separados siguen separados, cada uno con lo suyo', () => {
+    const r = lluviaDelEje([hora(8, 50), hora(12, 5), hora(17, 57), hora(18, 60)])
+    expect(r.tramos).toEqual([{ desde: 8, hasta: 9, porcentaje: 50 }, { desde: 17, hasta: 19, porcentaje: null }])
+    expect(r.etiquetas).toEqual([{ hora: 17, lluvia: 57 }, { hora: 18, lluvia: 60 }])
+  })
+
+  test('el eje: lluvia intermitente, valores bajos y horas sin dato', () => {
+    // Cuatro tramos sueltos: cada uno es una banda con su porcentaje.
+    expect(lluviaDelEje([hora(8, 50), hora(11, 45), hora(14, 60), hora(19, 41)]).tramos.map(t => t.porcentaje)).toEqual([50, 45, 60, 41])
+    // Por debajo de la banda (de 20 a 39 %), la regla de siempre, sin repetir el de la hora anterior.
+    expect(lluviaDelEje([hora(10, 25), hora(11, 25), hora(12, 30), hora(13, 10)]).etiquetas)
+      .toEqual([{ hora: 10, lluvia: 25 }, { hora: 12, lluvia: 30 }])
+    // Sin dato o sin horas, nada.
+    expect(lluviaDelEje([hora(10, null), hora(11, null)])).toEqual({ tramos: [], etiquetas: [] })
+    expect(lluviaDelEje(undefined)).toEqual({ tramos: [], etiquetas: [] })
   })
 
   test('las horas repetidas o desordenadas no parten un tramo', () => {

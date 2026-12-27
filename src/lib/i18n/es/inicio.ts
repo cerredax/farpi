@@ -41,6 +41,8 @@ export const inicio = {
   planesDeHoy: 'Planes de hoy',
 
   verCalendario: 'Ver calendario',
+  /** El pie del detalle de «Esta semana»: dice qué día abre en la vista Día. `dia` llega ya escrito («sábado 20»). */
+  verDiaEnCalendario: (dia: string) => `Ver el ${dia} en el calendario`,
   todoElDia: 'Todo el día',
   siguientePlan: 'Próximo plan:',
   verPlanesTerminados: (n: number) => n === 1 ? 'Ver el plan terminado' : `Ver los ${n} planes terminados`,

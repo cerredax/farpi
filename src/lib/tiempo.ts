@@ -364,6 +364,63 @@ export function cuandoLlueve(resumen: ResumenDeLluvia | null, t: TextosDeLosTram
     : t.dosTramos(a.desde, a.hasta, b.desde, b.hasta)
 }
 
+/** Un tramo de lluvia del eje de horas, con su porcentaje si es el mismo en todas sus horas. */
+export interface TramoDelEje extends TramoDeLluvia {
+  /** El porcentaje de todas las horas del tramo, o `null` si sube o baja dentro de él. */
+  porcentaje: number | null
+}
+
+/** Lo que el eje de Día y Semana dice de la lluvia de un día: sus bandas y los porcentajes sueltos. */
+export interface LluviaDelEje {
+  tramos: TramoDelEje[]
+  /** Las horas que llevan su porcentaje en la esquina: solo donde el porcentaje cambia. */
+  etiquetas: { hora: number; lluvia: number }[]
+}
+
+/**
+ * **Un porcentaje por cambio, no por hora** (27-12-2026). La banda de 16 a 19 decía «57 %»
+ * tres veces, una por hora, cuando las tres tenían el mismo. Ahora:
+ *
+ * - un tramo con el mismo porcentaje en todas sus horas lo lleva **una vez, en el rótulo
+ *   de la banda** («16–19 h · 57 %») y sus horas no llevan número;
+ * - un tramo en que sube o baja lleva el porcentaje **en la primera hora y en cada hora en
+ *   que cambia**: se ve cuándo empeora o mejora sin repetir lo que sigue igual;
+ * - fuera de los tramos, la misma regla de siempre (desde `LLUVIA_QUE_SE_DICE`), y una hora
+ *   que repite el porcentaje de la anterior tampoco lo vuelve a decir.
+ *
+ * Los umbrales no cambian, y el detalle hora a hora, con todos los valores, sigue en «Por horas».
+ */
+export function lluviaDelEje(horas: TiempoDeLaHora[] | undefined): LluviaDelEje {
+  const porHora = new Map<number, number | null>()
+  for (const h of horas ?? []) porHora.set(h.hora, h.lluvia)
+  const tramos: TramoDelEje[] = tramosDeLluvia(horas).map(tramo => {
+    const valores: (number | null | undefined)[] = []
+    for (let h = tramo.desde; h < tramo.hasta; h++) valores.push(porHora.get(h))
+    const primero = valores[0]
+    return { ...tramo, porcentaje: primero != null && valores.every(v => v === primero) ? primero : null }
+  })
+  const etiquetas: LluviaDelEje['etiquetas'] = []
+  for (const hora of [...porHora.keys()].sort((a, b) => a - b)) {
+    const lluvia = porHora.get(hora)
+    if (lluvia == null || lluvia < LLUVIA_QUE_SE_DICE) continue
+    const tramo = tramos.find(t => hora >= t.desde && hora < t.hasta)
+    if (tramo && tramo.porcentaje !== null) continue
+    const empiezaTramo = tramo?.desde === hora
+    if (!empiezaTramo && porHora.get(hora - 1) === lluvia) continue
+    etiquetas.push({ hora, lluvia })
+  }
+  return { tramos, etiquetas }
+}
+
+/**
+ * **Una previsión de ejemplo para el modo demo** (27-12-2026): la demo siempre da la misma
+ * lluvia, de 16 a 19, y hay casos —dos tramos, porcentajes que cambian, un día sin horas—
+ * que solo se ven con otra. Si `localStorage` tiene esta clave con `{ dias, horas }`, el
+ * modo demo la usa en vez de la suya. Solo la lee `tiempo-cliente.ts` y **solo en modo
+ * demo**: con credenciales, el tiempo sale siempre de `/api/tiempo`.
+ */
+export const CLAVE_TIEMPO_DE_EJEMPLO = 'farpi_tiempo_de_ejemplo'
+
 /** Las ciudades que se enseñan como mucho: más no caben en una pantalla de móvil. */
 const MAXIMO_DE_CIUDADES = 6
 

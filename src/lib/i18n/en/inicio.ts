@@ -29,6 +29,7 @@ export const inicio: typeof es = {
   planesDeHoy: 'Today’s plans',
 
   verCalendario: 'See calendar',
+  verDiaEnCalendario: (dia: string) => `See ${dia} in the calendar`,
   todoElDia: 'All day',
   siguientePlan: 'Next on the calendar:',
   verPlanesTerminados: (n: number) => n === 1 ? 'See the past plan' : `See all ${n} past plans`,

@@ -14,7 +14,7 @@ import { capitalize } from '@/lib/text'
 import { EventRow } from './AgendaList'
 import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
-import type { TiempoDelDia } from '@/lib/tiempo'
+import type { TiempoDeLaHora, TiempoDelDia } from '@/lib/tiempo'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 
 /**
@@ -59,6 +59,12 @@ interface DayPanelProps {
   tasks: Task[]
   /** El tiempo de ese día, si la familia tiene ciudad y el día entra en la previsión. */
   tiempo?: TiempoDelDia
+  /**
+   * **Las horas de ese día** (los tres primeros de la previsión), de las que salen los tramos de
+   * lluvia. Sin ellas el detalle decía «sin detalle por horas aún» de un día que sí las tenía: el
+   * panel recibía el resumen del día y no sus horas (27-12-2026).
+   */
+  horas?: TiempoDeLaHora[]
   kids: Child[]
   members: FamilyMember[]
   onEdit: (event: Event) => void
@@ -72,7 +78,7 @@ interface DayPanelProps {
   ciudad?: string
 }
 
-export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, onEdit, onToggleTask, onEditTask, ciudad }: DayPanelProps) {
+export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, members, onEdit, onToggleTask, onEditTask, ciudad }: DayPanelProps) {
   const tt = useT()
   const c = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -110,7 +116,7 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, o
           {isToday(day) ? `${c.panelDelDia.hoy} · ` : isTomorrow(day) ? `${c.panelDelDia.manana} · ` : ''}
           {capitalize(format(day, c.formatos.dia, { locale }))}
         </h3>
-        <ChipTiempo dia={tiempo} forma="detalle" />
+        <ChipTiempo dia={tiempo} horas={horas} forma="detalle" />
       </div>
       {ciudad && tiempo && isToday(day) && (
         <Link

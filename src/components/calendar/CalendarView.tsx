@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import {
   addDays,
   addWeeks,
@@ -18,10 +19,11 @@ import { capitalize } from '@/lib/text'
 import { useStore } from '@/lib/store-context'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
-import { getLocalDateString } from '@/lib/date-utils'
+import { fechaDeFuera, getLocalDateString } from '@/lib/date-utils'
 import { selectAgendaMatches, selectPendingTasks, selectTareasDelDia, selectVisibleAbsences, selectVisibleBirthdays } from '@/lib/selectors'
 import { MINIMO_PARA_BUSCAR } from '@/lib/constants'
 import { isBirthday } from '@/lib/events'
+import { partirEventosDelDia } from '@/lib/timeline'
 import { CalendarHeader, type VistaCalendario } from './CalendarHeader'
 import { Timeline } from './Timeline'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -35,6 +37,7 @@ import { AgendaList } from './AgendaList'
 import { DayPanel } from './DayPanel'
 import { EventSheet } from './EventSheet'
 import { DayTasks } from './DayTasks'
+import { TiempoDelDiaSheet } from './TiempoDelDiaSheet'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { useTareaAMano } from '@/components/tasks/useTareaAMano'
 import { Card } from '@/components/ui/Card'
@@ -56,12 +59,24 @@ export function CalendarView() {
 
   const today = new Date()
 
+  /**
+   * **Un día pedido por la URL** (`/calendar?dia=2026-06-20`, 27-12-2026): lo usa el enlace del detalle de
+   * «Esta semana» en Inicio («Ver el sábado 20 en el calendario») y el «Ver por horas» del tiempo de hoy
+   * (`&porHoras=1`). Abre la **vista Día en esa fecha**, en móvil y en escritorio, con el mes y la semana
+   * colocados en ella: el `+` propone ese día. Sin el parámetro, o con una fecha que no existe, el
+   * calendario abre como siempre (Semana en el móvil, Mes en escritorio). Se lee solo al montar: es por
+   * dónde se entra, no un estado que la URL mantenga.
+   */
+  const params = useSearchParams()
+  const [diaPedido] = useState(() => fechaDeFuera(params.get('dia')))
+  const inicio = diaPedido ?? today
+
   // El tiempo de la ciudad de la familia. Sin ciudad, o si el proveedor falla, es un
   // mapa vacío y las vistas se pintan sin chips: nada depende de que llegue.
   const { dias: tiempo, horas: tiempoHoras } = useTiempo(lugarDeLaFamilia(family))
 
-  const [currentMonth, setCurrentMonth] = useState(startOfMonth(today))
-  const [selectedDay, setSelectedDay]   = useState(today)
+  const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(inicio))
+  const [selectedDay, setSelectedDay]   = useState(inicio)
   const [sheetOpen, setSheetOpen]       = useState(false)
   const [editingEvent, setEditingEvent] = useState<Event | null>(null)
   /** La hora con la que abre el formulario al pulsar una franja del eje (Día o Semana); vacía en los demás casos. */
@@ -75,14 +90,22 @@ export function CalendarView() {
    * **Escritorio abre en Mes y el móvil en Semana**: en el teléfono la pregunta es qué
    * viene estos días, y la rejilla del mes (con su lista debajo) está a un toque.
    */
-  const [vistaEscritorio, setVistaEscritorio] = useState<VistaCalendario>('mes')
-  const [vistaMovil, setVistaMovil] = useState<VistaCalendario>('semana')
+  const [vistaEscritorio, setVistaEscritorio] = useState<VistaCalendario>(diaPedido ? 'dia' : 'mes')
+  const [vistaMovil, setVistaMovil] = useState<VistaCalendario>(diaPedido ? 'dia' : 'semana')
+  /**
+   * Si el tiempo de cada hora está desplegado en el eje de la vista Día. **Vive aquí y no en `Timeline`**
+   * (27-12-2026) porque su botón va en la cabecera pegada, junto a la fecha: al bajar hasta la tarde la
+   * línea del tiempo se va con el eje y el botón se iba con ella.
+   */
+  const [porHoras, setPorHoras] = useState(() => !!diaPedido && params.get('porHoras') === '1')
+  /** El día cuyo tiempo se mira en breve, al tocar el tiempo de una columna de la semana. */
+  const [tiempoDelDiaAbierto, setTiempoDelDiaAbierto] = useState<Date | null>(null)
   /**
    * El primer día de la semana, **en móvil y en escritorio** (24-12-2026): no es el lunes sino el día
    * que se mira, hoy al abrir. Lo que ya pasó no ocupa columna, y un domingo no enseña un solo día.
    * Escritorio llevaba la semana natural, de lunes a domingo, y pedía lo mismo que el móvil.
    */
-  const [inicioSemana, setInicioSemana] = useState(() => startOfDay(today))
+  const [inicioSemana, setInicioSemana] = useState(() => startOfDay(inicio))
 
   /**
    * Lo que el calendario pinta: **los cumpleaños no**, tienen su propio bloque (ver
@@ -254,6 +277,12 @@ export function CalendarView() {
   const buscandoEnAgenda = vista === 'agenda' && !!buscador?.valor.trim()
   const fechaParaApuntar = conEje || isSameMonth(selectedDay, currentMonth) ? selectedDay : desdeAgenda
 
+  // Las tareas de la vista Día cuando ese día no tiene ningún plan con hora: van encima del eje (ver abajo).
+  const diaElegido = getLocalDateString(selectedDay)
+  const tareasDelDiaSolas = vista === 'dia' && partirEventosDelDia(eventos, diaElegido).conHora.length === 0
+    ? selectTareasDelDia(tareasPendientes, diaElegido, getLocalDateString(today))
+    : []
+
   /**
    * Qué dice la cabecera y qué recorren las flechas: el mes, la semana o el día. La
    * semana se escribe como un tramo ("17 – 23 de agosto") y el mes solo se repite si
@@ -327,6 +356,23 @@ export function CalendarView() {
             le quitaría el ancho que necesita un bloque para decir algo. */}
         {conEje ? (
           <div className="mt-2 lg:mt-4">
+            {/* **Un día solo con tareas** (27-12-2026), en la vista Día: sin ningún plan con hora, el eje era un
+                papel en blanco con «2 tareas» arriba, pequeño, y lo único que había que hacer ese día quedaba a un
+                toque más. Ahora van **encima del eje**, enteras y con su casilla; el eje vacío sigue debajo con
+                sus franjas para apuntar. Con algún plan con hora, las tareas vuelven a la franja de arriba. */}
+            {tareasDelDiaSolas.length > 0 && (
+              <div data-tareas-del-dia-solas className="mb-2 overflow-hidden rounded-2xl border border-line bg-white px-3 py-1 shadow-sm lg:mb-4">
+                <DayTasks
+                  tasks={tareasDelDiaSolas}
+                  kids={kids}
+                  members={members}
+                  hoy={getLocalDateString(today)}
+                  onToggle={tareaAMano.marcar}
+                  onEdit={tareaAMano.editar}
+                  plegable={false}
+                />
+              </div>
+            )}
             <Timeline
               days={diasDelEje}
               events={eventos}
@@ -343,6 +389,10 @@ export function CalendarView() {
               seleccionado={selectedDay}
               onElegirDia={elegirDiaDelEje}
               onVerTareas={setTareasDelDiaAbiertas}
+              onVerTiempo={setTiempoDelDiaAbierto}
+              porHoras={porHoras}
+              onPorHoras={setPorHoras}
+              tareasAparte={tareasDelDiaSolas.length > 0}
             />
           </div>
         ) : (
@@ -390,6 +440,7 @@ export function CalendarView() {
                       cumples={cumples}
                       tasks={tareasPendientes}
                       tiempo={tiempo[getLocalDateString(selectedDay)]}
+                      horas={tiempoHoras[getLocalDateString(selectedDay)]}
                       kids={kids}
                       members={members}
                       onEdit={openEdit}
@@ -474,6 +525,7 @@ export function CalendarView() {
                 members={members}
                 tasks={tareasPendientes}
                 tiempo={tiempo}
+                tiempoHoras={tiempoHoras}
                 onToggleTask={tareaAMano.marcar}
                       onEditTask={tareaAMano.editar}
                 buscador={buscador}
@@ -526,6 +578,25 @@ export function CalendarView() {
           )}
         </div>
       </BottomSheet>
+
+      {/* El tiempo de un día de la semana, al tocar su día en la cabecera pegada del móvil, donde solo cabe en
+          corto. «Ver por horas» no navega: lleva a la vista Día de ese día con las horas desplegadas. */}
+      <TiempoDelDiaSheet
+        open={!!tiempoDelDiaAbierto}
+        onClose={() => setTiempoDelDiaAbierto(null)}
+        dia={tiempoDelDiaAbierto}
+        tiempo={tiempoDelDiaAbierto ? tiempo[getLocalDateString(tiempoDelDiaAbierto)] : undefined}
+        horas={tiempoDelDiaAbierto ? tiempoHoras[getLocalDateString(tiempoDelDiaAbierto)] : undefined}
+        events={eventos}
+        ciudad={family?.weather_city?.split(',')[0]}
+        onVerPorHoras={() => {
+          if (!tiempoDelDiaAbierto) return
+          enfocarDia(startOfDay(tiempoDelDiaAbierto))
+          setVista('dia')
+          setPorHoras(true)
+          setTiempoDelDiaAbierto(null)
+        }}
+      />
 
       {tareaAMano.sheets}
     </>

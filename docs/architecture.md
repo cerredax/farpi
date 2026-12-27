@@ -1748,8 +1748,12 @@ color de cada persona, por la misma razón que el nombre va en tinta y no pintad
 es lo que falta y verde con tic lo hecho, igual en Inicio, Tareas y el calendario; la lista de la compra
 conserva su círculo y su `+` porque marca lo que falta, no lo hecho, y no tiene que parecerse. **En
 todas partes, el título edita y la casilla marca**: antes el título de una tarea de Inicio marcaba, y
-el de Tareas editaba. La misma marca cuadrada va en los puntos del mes, y de las tres que caben en una
-celda **una se guarda para las tareas** (`marcasVisibles`): con tres planes la tarea desaparecía.
+el de Tareas editaba. En los puntos del mes y de «Esta semana» la tarea es **una casilla vacía** (11 px,
+borde en tinta, interior blanco y el color de la persona en un cuadradito dentro): un cuadrado relleno de
+color, aun con borde, a 9 px se leía como un punto más, porque lo primero que se ve es la mancha de color.
+Se valoró una leyenda bajo el mes y no hizo falta: el hueco blanco la distingue del círculo sin mirar el
+color. De las tres marcas que caben en una celda **una se guarda para las tareas** (`marcasVisibles`):
+con tres planes la tarea desaparecía.
 
 **Marcar una tarea con fecha distinta de hoy pide confirmar, con su nombre y su fecha**, venga de
 donde venga (`pideConfirmarAlMarcar` en `lib/marcar-tarea.ts`, y `useTareaAMano`, que es el único
@@ -2365,9 +2369,19 @@ decisiones, cada una con su porqué:
 - **Sale en Inicio**, junto al saludo de la tarjeta del día, **con palabras** (27-12-2026): «🌧️ Madrid ·
   18°/14°» y debajo «Lluvia posible de 16 a 19 h · hasta 57 %». Era `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`: no
   decía de dónde era el tiempo —es el de la casa, no el de donde está el móvil— y el 57 % del día parecía
-  el de esas tres horas; ahora el porcentaje es **el más alto de las horas con lluvia**. Tocarlo abre el
-  detalle de hoy en «Esta semana», que enlaza a Ajustes → Casa. **Sigue sin salir en el resumen de las
-  siete**, que sería barato (ya sale del servidor) y no se pidió.
+  el de esas tres horas; ahora el porcentaje es **el más alto de las horas con lluvia**. **Tocarlo abre un
+  sheet con el tiempo de hoy** (`TiempoDelDiaSheet`) y no el detalle de «Esta semana», que es lo que hizo
+  unas horas: bajaba la página y se llevaba el día que se tenía elegido allí. El sheet dice la ciudad, la
+  máxima y la mínima con su nombre, la lluvia por tramos, qué planes con hora coinciden con ellos, «Ver por
+  horas» y Ajustes → Casa; al cerrarse todo sigue donde estaba. Va sin entrada de historial, como
+  `MoreMenu`, porque lleva enlaces que navegan. **Sigue sin salir en el resumen de las siete**, que sería
+  barato (ya sale del servidor) y no se pidió.
+- **Un plan «coincide con la lluvia» solo con las horas del día** (`tramoDeLluviaDelPlan` y
+  `planesConLluvia`, en `lib/timeline.ts`): se solapa al menos un minuto con un tramo (`tramoDelEvento`, que da
+  una hora a lo que no tiene fin). **Nunca por el porcentaje del día**: un 70 % el domingo no dice a qué hora
+  llueve, y atribuírselo a un plan de las 11 sería inventarlo. Lo dicen el sheet del tiempo y la Agenda
+  («Posible lluvia», debajo del título para que título, hora y dueño se sigan leyendo enteros). Un plan de
+  todo el día no coincide con nada.
 - **La lluvia se dice por tramos, no como una ventana** (27-12-2026, `tramosDeLluvia` y
   `resumenDeLluvia` en `lib/tiempo.ts`). La ventana iba de la primera hora con lluvia a la última: si
   llovía de 8 a 9 y de 17 a 19 decía «de 8 a 19» y se comía justo lo que se quería saber, que a
@@ -2376,8 +2390,27 @@ decisiones, cada una con su porqué:
   (`--color-lluvia`, con el texto en `--color-lluvia-strong`, 5,4:1 sobre la banda) con un solo
   rótulo. **Qué frase toca lo decide `cuandoLlueve` y no el diccionario**, que solo recibe números.
 - **«Sin lluvia», «lluvia sin dato» y «sin detalle por horas aún» son tres cosas** en el detalle del
-  día: el 0 %, que el proveedor no dé el dato, y un día de lluvia que aún no entra en las horas.
-
+  día: el 0 %, que el proveedor no dé el dato, y un día de lluvia que aún no entra en las horas. **Lo
+  último solo se dice si de verdad faltan**: el panel del día (`DayPanel`, en Inicio y en Mes) recibía el
+  resumen del día y no sus horas, y de hoy, con dos tramos que Inicio ya decía, contestaba «sin detalle
+  por horas aún». Ahora recibe las horas del día elegido, de la misma respuesta de `useTiempo` (ninguna
+  petición más), y con tramos dice lo mismo que Inicio: «Lluvia posible de 8 a 9 y de 17 a 19 h · hasta 57 %».
+- **En el eje, un porcentaje por cambio y no por hora** (`lluviaDelEje`). Tres horas al 57 % eran tres
+  «57 %» en la misma banda. Un tramo igual de principio a fin lo dice una vez, en su rótulo («16–19 h · 57
+  %»); uno que sube o baja, en la primera hora y en cada hora en que cambia. El detalle completo sigue en
+  «Por horas». Los umbrales (20 % para decirse, 40 % para la banda) no cambian.
+- **En modo demo se puede probar con otra previsión** (`CLAVE_TIEMPO_DE_EJEMPLO` en `localStorage`): la
+  de la demo llueve siempre de 16 a 19 con el mismo porcentaje, y dos tramos, un porcentaje que cambia o
+  un día sin dato no salían nunca. Solo lo lee `tiempo-cliente.ts`, y solo sin credenciales.
+- **Las cabeceras del eje se quedan pegadas** (27-12-2026). En la semana del móvil la cabecera de las
+  columnas iba dentro del eje, que se desliza a lo ancho, y un contenedor así no deja pegarse nada a lo alto:
+  al bajar a la tarde se iban los días, su tiempo y su «2 tareas». Ahora, cuando no caben los siete, va
+  **fuera del eje y junto a la tira**, compacta (el día, el dibujo con la máxima y la gota, y la casilla con
+  las tareas), y sigue al eje con un `translateX` de su desplazamiento. Lo que no cabe —el tiempo entero—
+  sale al tocar el día, en el mismo sheet del tiempo. Donde caben los siete por debajo de `lg`, el eje deja
+  de ser un contenedor con scroll y la cabecera de siempre se pega sola. En Día, la línea del tiempo con
+  «Por horas» va fuera del eje y pegada bajo la fecha; por eso `porHoras` vive en `CalendarView` y no en
+  `Timeline`. En escritorio, todo como estaba.
 ### Inicio
 
 Inicio contesta **"¿qué tenemos que saber hoy?"**, y de ahí salen casi todas sus reglas: **no
@@ -2522,6 +2555,12 @@ semana: en una rejilla se ve de un vistazo qué día está cargado y cuál está
   de que «Mañana» subiera de noche (`mananaVaPrimero`): la semana va **siempre** justo debajo de la
   tarjeta, y la pregunta de al acostarse ya no necesita una hora de corte. Si el día elegido sale de la
   ventana (pasa la medianoche con la pantalla abierta), vuelve a mañana.
+- **El día elegido se lleva al calendario y se conserva al volver** (27-12-2026). El pie del detalle dice
+  qué día abre —«Ver el sábado 20 en el calendario»— y lo abre en la vista Día con esa fecha
+  (`/calendar?dia=…`, que `CalendarView` lee solo al montar y valida con `fechaDeFuera`); el `+` del
+  calendario propone ese día. La elección vive en `sessionStorage` y no en `localStorage`: sobrevive a ir
+  y volver, pero abrir la app otro día empieza otra vez en mañana. «Ver calendario» de la tarjeta de hoy y la
+  barra de navegación siguen abriendo la vista de siempre: no se cambia por dónde se entra normalmente.
 - **Son siete días desde hoy, no la semana natural**: un sábado sigue habiendo siete celdas, y la misma
   ventana móvil que el calendario en móvil. Desaparecieron `selectUpcomingEvents`, `partirPlanesProximos`
   y `agruparPlanesPorDia`, que repartían los planes en las tres cajas, y sus tests.

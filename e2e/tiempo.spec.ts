@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { elegirVista } from './vistas'
 import { db } from '../src/lib/store/db'
-import { estadoDelTiempo, horasDeDemo, LLUVIA_QUE_SE_DICE, previsionDeDemo, tramosDeLluvia } from '../src/lib/tiempo'
+import { CLAVE_TIEMPO_DE_EJEMPLO, estadoDelTiempo, horasDeDemo, horasDeDemoDe, LLUVIA_QUE_SE_DICE, lluviaDelEje, previsionDeDemo, resumenDeLluvia, tramosDeLluvia, type TiempoDeLaHora, type TiempoDelDia } from '../src/lib/tiempo'
 import { es } from '../src/lib/i18n/es'
 import { CLAVE_DEMO, sembrarDemo } from './demo'
 
@@ -13,6 +13,14 @@ import { CLAVE_DEMO, sembrarDemo } from './demo'
 // A 390 px, que es el ancho que vigila la casa (`e2e/movil.spec.ts`).
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+/**
+ * **La cabecera entera de la semana se mira a 1023 px** (27-12-2026): un píxel por debajo de escritorio, donde
+ * caben los siete días y cada columna lleva su tiempo completo (`ChipTiempo` en `medio`). A 390 px, donde no
+ * caben, la cabecera es la pegada y compacta —el día, el dibujo y la máxima, y la casilla de las tareas— y el
+ * tiempo entero sale al tocar el día: lo vigilan las pruebas de `[data-columnas-pegadas]`.
+ */
+const SEMANA_ANCHA = { width: 1023, height: 900 }
 
 /** El miércoles 17 de junio: la semana de móvil arranca hoy (del 17 al 23), sin los días pasados (15 y 16). */
 const HOY = new Date('2026-06-17T14:00:00')
@@ -28,6 +36,14 @@ async function conCiudad(page: Page, rol: 'admin' | 'member' = 'admin') {
   const familia = { ...db.families[0], weather_city: 'Madrid', weather_lat: 40.42, weather_lon: -3.7 }
   const miembros = db.members.map(m => (m.user_id === 'u1' ? { ...m, role: rol } : m))
   await sembrarDemo(page, { families: [familia], members: miembros })
+}
+
+/**
+ * Una previsión de ejemplo en vez de la de la demo (`CLAVE_TIEMPO_DE_EJEMPLO`): la demo siempre llueve
+ * de 16 a 19 con el mismo porcentaje, y hay casos —dos tramos, un porcentaje que cambia— que solo se ven con otra.
+ */
+async function conTiempoDeEjemplo(page: Page, dias: TiempoDelDia[], horas: TiempoDeLaHora[]) {
+  await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE_TIEMPO_DE_EJEMPLO, JSON.stringify({ dias, horas })] as const)
 }
 
 async function sinDesbordar(page: Page) {
@@ -183,14 +199,15 @@ test('en la semana de móvil, que abre en hoy, los siete días llevan su chip', 
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
-  // Es la vista de partida del móvil: no hay que elegirla.
-  const chips = page.locator('[data-eje] [data-tiempo]')
+  // Es la vista de partida del móvil: no hay que elegirla. El tiempo va en corto en la cabecera pegada
+  // (el dibujo y la máxima): el entero, al tocar el día (`e2e/usabilidad.spec.ts`).
+  const chips = page.locator('[data-columnas-pegadas] [data-tiempo]')
   // Del miércoles 17 al martes 23. Lunes 15 y martes 16 ya pasaron y ni tienen columna.
   await expect(chips).toHaveCount(7)
   await expect(chips.first()).toHaveAttribute('data-tiempo', DE_HOY.fecha)
-  await expect(page.locator('[data-eje] [data-tiempo="2026-06-15"]')).toHaveCount(0)
-  await expect(page.locator('[data-eje] [data-tiempo="2026-06-16"]')).toHaveCount(0)
-  await expect(page.locator(`[data-eje] [data-tiempo="${DE_HOY.fecha}"]`)).toContainText(`${DE_HOY.max}°/${DE_HOY.min}°`)
+  await expect(page.locator('[data-columnas-pegadas] [data-tiempo="2026-06-15"]')).toHaveCount(0)
+  await expect(page.locator('[data-columnas-pegadas] [data-tiempo="2026-06-16"]')).toHaveCount(0)
+  await expect(page.locator(`[data-columnas-pegadas] [data-tiempo="${DE_HOY.fecha}"]`)).toContainText(`${DE_HOY.max}/`)
   await sinDesbordar(page)
 })
 
@@ -200,6 +217,7 @@ test('en la semana de móvil, que abre en hoy, los siete días llevan su chip', 
 test('el tiempo se lee de un vistazo: dibujo grande y temperaturas en tinta', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
+  await page.setViewportSize(SEMANA_ANCHA)
   await page.goto('/calendar')
   const tamano = (l: ReturnType<Page['locator']>) => l.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
   const GRIS_APAGADO = 'rgb(110, 104, 97)'
@@ -228,7 +246,7 @@ test('en la vista Día, el tiempo va en su línea y con palabras', async ({ page
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
   await elegirVista(page, 'Día')
-  const chip = page.locator('[data-eje] [data-tiempo]')
+  const chip = page.locator('[data-linea-del-tiempo] [data-tiempo]')
   await expect(chip).toHaveCount(1)
   await expect(chip).toContainText(ESTADO_DE_HOY)
   await sinDesbordar(page)
@@ -238,15 +256,15 @@ test('la semana que cruza el final de la previsión solo lleva chip en los días
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
-  await expect(page.locator('[data-eje] [data-tiempo]')).toHaveCount(7)
+  await expect(page.locator('[data-columnas-pegadas] [data-tiempo]')).toHaveCount(7)
   // Dos semanas después (del 1 al 7 de julio): la previsión acaba el 2, así que solo el 1 y el 2.
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Semana siguiente' }).click()
-  await expect(page.locator('[data-eje] [data-tiempo]')).toHaveCount(2)
-  await expect(page.locator('[data-eje] [data-tiempo="2026-07-02"]')).toHaveCount(1)
+  await expect(page.locator('[data-columnas-pegadas] [data-tiempo]')).toHaveCount(2)
+  await expect(page.locator('[data-columnas-pegadas] [data-tiempo="2026-07-02"]')).toHaveCount(1)
   // Cuatro semanas después (del 15 al 21 de julio): ni un día.
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Semana siguiente' }).click()
-  await expect(page.locator('[data-eje]')).toBeVisible()
-  await expect(page.locator('[data-eje] [data-tiempo]')).toHaveCount(0)
+  await expect(page.locator('[data-columnas-pegadas]')).toBeVisible()
+  await expect(page.locator('[data-columnas-pegadas] [data-tiempo]')).toHaveCount(0)
 })
 
 test('Ajustes: la tarjeta cabe a 390 px y sus controles miden 44 px', async ({ page }) => {
@@ -349,9 +367,10 @@ test('en la vista Día, cada hora lleva su tiempo y su porcentaje de lluvia, y d
     expect(f.gotas, `la hora ${f.hora} ${hay ? 'lleva' : 'no lleva'} gota`).toBe(hay ? 1 : 0)
   }
 
-  // La línea del día dice cuándo, con la palabra una sola vez: «57 % de lluvia · 16–19 h».
-  await expect(page.locator('[data-eje] [data-tiempo]')).toContainText(
-    `${es.calendario.tiempo.lluvia(DE_HOY.lluvia!)} · ${es.calendario.tiempo.tramo(LLUVIA_DE_HOY.desde, LLUVIA_DE_HOY.hasta)}`)
+  // La línea del día dice cuándo, como Inicio: «Lluvia posible de 16 a 19 h · hasta 57 %» (27-12-2026; era «57 % de
+  // lluvia · de 16 a 19 h», que pegaba el porcentaje del día a un tramo). El porcentaje es el más alto de esas horas.
+  await expect(page.locator('[data-linea-del-tiempo] [data-tiempo]')).toContainText(
+    `${es.calendario.tiempo.lluviaPosible(es.calendario.tiempo.tramo(LLUVIA_DE_HOY.desde, LLUVIA_DE_HOY.hasta))} · ${es.calendario.tiempo.hasta(resumenDeLluvia(HORAS_DE_HOY)!.maxima)}`)
 
   await sinDesbordar(page)
   expect(await lasQueSePisanEnElCanal(page)).toEqual([])
@@ -409,7 +428,7 @@ test('en la vista Día, un día sin lluvia dice igualmente su porcentaje (aunque
   const seco = PREVISION[2]
   expect(tramosDeLluvia(horasDeDemo(seco)), 'el 19 no llueve en la demo').toEqual([])
   expect(seco.lluvia!, 'y su porcentaje es de los que no se decían').toBeLessThan(LLUVIA_QUE_SE_DICE)
-  const linea = page.locator(`[data-eje] [data-tiempo="${seco.fecha}"]`)
+  const linea = page.locator(`[data-linea-del-tiempo] [data-tiempo="${seco.fecha}"]`)
   await expect(linea).toContainText(es.calendario.tiempo.lluvia(seco.lluvia!))
   await expect(linea).not.toContainText(/\d+ a \d+ h/)
   await sinDesbordar(page)
@@ -456,6 +475,7 @@ test('un día con 0 % de lluvia no dice nada de lluvia, ni en la línea de Día 
   const seco = prevision[0]
   await conCiudad(page)
   await page.clock.setFixedTime(fecha)
+  await page.setViewportSize(SEMANA_ANCHA)
   await page.goto('/calendar')
 
   // Semana: hoy es el primer día (la semana de móvil arranca hoy). Su cabecera dice las temperaturas y nada más.
@@ -473,7 +493,7 @@ test('un día con 0 % de lluvia no dice nada de lluvia, ni en la línea de Día 
 
   // Día: la línea tampoco dice «0 % de lluvia» (al lector de pantalla se le dice igual, en el `aria-label`).
   await elegirVista(page, 'Día')
-  const linea = page.locator('[data-eje] [data-tiempo]')
+  const linea = page.locator('[data-linea-del-tiempo] [data-tiempo]')
   await expect(linea).toContainText(`${seco.max}°`)
   await expect(linea).not.toContainText('%')
   await expect(linea.locator('svg.lucide-droplet')).toHaveCount(0)
@@ -484,6 +504,7 @@ test('un día con 0 % de lluvia no dice nada de lluvia, ni en la línea de Día 
 test('en la semana, el día va solo en su fila y el dibujo del tiempo, delante de las temperaturas', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
+  await page.setViewportSize(SEMANA_ANCHA)
   await page.goto('/calendar')
   for (const dia of PREVISION.slice(0, 3)) {
     // La previsión llega de forma asíncrona: se espera al chip antes de medirlo.
@@ -532,6 +553,7 @@ test('en la semana, el día va solo en su fila y el dibujo del tiempo, delante d
 test('donde hay sitio con palabras (Semana y la línea de Día), la temperatura lleva termómetro y la lluvia su gota', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
+  await page.setViewportSize(SEMANA_ANCHA)
   await page.goto('/calendar')
 
   // Semana: los tres primeros días llevan las dos cosas (el 19 también: con horas, la lluvia se dice aunque sea baja, que no es 0).
@@ -543,7 +565,7 @@ test('donde hay sitio con palabras (Semana y la línea de Día), la temperatura 
 
   // Día: lo mismo en su línea.
   await elegirVista(page, 'Día')
-  const linea = page.locator('[data-eje] [data-tiempo]')
+  const linea = page.locator('[data-linea-del-tiempo] [data-tiempo]')
   await expect(linea.locator('svg.lucide-thermometer')).toHaveCount(1)
   await expect(linea.locator('svg.lucide-droplet')).toHaveCount(1)
 
@@ -648,13 +670,13 @@ test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve
 
   // 18 y 19: tienen horas.
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
-  await expect(page.locator(`[data-eje] [data-tiempo="${PREVISION[2].fecha}"]`)).toBeVisible()
+  await expect(page.locator(`[data-linea-del-tiempo] [data-tiempo="${PREVISION[2].fecha}"]`)).toBeVisible()
   await expect.poll(() => filas.count()).toBeGreaterThan(0)
 
   // El 20 ya no: sigue su resumen del día, con su línea, pero el canal no se ensancha para nada
   // y no hay nada que desplegar.
   await page.getByRole('button', { name: 'Día siguiente' }).click()
-  await expect(page.locator(`[data-eje] [data-tiempo="${PREVISION[3].fecha}"]`)).toBeVisible()
+  await expect(page.locator(`[data-linea-del-tiempo] [data-tiempo="${PREVISION[3].fecha}"]`)).toBeVisible()
   await expect(filas).toHaveCount(0)
   await expect(page.getByRole('button', { name: es.calendario.tiempo.porHoras })).toHaveCount(0)
   expect(await canal()).toBeCloseTo(56, 0)
@@ -664,6 +686,7 @@ test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve
 test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo llueve; los demás, el porcentaje si merece decirse', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
+  await page.setViewportSize(SEMANA_ANCHA)
   await page.goto('/calendar')
   const t = es.calendario.tiempo
 
@@ -691,18 +714,46 @@ test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo 
   await sinDesbordar(page)
 })
 
-test('en la semana, cada hora de los tres primeros días en que llueve dice su porcentaje, dentro de su franja y sin estorbar', async ({ page }) => {
+// Hoy, con un porcentaje que cambia dentro del tramo (45 a las 16 y 57 a las 17 y a las 18) y un tramo suelto de 8 a 9.
+const HORAS_QUE_CAMBIAN = horasDeDemoDe(PREVISION).map(h => h.fecha !== DE_HOY.fecha ? h
+  : { ...h, lluvia: h.hora === 8 || h.hora === 16 ? 45 : h.hora === 17 || h.hora === 18 ? 57 : 5 })
+
+test('un tramo con el mismo porcentaje en todas sus horas lo dice una vez, en su banda, y sus horas no lo repiten', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
   await elegirVista(page, 'Semana')
+  // La demo llueve de 16 a 19 con el mismo porcentaje: era «57 %» tres veces, una por hora.
+  expect(new Set(HORAS_DE_HOY.filter(h => h.hora >= 16 && h.hora < 19).map(h => h.lluvia)).size).toBe(1)
+  const banda = page.locator(`[data-eje] [data-banda-lluvia="${DE_HOY.fecha}T16"]`)
+  await expect(banda).toHaveText(`16–19 h · ${HORAS_DE_HOY[16].lluvia} %`)
+  await expect(page.locator(`[data-eje] [data-lluvia-hora^="${DE_HOY.fecha}"]`)).toHaveCount(0)
+  // El detalle hora a hora conserva los tres valores.
+  await elegirVista(page, 'Día')
+  await desplegarPorHoras(page)
+  for (const hora of [16, 17, 18]) {
+    await expect(page.locator(`[data-tiempo-hora="${DE_HOY.fecha}T${hora}"]`)).toContainText(`${HORAS_DE_HOY[hora].lluvia} %`)
+  }
+})
 
-  // Las horas de lluvia que debe haber: las de los tres primeros días (los que tienen horas) desde
-  // `LLUVIA_QUE_SE_DICE`, la misma regla que el mes. Las de 3 o 5 % de cada hora no salen.
-  const esperadas = PREVISION.slice(0, 3)
-    .flatMap(horasDeDemo)
-    .filter(h => h.lluvia !== null && h.lluvia >= LLUVIA_QUE_SE_DICE && h.hora >= 7 && h.hora < 22)
-  expect(esperadas.length, 'la demo tiene horas de lluvia que probar').toBeGreaterThan(0)
+test('en la semana, la lluvia dice su porcentaje donde cambia, dentro de su franja y sin estorbar', async ({ page }) => {
+  await conCiudad(page)
+  await conTiempoDeEjemplo(page, PREVISION, HORAS_QUE_CAMBIAN)
+  await page.clock.setFixedTime(HOY)
+  await page.goto('/calendar')
+  await elegirVista(page, 'Semana')
+
+  // Las horas que llevan su porcentaje: las de los tres primeros días (los que tienen horas) desde
+  // `LLUVIA_QUE_SE_DICE`, **solo donde cambia** (`lluviaDelEje`). Las de 3 o 5 % de cada hora no salen.
+  const esperadas = PREVISION.slice(0, 3).flatMap(d =>
+    lluviaDelEje(HORAS_QUE_CAMBIAN.filter(h => h.fecha === d.fecha)).etiquetas
+      .filter(e => e.hora >= 7 && e.hora < 22)
+      .map(e => ({ fecha: d.fecha, ...e })))
+  // Hoy: a las 16 (45 %) y a las 17 (57 %); a las 18 sigue en 57 y no lo repite. El tramo de 8 a 9 es igual
+  // de principio a fin: lo dice su banda.
+  expect(esperadas.filter(h => h.fecha === DE_HOY.fecha).map(h => h.hora)).toEqual([16, 17])
+  await expect(page.locator(`[data-eje] [data-banda-lluvia="${DE_HOY.fecha}T16"]`)).toHaveText('16–19 h')
+  await expect(page.locator(`[data-eje] [data-banda-lluvia="${DE_HOY.fecha}T08"]`)).toHaveText('8–9 h · 45 %')
   const clave = (h: { fecha: string; hora: number }) => `${h.fecha}T${String(h.hora).padStart(2, '0')}`
   const etiquetas = page.locator('[data-eje] [data-lluvia-hora]')
   await expect(etiquetas).toHaveCount(esperadas.length)

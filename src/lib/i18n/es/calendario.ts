@@ -27,6 +27,8 @@ export const calendario = {
     mesCorto: 'MMM yyyy',
     diaLargo: "EEEE, d 'de' MMMM",
     diaCorto: 'EEE, d MMM',
+    /** "sábado 20": dentro de una frase que ya dice el mes o no lo necesita (el enlace del detalle de Inicio, el título del tiempo de un día). */
+    diaYNumero: 'EEEE d',
     /** Los dos extremos de una semana: "17 – 23 de agosto", o "31 de ago – 6 de septiembre" si cruza de mes. */
     semanaDesdeOtroMes: "d 'de' MMM",
     semanaDesdeOtroMesCorto: 'd MMM',
@@ -324,5 +326,17 @@ export const calendario = {
       `A las ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}`,
     /** El botón de la línea del día que despliega el tiempo de cada hora en el canal del eje (vista Día). */
     porHoras: 'Por horas',
+    /** El sheet del tiempo de un día (`TiempoDelDiaSheet`), que abre tocar el tiempo de Inicio. */
+    tituloDeHoy: 'El tiempo de hoy',
+    tituloDelDia: (dia: string) => `El tiempo del ${dia}`,
+    maxima: (grados: number) => `Máxima ${grados}°`,
+    minima: (grados: number) => `Mínima ${grados}°`,
+    /** Un plan con hora que cae en un tramo de lluvia: «Reunión de vecinos, a las 18:30, coincide con la lluvia de 17 a 19 h». */
+    coincideConLaLluvia: (titulo: string, hora: string, cuando: string) => `${titulo}, a las ${hora}, coincide con la lluvia ${cuando}`,
+    verPorHoras: 'Ver por horas',
+    /** El día de la cabecera pegada de la semana, cuando tiene tiempo: lo elige y enseña su tiempo entero. `dia`: «miércoles, 17 de junio». */
+    verTiempoDe: (dia: string) => `Elegir ${dia} y ver su tiempo`,
+    /** Junto a un plan de la agenda cuya hora pisa un tramo de lluvia (solo con las horas del día). */
+    posibleLluvia: 'Posible lluvia',
   },
 }

@@ -1,6 +1,7 @@
 import { extractDate, extractMinutes } from './date-utils'
 import { eventCoversDay, isPlan } from './events'
 import { DURACION_SIN_HORA_FIN, HORAS_MINIMAS_AGENDA } from './constants'
+import { tramosDeLluvia, type TiempoDeLaHora, type TramoDeLluvia } from './tiempo'
 import type { Event } from '@/types'
 
 /**
@@ -174,4 +175,38 @@ export function columnasALaVista(anchoUtil: number, dias: number, minimo: number
 export function primeraALaVista(desplazado: number, anchoColumna: number, dias: number, cuantas: number): number {
   if (anchoColumna <= 0) return 0
   return Math.max(0, Math.min(dias - cuantas, Math.round(desplazado / anchoColumna)))
+}
+
+/**
+ * **El tramo de lluvia que pisa un plan con hora**, o `null` (27-12-2026). Es lo que dice
+ * «Posible lluvia» junto al plan en la agenda y «La reunión de las 18:30 coincide con esa
+ * franja» en el tiempo de hoy.
+ *
+ * **Solo con las horas del día** (`horas`): sin ellas no se dice nada, aunque el día tenga
+ * un 80 % —la probabilidad del día no dice a qué hora llueve, y atribuírsela a un plan
+ * concreto sería inventarlo—. Un plan de todo el día tampoco: no tiene hora con la que
+ * coincidir. Coincide si se solapan aunque sea un minuto: el plan, de su inicio a su fin
+ * (`tramoDelEvento`, que ya recorta al día y da una hora a lo que no tiene fin), y el
+ * tramo, de su primera hora a la hora en que acaba.
+ */
+export function tramoDeLluviaDelPlan(
+  event: Event,
+  dia: string,
+  horas: TiempoDeLaHora[] | undefined,
+): TramoDeLluvia | null {
+  if (event.all_day || !horas || horas.length === 0 || !eventCoversDay(event, dia)) return null
+  const { inicio, fin } = tramoDelEvento(event, dia)
+  return tramosDeLluvia(horas).find(t => inicio < t.hasta * 60 && fin > t.desde * 60) ?? null
+}
+
+/** Los planes con hora de ese día que coinciden con un tramo de lluvia, en orden de inicio, con su tramo. */
+export function planesConLluvia(
+  events: Event[],
+  dia: string,
+  horas: TiempoDeLaHora[] | undefined,
+): { event: Event; tramo: TramoDeLluvia }[] {
+  return partirEventosDelDia(events, dia).conHora
+    .map(event => ({ event, tramo: tramoDeLluviaDelPlan(event, dia, horas) }))
+    .filter((p): p is { event: Event; tramo: TramoDeLluvia } => p.tramo !== null)
+    .sort((a, b) => tramoDelEvento(a.event, dia).inicio - tramoDelEvento(b.event, dia).inicio)
 }

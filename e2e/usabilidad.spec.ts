@@ -3,6 +3,8 @@ import { db } from '../src/lib/store/db'
 import { CLAVE_DEMO, sembrarDemo } from './demo'
 import { elegirVista } from './vistas'
 import { event, task } from './unit/fixtures'
+import { es } from '../src/lib/i18n/es'
+import { CLAVE_TIEMPO_DE_EJEMPLO, cuandoLlueve, horasDeDemoDe, previsionDeDemo, resumenDeLluvia } from '../src/lib/tiempo'
 
 // La revisión de usabilidad del 27-12-2026, de punta a punta en modo demo: el día elegido en
 // el calendario, la cabecera que no se pierde al bajar, la casilla de las tareas y su
@@ -76,16 +78,29 @@ test.describe('el día elegido en el calendario', () => {
 
 test.describe('las tareas se ven como tareas', () => {
   // Tres planes y una tarea el lunes 22: la marca de la tarea no puede quedarse fuera por los planes.
+  // Y además **una ausencia y el tiempo** (con ciudad): las tres marcas, la temperatura y la franja de quien
+  // falta tienen que caber en la misma celda sin salirse de ella.
   const lunes = '2026-06-22'
   const datos = {
+    families: [{ ...db.families[0], weather_city: 'Madrid', weather_lat: 40.42, weather_lon: -3.7 }],
     events: [
       ...db.events,
       event({ id: 'u-p1', title: 'Plan uno', start_at: `${lunes}T09:00:00` }),
       event({ id: 'u-p2', title: 'Plan dos', start_at: `${lunes}T12:00:00` }),
       event({ id: 'u-p3', title: 'Plan tres', start_at: `${lunes}T18:00:00` }),
+      event({ id: 'u-v1', title: 'Vacaciones', kind: 'vacaciones', member_id: 'm1', all_day: true, start_at: `${lunes}T00:00:00`, end_at: `${lunes}T23:59:00` }),
     ],
     tasks: [...db.tasks, task({ id: 'u-t1', title: 'Tarea del lunes', due_date: lunes })],
   }
+
+  /** Lo que se sale de la celda: cada marca y el tiempo, contra la caja del botón del día. */
+  const fueraDeLaCelda = (celda: ReturnType<Page['locator']>) => celda.evaluate(el => {
+    const caja = el.getBoundingClientRect()
+    return [...el.querySelectorAll<HTMLElement>('[data-marca], [data-tiempo]')]
+      .map(m => ({ que: m.dataset.marca ?? 'tiempo', r: m.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && (r.left < caja.left - 0.5 || r.right > caja.right + 0.5 || r.top < caja.top - 0.5 || r.bottom > caja.bottom + 0.5))
+      .map(({ que }) => que)
+  })
 
   test('con tres planes y una tarea, el día del mes enseña la marca de la tarea', async ({ page }) => {
     await sembrarDemo(page, datos)
@@ -95,6 +110,23 @@ test.describe('las tareas se ven como tareas', () => {
     const celda = page.getByRole('button', { name: /^lunes, 22 de junio/ })
     await expect(celda.locator('[data-marca="tarea"]')).toHaveCount(1)
     await expect(celda.locator('[data-marca="plan"]')).not.toHaveCount(0)
+    // La tarea es una casilla vacía (interior blanco y borde en tinta) y el plan un círculo de color: la
+    // forma basta para distinguirlos, sin mirar el color.
+    const forma = (marca: string) => celda.locator(`[data-marca="${marca}"]`).first().evaluate(el => {
+      const c = getComputedStyle(el)
+      return { fondo: c.backgroundColor, borde: c.borderTopWidth, redondo: c.borderRadius, ancho: el.getBoundingClientRect().width }
+    })
+    const tarea = await forma('tarea')
+    expect(tarea.fondo, 'la casilla de la tarea es blanca por dentro').toBe('rgb(255, 255, 255)')
+    // 1,5 px en CSS; Chromium lo ajusta a píxeles del dispositivo y puede devolver 1.
+    expect(parseFloat(tarea.borde), 'la casilla tiene borde').toBeGreaterThanOrEqual(1)
+    expect(tarea.ancho).toBeGreaterThanOrEqual(11)
+    expect((await forma('plan')).redondo, 'el plan es un círculo').not.toBe(tarea.redondo)
+    // Los recuentos reales siguen en la etiqueta del día, aunque solo quepan tres marcas.
+    await expect(celda).toHaveAttribute('aria-label', /3 planes, 1 tarea/)
+    // Con la ausencia y el tiempo en la misma celda, nada se sale de ella.
+    await expect(celda.locator('[data-tiempo]')).toBeVisible()
+    expect(await fueraDeLaCelda(celda)).toEqual([])
   })
 
   test('con tres planes y una tarea, el día de la semana de Inicio enseña la marca de la tarea', async ({ page }) => {
@@ -104,6 +136,9 @@ test.describe('las tareas se ven como tareas', () => {
     const semana = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) })
     const celda = semana.getByRole('button', { name: /^lunes, 22 de junio/ })
     await expect(celda.locator('[data-marca="tarea"]')).toHaveCount(1)
+    await expect(celda).toHaveAttribute('aria-label', /3 planes, 1 tarea/)
+    await expect(celda.locator('[data-tiempo]')).toBeVisible()
+    expect(await fueraDeLaCelda(celda)).toEqual([])
   })
 
   test('marcar «Dar la vitamina a Cris», que se repite cada día, dice cuándo toca y «Deshacer» la devuelve', async ({ page }) => {
@@ -231,5 +266,295 @@ test.describe('el resto de pantallas', () => {
     const aviso = page.locator('[role="dialog"]:not([inert]) [data-aviso-de-copia]')
     await expect(aviso).toBeVisible()
     await expect(aviso).toHaveAttribute('data-aviso-de-copia', /^(sustituye|libre)$/)
+  })
+})
+
+test.describe('el tiempo del día elegido', () => {
+  // Una previsión de ejemplo: hoy llueve de 8 a 9 y de 17 a 19 (hasta 57 %); el viernes 19 el proveedor no
+  // da la lluvia; el sábado 20 no llueve; y el domingo 21, el quinto día, llueve pero aún no tiene horas.
+  const dias = previsionDeDemo(new Date(2026, 5, 17))
+  dias[0] = { ...dias[0], lluvia: 57, codigo: 61 }
+  dias[2] = { ...dias[2], lluvia: null }
+  dias[3] = { ...dias[3], lluvia: 0, codigo: 0 }
+  dias[4] = { ...dias[4], lluvia: 70, codigo: 61 }
+  const horas = horasDeDemoDe(dias).map(h =>
+    h.fecha === '2026-06-17' ? { ...h, lluvia: h.hora === 8 ? 50 : h.hora === 17 || h.hora === 18 ? 57 : 5 }
+    : h.fecha === '2026-06-19' ? { ...h, lluvia: null }
+    : h)
+  const t = es.calendario.tiempo
+  const DOS_TRAMOS = `${t.lluviaPosible(t.dosTramos(8, 9, 17, 19))} · ${t.hasta(57)}`
+
+  async function preparar(page: Page) {
+    await sembrarDemo(page, { families: [{ ...db.families[0], weather_city: 'Madrid', weather_lat: 40.42, weather_lon: -3.7 }] })
+    await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE_TIEMPO_DE_EJEMPLO, JSON.stringify({ dias, horas })] as const)
+    await page.clock.setFixedTime(A_LAS('09:40'))
+  }
+
+  const panel = (page: Page, dia: string) => page.getByRole('region', { name: `Qué hay el ${dia}` })
+
+  const hojaDelTiempo = (page: Page) => page.getByRole('dialog', { name: t.tituloDeHoy })
+
+  test('el tiempo de hoy se abre encima: los dos tramos, la ciudad, la máxima y la mínima, y qué plan coincide', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/home')
+    await expect(page.locator('[data-lluvia-de-hoy]')).toHaveText(DOS_TRAMOS)
+    // La pista de que se toca: el chevrón, dentro del botón.
+    await expect(page.locator('[data-ver-tiempo-de-hoy] [data-pista-de-toque]')).toBeVisible()
+
+    await page.locator('[data-ver-tiempo-de-hoy]').click()
+    const hoja = hojaDelTiempo(page)
+    await expect(hoja).not.toHaveAttribute('inert', '')
+    await expect(hoja.locator('[data-ciudad-del-sheet]')).toHaveText('Madrid')
+    await expect(hoja.locator('[data-temperaturas]')).toHaveText(`${t.maxima(dias[0].max)} · ${t.minima(dias[0].min)}`)
+    await expect(hoja.locator('[data-lluvia-del-sheet]')).toHaveText(DOS_TRAMOS)
+    await expect(hoja).not.toContainText(t.sinHorasAun)
+    // La reunión de las 18:30 cae en la lluvia de 17 a 19; el pediatra de las 10:30, entre los dos tramos, no.
+    await expect(hoja.locator('[data-plan-con-lluvia]')).toHaveText([t.coincideConLaLluvia('Reunión de vecinos', '18:30', t.tramo(17, 19))])
+    await expect(hoja.locator('[data-ver-por-horas]')).toHaveAttribute('href', '/calendar?dia=2026-06-17&porHoras=1')
+    await expect(hoja.locator('[data-ciudad-del-tiempo]')).toHaveAttribute('href', '/settings?seccion=casa')
+    await page.keyboard.press('Escape')
+    await expect(hoja).toHaveAttribute('inert', '')
+  })
+
+  test('elegir mañana, abrir el tiempo de hoy y cerrarlo deja mañana elegido y la página donde estaba', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/home')
+    await page.getByRole('button', { name: /^jueves, 18 de junio/ }).click()
+    await expect(panel(page, '18 de junio')).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 40))
+    await page.waitForTimeout(150)
+    const antes = await page.evaluate(() => window.scrollY)
+
+    await page.locator('[data-ver-tiempo-de-hoy]').click()
+    await expect(hojaDelTiempo(page)).not.toHaveAttribute('inert', '')
+    expect(await page.evaluate(() => window.scrollY), 'abrirlo no mueve la página').toBe(antes)
+    await page.keyboard.press('Escape')
+    await expect(hojaDelTiempo(page)).toHaveAttribute('inert', '')
+    await page.waitForTimeout(150)
+    expect(await page.evaluate(() => window.scrollY), 'cerrarlo tampoco').toBe(antes)
+    // El detalle de la semana sigue en el jueves: tocar el tiempo ya no elige hoy.
+    await expect(panel(page, '18 de junio')).toBeVisible()
+    await expect(panel(page, '17 de junio')).toHaveCount(0)
+  })
+
+  test('«Ver por horas» abre Día en hoy con el tiempo de cada hora desplegado', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/home')
+    await page.locator('[data-ver-tiempo-de-hoy]').click()
+    await hojaDelTiempo(page).locator('[data-ver-por-horas]').click()
+    await expect(page).toHaveURL(/\/calendar\?dia=2026-06-17&porHoras=1/)
+    await expect(page.locator('header button[aria-haspopup="menu"]')).toHaveText(/Día/)
+    await expect(page.getByRole('button', { name: t.porHoras })).toHaveAttribute('aria-expanded', 'true')
+    await expect.poll(() => page.locator('[data-eje] [data-tiempo-hora]').count()).toBeGreaterThan(0)
+  })
+
+  test('con una ciudad de nombre largo, el tiempo de hoy cabe a 390 px', async ({ page }) => {
+    const ciudad = 'Villanueva de la Cañada del Monte de las Encinas'
+    await sembrarDemo(page, { families: [{ ...db.families[0], weather_city: `${ciudad}, Comunidad de Madrid`, weather_lat: 40.42, weather_lon: -3.7 }] })
+    await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE_TIEMPO_DE_EJEMPLO, JSON.stringify({ dias, horas })] as const)
+    await page.clock.setFixedTime(A_LAS('09:40'))
+    await page.goto('/home')
+    await page.locator('[data-ver-tiempo-de-hoy]').click()
+    const hoja = hojaDelTiempo(page)
+    await expect(hoja.locator('[data-ciudad-del-sheet]')).toHaveText(ciudad)
+    const caja = (await hoja.locator('[data-ciudad-del-sheet]').boundingBox())!
+    expect(caja.x + caja.width).toBeLessThanOrEqual(390)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+
+  test('el detalle de la semana de Inicio usa las horas de cada día y no dice que faltan', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/home')
+    await page.getByRole('button', { name: /^miércoles, 17 de junio/ }).click()
+    const detalle = panel(page, '17 de junio')
+    await expect(detalle.locator('[data-dia-del-panel]')).toContainText('Hoy')
+    await expect(detalle.locator('[data-lluvia-del-dia]')).toHaveText(`· ${DOS_TRAMOS}`)
+    await expect(detalle).not.toContainText(t.sinHorasAun)
+    // Lo que se lee y lo que se oye dicen lo mismo: los dos tramos, no uno de 8 a 19.
+    await expect(detalle.locator('[data-tiempo]')).toHaveAttribute('aria-label', new RegExp(`lluvia ${t.dosTramos(8, 9, 17, 19)}$`))
+
+    // La tira de Inicio: otro día usa las horas de ese día.
+    await page.getByRole('button', { name: /^jueves, 18 de junio/ }).click()
+    const delJueves = cuandoLlueve(resumenDeLluvia(horas.filter(h => h.fecha === '2026-06-18')), t)
+    if (delJueves) await expect(panel(page, '18 de junio').locator('[data-lluvia-del-dia]')).toContainText(delJueves)
+    await expect(panel(page, '18 de junio')).not.toContainText(t.sinHorasAun)
+  })
+
+  test('en Mes, el detalle usa las horas del día elegido y distingue sin lluvia, sin dato y sin horas', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/calendar')
+    await elegirVista(page, 'Mes')
+    await page.getByRole('button', { name: /^miércoles, 17 de junio/ }).click()
+    await expect(panel(page, '17 de junio').locator('[data-lluvia-del-dia]')).toHaveText(`· ${DOS_TRAMOS}`)
+    await expect(panel(page, '17 de junio')).not.toContainText(t.sinHorasAun)
+
+    await page.getByRole('button', { name: /^viernes, 19 de junio/ }).click()
+    await expect(panel(page, '19 de junio').locator('[data-lluvia-estado]')).toHaveText(`· ${t.lluviaSinDato}`)
+    await page.getByRole('button', { name: /^sábado, 20 de junio/ }).click()
+    await expect(panel(page, '20 de junio').locator('[data-lluvia-estado]')).toHaveText(`· ${t.sinLluvia}`)
+    // El quinto día está fuera de las horas: ahí sí faltan, y es lo único que lo dice.
+    await page.getByRole('button', { name: /^domingo, 21 de junio/ }).click()
+    await expect(panel(page, '21 de junio').locator('[data-lluvia-estado="sin-horas"]')).toHaveText(`· ${t.sinHorasAun}`)
+  })
+
+  test('en Día, la línea del tiempo dice los dos tramos y el eje los pinta separados', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/calendar')
+    await elegirVista(page, 'Día')
+    await expect(page.locator('[data-linea-del-tiempo] [data-lluvia-del-dia]')).toHaveText(`· ${DOS_TRAMOS}`)
+    await expect(page.locator('[data-banda-lluvia^="2026-06-17"]')).toHaveText(['8–9 h · 50 %', '17–19 h · 57 %'])
+  })
+
+  test('en la Agenda, solo el plan que cae en un tramo de lluvia dice «Posible lluvia»', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/calendar')
+    await elegirVista(page, 'Agenda')
+    // Solo las visibles: el panel del día del mes sigue en el DOM, escondido, con sus propias filas.
+    const fila = (titulo: string) => page.locator('main button:visible', { hasText: titulo }).first()
+    // 18:30, dentro de la lluvia de 17 a 19.
+    await expect(fila('Reunión de vecinos').locator('[data-posible-lluvia]')).toHaveText(t.posibleLluvia)
+    // 10:30, entre los dos tramos: el día llueve, pero no a esa hora.
+    await expect(fila('Pediatra de Cris').locator('[data-posible-lluvia]')).toHaveCount(0)
+    // El viernes 19 tiene horas sin dato de lluvia: no hay tramo que atribuir.
+    await expect(fila('Abuelos vienen a merendar').locator('[data-posible-lluvia]')).toHaveCount(0)
+    // El domingo 21 llueve un 70 %, pero aún no tiene horas: con el porcentaje del día no se atribuye a un plan.
+    await expect(fila('Compra grande online').locator('[data-posible-lluvia]')).toHaveCount(0)
+    await expect(page.locator('[data-posible-lluvia]')).toHaveCount(1)
+    // El título, la hora y de quién es se siguen leyendo enteros.
+    await expect(fila('Reunión de vecinos')).toContainText('18:30')
+    await expect(fila('Reunión de vecinos')).toContainText('Familia')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+
+  for (const hora of ['09:40', '17:30']) {
+    test(`a las ${hora}, la cabecera pegada de la Semana sigue a sus columnas y deja a mano las tareas y el tiempo`, async ({ page }) => {
+      await preparar(page)
+      await page.clock.setFixedTime(A_LAS(hora))
+      await page.goto('/calendar')
+      await expect(page.locator('[data-ahora]')).toBeVisible()
+      await page.waitForTimeout(400)
+      const pegada = page.locator('[data-columnas-pegadas]')
+
+      /** Cuánto se separa el borde izquierdo de cada columna pegada del de su columna del eje. */
+      const desalineado = () => page.evaluate(() => {
+        const columnas = [...document.querySelectorAll<HTMLElement>('[data-eje] .snap-start')]
+        const pegadas = [...document.querySelectorAll<HTMLElement>('[data-columna-pegada]')]
+        return Math.max(...pegadas.map((p, i) => Math.abs(p.getBoundingClientRect().left - columnas[i].getBoundingClientRect().left)))
+      })
+
+      for (const bajar of [0, 500]) {
+        await page.evaluate(y => window.scrollBy(0, y), bajar)
+        await page.waitForTimeout(150)
+        const tira = (await page.locator('[data-tira-semana]').boundingBox())!
+        const cabecera = (await pegada.boundingBox())!
+        expect(cabecera.y, `pegada bajo la tira (bajando ${bajar} px)`).toBeGreaterThanOrEqual(tira.y + tira.height - 1)
+        expect(cabecera.y + cabecera.height, `y a la vista (bajando ${bajar} px)`).toBeLessThanOrEqual(240)
+        expect(await desalineado(), 'cada día, encima de su columna').toBeLessThanOrEqual(1)
+        // Las tareas del jueves y el tiempo de hoy, a un toque.
+        await expect(pegada.getByRole('button', { name: /^Ver las 2 tareas del jueves, 18 de junio/ })).toBeInViewport()
+        await expect(pegada.getByRole('button', { name: /^Elegir miércoles, 17 de junio y ver su tiempo/ })).toBeInViewport()
+      }
+
+      // Llevar el eje al final: la cabecera lo sigue.
+      await page.locator('[data-tira-semana]').getByRole('button', { name: /^martes, 23 de junio/ }).click()
+      await expect.poll(desalineado).toBeLessThanOrEqual(1)
+
+      // Tocar un día en la cabecera lo elige y abre su tiempo entero.
+      await pegada.getByRole('button', { name: /^Elegir domingo, 21 de junio y ver su tiempo/ }).click()
+      const hoja = page.getByRole('dialog', { name: t.tituloDelDia('domingo 21') })
+      await expect(hoja).not.toHaveAttribute('inert', '')
+      await expect(hoja.locator('[data-lluvia-del-sheet]')).toContainText(t.sinHorasAun)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-tira-semana]').getByRole('button', { name: /^domingo, 21 de junio/ })).toHaveAttribute('aria-pressed', 'true')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    })
+
+    test(`a las ${hora}, en Día la fecha y «Por horas» siguen a la vista al bajar, sin tapar la cabecera`, async ({ page }) => {
+      await preparar(page)
+      await page.clock.setFixedTime(A_LAS(hora))
+      await page.goto('/calendar')
+      await elegirVista(page, 'Día')
+      await expect(page.locator('[data-ahora]')).toBeVisible()
+      await page.waitForTimeout(400)
+      for (const bajar of [0, 500]) {
+        await page.evaluate(y => window.scrollBy(0, y), bajar)
+        await page.waitForTimeout(150)
+        const cabecera = (await page.locator('[data-cabecera-calendario]').boundingBox())!
+        const linea = (await page.locator('[data-linea-del-tiempo]').boundingBox())!
+        expect(linea.y, `la línea del tiempo, bajo la cabecera (bajando ${bajar} px)`).toBeGreaterThanOrEqual(cabecera.y + cabecera.height - 1)
+        await expect(page.locator('[data-cabecera-calendario] h2')).toBeInViewport()
+        await expect(page.getByRole('button', { name: t.porHoras })).toBeInViewport()
+      }
+    })
+  }
+})
+
+test.describe('de Inicio al calendario, con el día elegido', () => {
+  const casos = [
+    { caso: 'en la misma semana', reloj: '2026-06-17T09:40:00', boton: /^sábado, 20 de junio/, enlace: 'Ver el sábado 20 en el calendario', fecha: '2026-06-20', titulo: 'Sáb, 20 jun' },
+    { caso: 'con cambio de mes', reloj: '2026-06-28T09:40:00', boton: /^jueves, 2 de julio/, enlace: 'Ver el jueves 2 en el calendario', fecha: '2026-07-02', titulo: 'Jue, 2 jul' },
+    { caso: 'con cambio de año', reloj: '2026-12-29T09:40:00', boton: /^viernes, 1 de enero/, enlace: 'Ver el viernes 1 en el calendario', fecha: '2027-01-01', titulo: 'Vie, 1 ene' },
+  ]
+  for (const { caso, reloj, boton, enlace, fecha, titulo } of casos) {
+    test(`el enlace del detalle dice qué día abre y lo abre en Día (${caso}); el + lo propone y volver lo mantiene`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date(reloj))
+      await page.goto('/home')
+      await page.getByRole('button', { name: boton }).click()
+      const link = page.getByRole('link', { name: enlace })
+      await expect(link).toHaveAttribute('href', `/calendar?dia=${fecha}`)
+      await link.click()
+
+      await expect(page).toHaveURL(new RegExp(`/calendar\\?dia=${fecha}$`))
+      await expect(page.locator('header button[aria-haspopup="menu"]')).toHaveText(/Día/)
+      await expect(page.locator('[data-cabecera-calendario] h2')).toHaveText(titulo)
+      await page.getByRole('button', { name: 'Apuntar algo' }).first().click()
+      const alta = page.getByRole('dialog', { name: 'Apuntar en el calendario' })
+      await expect(alta.locator('#event-date')).toHaveValue(fecha)
+      await page.keyboard.press('Escape')
+      await expect(alta).toHaveAttribute('inert', '')
+      // Cerrar el sheet quita su entrada del historial con un `history.back()`, que llega después: se espera a
+      // que se haya ido para que no deshaga la navegación de abajo (una persona no es tan rápida).
+      await page.waitForFunction(() => !(history.state && 'farpiSheet' in history.state))
+
+      // Volver a Inicio por la barra de navegación: el detalle sigue en ese día y no vuelve a mañana. Con
+      // `dispatchEvent` porque en el servidor de desarrollo el indicador de Next tapa la esquina de Inicio.
+      await page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Más', exact: true }) }).getByRole('link', { name: 'Inicio' }).dispatchEvent('click')
+      await expect(page).toHaveURL(/\/home$/)
+      await expect(page.getByRole('link', { name: enlace })).toBeVisible()
+    })
+  }
+
+  test('la entrada normal al calendario sigue abriendo la Semana, y «Ver calendario» de hoy también', async ({ page }) => {
+    await page.clock.setFixedTime(A_LAS('09:40'))
+    await page.goto('/home')
+    await page.getByRole('link', { name: 'Ver calendario' }).first().click()
+    await expect(page).toHaveURL(/\/calendar$/)
+    await expect(page.locator('header button[aria-haspopup="menu"]')).toHaveText(/Semana/)
+  })
+
+  test('una fecha que no existe en la URL abre el calendario como siempre', async ({ page }) => {
+    await page.clock.setFixedTime(A_LAS('09:40'))
+    await page.goto('/calendar?dia=2026-02-30')
+    await expect(page.locator('header button[aria-haspopup="menu"]')).toHaveText(/Semana/)
+  })
+})
+
+test.describe('un día solo con tareas', () => {
+  test('en Día, sus tareas van enteras encima del eje y las franjas siguen libres para apuntar', async ({ page }) => {
+    await page.clock.setFixedTime(A_LAS('09:40'))
+    await page.goto('/calendar?dia=2026-06-18')
+    const solas = page.locator('[data-tareas-del-dia-solas]')
+    await expect(solas).toContainText('Llamar al seguro del coche')
+    await expect(solas).toContainText('Poner una lavadora')
+    // Antes del eje, y sin repetirse como «2 tareas» en la franja de arriba.
+    const arriba = (await solas.boundingBox())!
+    const eje = (await page.locator('[data-eje]').boundingBox())!
+    expect(arriba.y + arriba.height).toBeLessThanOrEqual(eje.y + 1)
+    await expect(page.locator('[data-eje] [data-ver-tareas]')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Apuntar algo el 18 de junio a las 10:00' })).toBeVisible()
+
+    // Un día con planes con hora deja las tareas en su sitio de siempre.
+    await page.getByRole('button', { name: 'Día anterior' }).click()
+    await expect(page.locator('[data-tareas-del-dia-solas]')).toHaveCount(0)
   })
 })

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { format, isSameMonth, isToday, parseISO } from 'date-fns'
+import { Droplet } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchField } from '@/components/ui/SearchField'
 import type { Event, Child, FamilyMember, Task } from '@/types'
@@ -14,7 +15,8 @@ import { eventoYaPasado, isHoliday } from '@/lib/events'
 import { capitalize } from '@/lib/text'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
-import { SIN_TIEMPO, type TiempoDelDia, type TiempoPorDia } from '@/lib/tiempo'
+import { SIN_HORAS, SIN_TIEMPO, type TiempoDeLaHora, type TiempoDelDia, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
+import { tramoDeLluviaDelPlan } from '@/lib/timeline'
 import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
 
@@ -40,6 +42,8 @@ interface AgendaListProps {
   tasks?: Task[]
   /** El tiempo de cada día, por fecha. Sin él (o sin ciudad) las filas no llevan chip. */
   tiempo?: TiempoPorDia
+  /** El tiempo de cada hora (los tres primeros días): con él, un plan que cae en un tramo de lluvia lo avisa. */
+  tiempoHoras?: TiempoPorHora
   onToggleTask?: (id: string) => void
   /** Abrir una tarea al tocar su título. */
   onEditTask?: (task: Task) => void
@@ -70,8 +74,12 @@ function idDeDia(day: Date): string {
  * junto al título, y solo cuando dice algo que la etiqueta no dice (`coloresDelPlan`).
  * `mostrarPersona` apaga la etiqueta cuando la lista va agrupada por persona: el nombre ya
  * está en el rótulo.
+ *
+ * `lluvia` (27-12-2026): el plan cae en un tramo de lluvia del día (`tramoDeLluviaDelPlan`, solo con las horas
+ * del día: la probabilidad del día no dice a qué hora llueve). Lo dice **debajo del título**, en pequeño y en
+ * el azul de la lluvia, y no a su lado: el título, la hora y de quién es se siguen leyendo enteros.
  */
-export function EventRow({ event, kids, members, onEdit, mostrarPersona = true }: { event: Event; kids: Child[]; members: FamilyMember[]; onEdit: (event: Event) => void; mostrarPersona?: boolean }) {
+export function EventRow({ event, kids, members, onEdit, mostrarPersona = true, lluvia = false }: { event: Event; kids: Child[]; members: FamilyMember[]; onEdit: (event: Event) => void; mostrarPersona?: boolean; lluvia?: boolean }) {
   const t = useT()
   const asignado = resolveAssignee(event, members, kids)
   // Un festivo no es de nadie: ni lleva el amarillo de "Familia" —que lo
@@ -108,6 +116,12 @@ export function EventRow({ event, kids, members, onEdit, mostrarPersona = true }
           )}
           {event.title}
         </span>
+        {lluvia && (
+          <span data-posible-lluvia className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-lluvia-strong">
+            <Droplet size={10} strokeWidth={0} aria-hidden className="flex-shrink-0 fill-current" />
+            {t.calendario.tiempo.posibleLluvia}
+          </span>
+        )}
       </span>
       {mostrarPersona && (
         <span
@@ -133,12 +147,14 @@ const ROTULO = 'px-1 text-xs font-bold uppercase tracking-widest text-muted'
  * título de cada plan y de cada tarea. A 390 px, con ciudad, «Llamar al seguro del coche» se quedaba en «Llamar
  * al segur…». Encima de su grupo, la fecha no le quita ancho a nadie y los títulos empiezan todos en el mismo sitio.
  */
-function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, onAdd, onToggleTask, onEditTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
+function FilaDia({ day, events, tasks, tiempo, horas, kids, members, hoyStr, onEdit, onAdd, onToggleTask, onEditTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
   day: Date
   events: Event[]
   tasks: Task[]
   /** El tiempo de ese día, para el chip que va **a la derecha** de la fecha, en su misma fila. */
   tiempo?: TiempoDelDia
+  /** Sus horas, si se tienen: para decir qué planes caen en un tramo de lluvia. */
+  horas?: TiempoDeLaHora[]
   kids: Child[]
   members: FamilyMember[]
   hoyStr: string
@@ -199,7 +215,7 @@ function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, on
 
       <div className="min-w-0">
         {events.map(event => (
-          <EventRow key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={mostrarPersona} />
+          <EventRow key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={mostrarPersona} lluvia={!!tramoDeLluviaDelPlan(event, getLocalDateString(day), horas)} />
         ))}
         {onToggleTask && (
           <DayTasks
@@ -217,7 +233,7 @@ function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, on
   )
 }
 
-export function AgendaList({ desde, focusDay, events, kids, members, tasks = [], tiempo = SIN_TIEMPO, onToggleTask, onEditTask, buscador, onEdit, onAdd }: AgendaListProps) {
+export function AgendaList({ desde, focusDay, events, kids, members, tasks = [], tiempo = SIN_TIEMPO, tiempoHoras = SIN_HORAS, onToggleTask, onEditTask, buscador, onEdit, onAdd }: AgendaListProps) {
   /**
    * **El eje de la lista**: por días, o por persona ("¿qué hay el jueves?" y "¿qué
    * lleva cada uno?"). Es la misma lista y el mismo tramo de cuarenta y cinco días;
@@ -415,6 +431,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       events={dia.events}
                       tasks={dia.tasks}
                       tiempo={tiempo[getLocalDateString(dia.day)]}
+                      horas={tiempoHoras[getLocalDateString(dia.day)]}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}
@@ -452,6 +469,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       events={group.events}
                       tasks={group.tasks}
                       tiempo={tiempo[getLocalDateString(group.day)]}
+                      horas={tiempoHoras[getLocalDateString(group.day)]}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}

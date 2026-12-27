@@ -1,14 +1,16 @@
 'use client'
 
-import { startOfDay } from 'date-fns'
+import { format, startOfDay } from 'date-fns'
 import { DayPanel } from '@/components/calendar/DayPanel'
 import { MonthGrid } from '@/components/calendar/MonthGrid'
 import { HomeSection } from '@/components/ui/HomeSection'
 import { SectionLink } from '@/components/ui/SectionLink'
-import { useT } from '@/lib/i18n/contexto'
+import { useIdioma, useT } from '@/lib/i18n/contexto'
+import { localeDeFechas } from '@/lib/i18n/fechas'
+import { ROUTES } from '@/lib/constants'
 import { getLocalDateString } from '@/lib/date-utils'
 import { diaElegidoDeLaSemana, diasDeLaSemanaDeInicio } from '@/lib/inicio'
-import { SIN_TIEMPO, type TiempoPorDia } from '@/lib/tiempo'
+import { SIN_HORAS, SIN_TIEMPO, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 
 interface SemanaDeInicioProps {
@@ -19,6 +21,8 @@ interface SemanaDeInicioProps {
   cumples: Event[]
   tasks: Task[]
   tiempo?: TiempoPorDia
+  /** Las horas de los tres primeros días, para los tramos de lluvia del detalle. */
+  horas?: TiempoPorHora
   kids: Child[]
   members: FamilyMember[]
   onOpen: (event: Event) => void
@@ -51,9 +55,16 @@ interface SemanaDeInicioProps {
  *
  * Son **siete días desde hoy** y no la semana de lunes a domingo: un sábado, esta última enseñaría
  * dos días y cinco ya pasados. Más allá de la semana está el calendario, a un toque.
+ *
+ * **El enlace del pie dice qué día abre** (27-12-2026): «Ver el sábado 20 en el calendario», y lo abre en
+ * la vista Día con esa fecha (`/calendar?dia=…`). Era «Ver calendario», que llevaba a la semana de hoy
+ * y obligaba a buscar otra vez el día que ya se tenía elegido. La entrada normal al calendario —la barra
+ * de navegación, y «Ver calendario» de la tarjeta de hoy— sigue abriendo la vista de siempre.
  */
-export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, kids, members, onOpen, onToggleTask, onEditTask, tocado, onTocar, ciudad }: SemanaDeInicioProps) {
-  const t = useT().inicio
+export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, horas = SIN_HORAS, kids, members, onOpen, onToggleTask, onEditTask, tocado, onTocar, ciudad }: SemanaDeInicioProps) {
+  const tt = useT()
+  const t = tt.inicio
+  const locale = localeDeFechas(useIdioma())
   const hoy = startOfDay(ahora)
   const dias = diasDeLaSemanaDeInicio(ahora)
   // Si la pantalla pasa la medianoche abierta, lo elegido puede salirse de la semana: vuelve a mañana.
@@ -62,7 +73,11 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
   return (
     <HomeSection
       label={t.semana.titulo}
-      footer={<SectionLink href="/calendar">{t.verCalendario}</SectionLink>}
+      footer={
+        <SectionLink href={`${ROUTES.calendar}?dia=${getLocalDateString(elegido)}`}>
+          {t.verDiaEnCalendario(format(elegido, tt.calendario.formatos.diaYNumero, { locale }))}
+        </SectionLink>
+      }
     >
       <MonthGrid
         currentMonth={hoy}
@@ -83,6 +98,7 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
         cumples={cumples}
         tasks={tasks}
         tiempo={tiempo[getLocalDateString(elegido)]}
+        horas={horas[getLocalDateString(elegido)]}
         kids={kids}
         members={members}
         onEdit={onOpen}

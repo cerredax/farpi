@@ -62,7 +62,9 @@ recomendado».
     (`eventoYaPasado`, en `lib/events.ts`); vacaciones, descansos y festivos no se apagan.
   - **En móvil, el mes es un mapa limpio**: una marca por persona y clase (círculo los planes,
     cuadrado las tareas; de 9 px, con el tiempo de la celda en gris para que mande lo que hay; de las tres
-    marcas que caben, **una se guarda para las tareas** aunque haya más planes, `marcasVisibles`), ausencias como línea fina y debajo solo el panel del día elegido más
+    marcas que caben, **una se guarda para las tareas** aunque haya más planes, `marcasVisibles`; la tarea es
+    una **casilla vacía** de 11 px, borde en tinta e interior blanco con el color de la persona dentro, que se
+    distingue del círculo sin mirar el color), ausencias como línea fina y debajo solo el panel del día elegido más
     «Ver todo lo que viene». En escritorio el mes se lleva el ancho (con la agenda al lado desde
     1400 px) y la celda dice la hora de cada cosa.
   - «Vacaciones y descansos» va por personas y plegado; «Cumpleaños» también, con número en el
@@ -75,6 +77,16 @@ recomendado».
     apunta en ese hueco. Desde `lg`, la hora y el suelo de 28 px siguen como estaban.
   - Un plan con hora puede pedir **aviso antes** («30 minutos antes», ver Notificaciones); el
     formulario dice siempre si avisa y a quién («Sin aviso» si no).
+  - **La semana del móvil lleva una cabecera pegada** bajo la tira de los días: cada columna con su día,
+    el tiempo en corto (dibujo, máxima y gota) y la casilla con cuántas tareas tiene, alineada con su
+    columna al deslizar el eje (`translateX` del mismo desplazamiento). Tocar el día lo elige y abre su
+    tiempo entero en un sheet. Donde caben los siete por debajo de `lg` (1023 px), la cabecera completa se
+    pega ella sola. **En Día, la línea del tiempo con «Por horas» se queda pegada bajo la fecha**, y un día
+    solo con tareas las enseña enteras encima del eje vacío.
+  - **`/calendar?dia=AAAA-MM-DD` abre la vista Día en esa fecha** (`&porHoras=1`, con las horas
+    desplegadas). Lo usa el pie del detalle de «Esta semana» en Inicio, que dice el día que abre («Ver el
+    sábado 20 en el calendario»); el día elegido en Inicio se guarda en `sessionStorage` y sigue elegido
+    al volver. La entrada normal al calendario abre la vista de siempre.
   - Las tareas del día salen en el calendario con su casilla: **«N tareas» en Día y Semana abre
     las de ese día**, y el alta del calendario ofrece **«Una tarea»**, que abre el formulario de la
     tarea con el día elegido. El buscador de Agenda encuentra también las tareas con fecha
@@ -96,16 +108,28 @@ recomendado».
     día y **cada celda del mes**, en una línea: abajo del todo con la máxima en móvil, y a la derecha del número en escritorio con la mínima y la lluvia desde `xl`. 16 días de
     previsión: lo demás no lleva nada. **Hora a hora los tres primeros días**: en Día, plegado bajo
     «Por horas» (cada hora del eje con su porcentaje de lluvia) y, sin desplegar, las horas de lluvia
-    como bandas azules sobre el eje, **una por tramo** con su rótulo; en Semana, el porcentaje del día y `16–19 h`
+    como bandas azules sobre el eje, **una por tramo** con su rótulo, que lleva el porcentaje si es el mismo en
+    todo el tramo («16–19 h · 57 %»); si cambia, cada hora en que cambia lleva el suyo (`lluviaDelEje`); en Semana, el porcentaje del día y `16–19 h`
     en la cabecera de cada día (el día solo en su fila, el dibujo con las temperaturas en la siguiente y
     la lluvia debajo, solo si la hay: el 0 % no se dice) **y el de
     cada hora en que llueve (desde el 20 %, con su `%`) dentro de la columna**. La lluvia se dice
     **por tramos** (`tramosDeLluvia`): «de 8 a 9 y de 17 a 19 h», o «intermitente» con más de dos.
     En Inicio, junto al saludo, «🌧️ Madrid · 18°/14°» y debajo «Lluvia posible de 16 a 19 h · hasta
     57 %» (el porcentaje es el más alto de esas horas), con la **fecha de hoy en la cabecera de la app**.
-    El detalle del día distingue el 0 % («sin lluvia»), que no haya dato y que aún no haya horas, y el
-    panel de hoy enlaza a Ajustes → Casa, donde se cambia la ciudad. El móvil de Inicio es compacto: la
-    cabecera de la tarjeta, una fila por plan y filas de 44 px en la compra y las tareas. Sin ciudad o con el
+    **El panel del día (Inicio y Mes) recibe las horas del día elegido** y dice lo mismo que Inicio:
+    «Lluvia posible de 8 a 9 y de 17 a 19 h · hasta 57 %»; antes decía «sin detalle por horas aún» de un día
+    que sí las tenía. Distingue el 0 % («sin lluvia»), que no haya dato y que aún no haya horas (del cuarto
+    día en adelante), y el panel de hoy enlaza a Ajustes → Casa, donde se cambia la ciudad. **Tocar el tiempo
+    de Inicio abre «El tiempo de hoy» en un sheet** (`TiempoDelDiaSheet`, con un chevrón como pista): la ciudad,
+    máxima y mínima con su nombre, la lluvia por tramos, **los planes con hora que caen en un tramo**
+    («Reunión de vecinos, a las 18:30, coincide con la lluvia de 17 a 19 h», `planesConLluvia`), «Ver por horas»
+    (Día de hoy con las horas desplegadas) y Ajustes → Casa; no mueve la página ni cambia el día elegido en
+    «Esta semana». **En Agenda, un plan cuya hora pisa un tramo dice «Posible lluvia»** bajo su título; solo
+    con las horas del día, nunca por el porcentaje del día. En modo demo,
+    `CLAVE_TIEMPO_DE_EJEMPLO` en `localStorage` sustituye la previsión de la demo para probar otros casos. El móvil de Inicio es compacto: la
+    cabecera de la tarjeta, una fila por plan, la comida y la cena de un solo plato en una línea y filas de
+    44 px en la compra y las tareas; a 390×844, con los datos de la demo, la tira de la semana y el rótulo
+    «Mañana» entran sin bajar. Sin ciudad o con el
     proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola (las
     horas también, con una llamada de prueba); sin probar contra Open-Meteo desde la app servida**
     (ver «Para retomar»).
@@ -305,15 +329,17 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1409 tests con el runner de Playwright** (único runner): **996 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **413 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1441 tests con el runner de Playwright** (único runner): **1009 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **432 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
   cabecera pegada, la casilla y su confirmación desde Inicio, Tareas y Agenda, «N tareas», «Una
-  tarea», el buscador con tareas y los arreglos de las demás pantallas), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
+  tarea», el buscador con tareas, el tiempo de hoy en su sheet, de Inicio al día del calendario con
+  cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
+  demás pantallas), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1409 pruebas correctas y ninguna saltada** (27-12-2026),
+  Validación actual: suite completa con **1441 pruebas correctas y ninguna saltada** (27-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`
@@ -422,7 +448,16 @@ En orden. Lo de abajo explica cada punto.
    ahora `{ completed, due_date }` también en `supabase-repos/tasks.ts`, y de ahí sale «Hecha hoy ·
    Próxima vez, …»; la suite solo pasa por el mock. Y en un móvil de verdad: la cabecera pegada del
    calendario en Safari de iOS y en la TWA, copiar una nota desde la tarjeta (el portapapeles pide
-   permiso distinto en iOS) y abrir un documento desde su tarjeta en la TWA.
+   permiso distinto en iOS) y abrir un documento desde su tarjeta en la TWA. Y con Open-Meteo de verdad,
+   un día con dos tramos de lluvia: que el detalle del día los diga igual que Inicio, y que la casilla de
+   la tarea se distinga del punto de un plan en una pantalla real (a 9-11 px, el tamaño que más depende
+   de la densidad de píxeles). De la segunda vuelta: que la **cabecera pegada de la semana siga a las
+   columnas** con la inercia del dedo en Safari de iOS (se mueve en el evento `scroll`, sin animación
+   propia), que el sheet del tiempo de hoy **no mueva la página** al abrirse y cerrarse en iOS, que el
+   día elegido en Inicio sobreviva a ir al calendario en la TWA (`sessionStorage`), y que «Posible
+   lluvia» y «coincide con la lluvia» digan lo mismo que el eje con las horas reales de Open-Meteo.
+   Queda abierto, a 1023 px (tableta): la cabecera de la semana se pega, pero el «2 tareas» sigue en
+   la franja de arriba, que no se pega.
 1. **Smoke con una cuenta nueva en `www.farpi.app`** (`docs/produccion.md`, §5): registro con un
    correo nuevo, confirmación por email, crear familia, crear un evento, invitar a una segunda
    persona y cerrar sesión. La última pasada entera fue el 15-09-2026. El 19-10-2026 se probó

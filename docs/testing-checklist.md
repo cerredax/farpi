@@ -229,6 +229,12 @@ mostrar el aviso. En un Android real, con el build publicado:
       y por la tarde. Automatizado en Chromium; **falta en Safari de iOS y en la TWA**, donde `sticky` y
       la barra del navegador se comportan distinto.
 - [ ] «N tareas» en Día y Semana abre las de ese día; «Una tarea» en el alta abre la tarea con el día elegido.
+- [ ] **Con dos tramos de lluvia** (8–9 y 17–19), Inicio, su detalle, el panel del mes y la línea de Día dicen los
+      dos, y ninguno «sin detalle por horas aún»; ese aviso solo sale del cuarto día en adelante. Una banda
+      con el mismo porcentaje en todas sus horas lo dice una vez («16–19 h · 57 %»). Automatizado en
+      `e2e/usabilidad.spec.ts` y `e2e/tiempo.spec.ts` con una previsión de ejemplo; **falta con Open-Meteo real**.
+- [ ] En el mes del móvil, la tarea es una casilla vacía y el plan un círculo; se distinguen sin mirar el color.
+      **Mirarlo en un móvil real**: a 11 px depende de la densidad de la pantalla.
 
 - [ ] **El día entra entero sin cortarse**: el alto de la hora se calcula para que quepa.
 - [ ] El eje cubre de siete de la mañana a diez de la noche como mínimo, y se estira si
@@ -287,7 +293,22 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       cuarto día ya no lleva horas: el canal vuelve a su ancho de siempre y el porcentaje solo
       sale desde el 20 %. Contrastar un par de horas con otra aplicación del tiempo y comprobar
       que ningún `100 %` se corta por el borde de la pantalla.
-- [ ] **La cabecera de Semana no es una pirámide** (24-12-2026): en cada columna, **el día y el número
+- [ ] **El tiempo de hoy en su sheet** (27-12-2026), en un móvil de verdad: en Inicio, elegir el sábado
+      en «Esta semana», bajar un poco y tocar el tiempo de la cabecera. Se abre «El tiempo de hoy» con la
+      ciudad, «Máxima · Mínima», la lluvia por tramos y, si un plan con hora cae en un tramo, «…, a las
+      18:30, coincide con la lluvia de 17 a 19 h». Al cerrarlo, **la página no se ha movido** y el sábado
+      sigue elegido. «Ver por horas» abre Día de hoy con las horas desplegadas. *Automatizado en
+      `e2e/usabilidad.spec.ts`, en modo demo; falta en Safari de iOS y en la TWA.*
+- [ ] **Del detalle de la semana al calendario**: el pie dice «Ver el sábado 20 en el calendario» y abre
+      Día en el 20; el `+` propone el 20; volver a Inicio por la barra deja el sábado elegido. Probar un
+      día del mes siguiente y, a final de año, uno de enero. *Automatizado (también mes y año).*
+- [ ] **Las cabeceras pegadas del calendario**, en Safari de iOS y en la TWA: en Semana, bajar a la tarde
+      y deslizar el eje con inercia; el día, su tiempo corto y la casilla de tareas siguen **encima de su
+      columna**, sin ir a saltos. Tocar un día abre su tiempo entero. En Día, «Por horas» sigue junto a la
+      fecha al bajar. *La alineación está automatizada en Chromium; la inercia de iOS no.*
+- [ ] **«Posible lluvia» en Agenda**, con Open-Meteo de verdad: solo en los planes cuya hora pisa un
+      tramo de las bandas de Día, nunca en un día sin horas (del cuarto en adelante).
+: en cada columna, **el día y el número
       solos en su fila**; debajo, a la izquierda, **el dibujo y, a su derecha, las temperaturas, en la
       misma fila** (`⛅ 🌡18°/14°`), y debajo la lluvia (`57 % · 16–19 h`) **solo si la hay**: un día
       con 0 % no lleva gota ni número. En el móvil y en escritorio. Mirar a mano un día de invierno

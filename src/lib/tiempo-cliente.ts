@@ -1,6 +1,7 @@
 import { IS_DEMO_MODE } from './supabase/env'
 import { pedirApi } from './supabase-repos/api-farpi'
 import {
+  CLAVE_TIEMPO_DE_EJEMPLO,
   ciudadesDeDemo,
   consultaDeCiudad,
   horasDeDemoDe,
@@ -23,6 +24,8 @@ import {
 
 export async function pedirPrevisionDelLugar(lat: number, lon: number): Promise<Prevision> {
   if (IS_DEMO_MODE) {
+    const ejemplo = previsionDeEjemplo()
+    if (ejemplo) return ejemplo
     const dias = previsionDeDemo(new Date())
     return { dias, horas: horasDeDemoDe(dias) }
   }
@@ -31,6 +34,18 @@ export async function pedirPrevisionDelLugar(lat: number, lon: number): Promise<
   )
   // `horas` puede faltar: una respuesta guardada en el dispositivo antes de que existieran.
   return { dias: Array.isArray(dias) ? dias : [], horas: Array.isArray(horas) ? horas : [] }
+}
+
+/** La previsión de ejemplo del modo demo (`CLAVE_TIEMPO_DE_EJEMPLO`), o `null` si no hay o no se lee. */
+function previsionDeEjemplo(): Prevision | null {
+  try {
+    const guardada = JSON.parse(localStorage.getItem(CLAVE_TIEMPO_DE_EJEMPLO) ?? 'null')
+    return guardada && Array.isArray(guardada.dias) && Array.isArray(guardada.horas)
+      ? { dias: guardada.dias, horas: guardada.horas }
+      : null
+  } catch {
+    return null
+  }
 }
 
 /** Lanza si la búsqueda falla; una búsqueda sin resultados es la lista vacía, no un fallo. */

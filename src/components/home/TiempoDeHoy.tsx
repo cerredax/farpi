@@ -1,6 +1,7 @@
 'use client'
 
 import { memo } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { ChipTiempo, useEtiquetaDelTiempo } from '@/components/calendar/ChipTiempo'
 import { useT } from '@/lib/i18n/contexto'
 import { useTiempo } from '@/hooks/useTiempo'
@@ -11,7 +12,7 @@ import { lugarDeLaFamilia } from '@/lib/tiempo'
 interface TiempoDeHoyProps {
   /** El reloj de la tarjeta, o `null` hasta que hidrata: nada de aquí se pinta antes. */
   ahora: Date | null
-  /** Abrir el detalle de hoy (el panel del día de «Esta semana», con la mínima, la lluvia y sus tramos). */
+  /** Abrir el tiempo de hoy en breve (`TiempoDelDiaSheet`: la ciudad, la máxima y la mínima, la lluvia y sus tramos). */
   onVerDetalle: () => void
 }
 
@@ -46,8 +47,11 @@ export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora, onVerDetalle }: Ti
   const ciudad = lugar.nombre.split(',')[0]
   const etiqueta = etiquetaDe(dia, horasDeHoy)
   /*
-   * **Es un botón** (27-12-2026): abre el detalle de hoy en «Esta semana», que dice la mínima, la
-   * lluvia por tramos y de dónde es el tiempo. Lleva la ciudad delante porque no es la ubicación del
+   * **Es un botón** (27-12-2026): abre el tiempo de hoy en un sheet, que dice la mínima, la lluvia por
+   * tramos, qué planes caen en ella y de dónde es el tiempo. **No mueve la página ni cambia el día elegido
+   * en «Esta semana»**, que es lo que hacía cuando bajaba hasta su detalle. Lleva un chevrón pequeño a la
+   * derecha: la única pista de que se puede tocar, sin convertirlo en un botón que pese más que el saludo.
+   * Lleva la ciudad delante porque no es la ubicación del
    * móvil sino la de la casa, elegida en Ajustes → Casa, y en el móvil no se decía en ningún sitio.
    * Sin previsión (aún no ha llegado o el proveedor no contesta) no hay botón: nada que abrir.
    */
@@ -62,6 +66,7 @@ export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora, onVerDetalle }: Ti
           className="-mx-1 flex min-h-11 min-w-0 items-center rounded-xl px-1 text-left transition-colors hover:bg-canvas"
         >
           <ChipTiempo dia={dia} horas={horasDeHoy} forma="hoy" ciudad={ciudad} />
+          <ChevronRight size={14} strokeWidth={2.4} aria-hidden data-pista-de-toque className="ml-0.5 flex-shrink-0 self-center text-muted" />
         </button>
       ) : null}
     </div>

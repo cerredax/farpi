@@ -40,13 +40,20 @@ export const TodayMealsRow = memo(function TodayMealsRow({ meals }: TodayMealsRo
           const { emoji } = MEAL_SLOT_META[meal.slot]
           const [primero, ...siguientes] = mealCourses(meal)
           const plegado = menuResumible && !mostrarTodas && !esComidaOCena(meal)
+          /*
+           * **Un solo plato, una sola línea en el móvil** (27-12-2026): «COMIDA  Lentejas» y no la franja encima y
+           * el plato debajo. Con dos platos la segunda línea ya hace falta. Era lo que más alto ocupaba de la
+           * tarjeta de hoy para decir una palabra, y empujaba la semana —con «Mañana»— por debajo de la pantalla.
+           * El plato largo salta de línea a su lado, sin cortarse. Desde `lg`, como siempre.
+           */
+          const enUnaLinea = siguientes.length === 0
           return (
-            <li key={meal.id} className={`${plegado ? 'hidden lg:flex' : 'flex'} items-center gap-3 border-t border-hairline px-4 py-2.5 lg:py-3`}>
+            <li key={meal.id} data-comida={meal.slot} className={`${plegado ? 'hidden lg:flex' : 'flex'} items-center gap-3 border-t border-hairline px-4 ${enUnaLinea ? 'py-2' : 'py-2.5'} lg:py-3`}>
               {/* 48 px, como la hora de los planes y el círculo de las tareas: los títulos de los tres bloques alineados. */}
-              <span className="text-xl w-12 text-center flex-shrink-0" aria-hidden>{emoji}</span>
-              <div className="flex-1 min-w-0">
-                <span className="text-xs font-bold text-muted uppercase tracking-wide">{t.comun.franjas[meal.slot]}</span>
-                <p className="font-semibold text-ink text-sm leading-snug">{primero}</p>
+              <span className={`${enUnaLinea ? 'text-lg' : 'text-xl'} w-12 text-center flex-shrink-0 lg:text-xl`} aria-hidden>{emoji}</span>
+              <div className={`flex-1 min-w-0 ${enUnaLinea ? 'flex items-baseline gap-2 lg:block' : ''}`}>
+                <span className="flex-shrink-0 text-xs font-bold text-muted uppercase tracking-wide">{t.comun.franjas[meal.slot]}</span>
+                <p className="min-w-0 font-semibold text-ink text-sm leading-snug">{primero}</p>
                 {siguientes.length > 0 && (
                   <p className="text-xs text-muted leading-snug">{siguientes.join(' · ')}</p>
                 )}

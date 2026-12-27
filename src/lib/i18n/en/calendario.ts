@@ -18,6 +18,7 @@ export const calendario: typeof es = {
     mesCorto: 'MMM yyyy',
     diaLargo: 'EEEE, d MMMM',
     diaCorto: 'EEE, d MMM',
+    diaYNumero: 'EEEE d',
     semanaDesdeOtroMes: 'd MMM',
     semanaDesdeOtroMesCorto: 'd MMM',
     semanaHasta: 'd MMMM',
@@ -266,5 +267,13 @@ export const calendario: typeof es = {
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
       `At ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,
     porHoras: 'By the hour',
+    tituloDeHoy: 'Today’s weather',
+    tituloDelDia: (dia: string) => `Weather on ${dia}`,
+    maxima: (grados: number) => `High ${grados}°`,
+    minima: (grados: number) => `Low ${grados}°`,
+    coincideConLaLluvia: (titulo: string, hora: string, cuando: string) => `${titulo}, at ${hora}, overlaps the rain (${cuando})`,
+    verPorHoras: 'See it hour by hour',
+    verTiempoDe: (dia: string) => `Choose ${dia} and see its weather`,
+    posibleLluvia: 'Possible rain',
   },
 }

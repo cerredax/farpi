@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import {
   buildLocalDateTime,
+  fechaDeFuera,
   extractDate,
   extractTime,
   getDayPeriod,
@@ -148,4 +149,22 @@ test('el tramo de una fecha es el de su hora local', () => {
   expect(getDayPeriod(new Date(2026, 5, 17, 9, 40))).toBe('mañana')
   expect(getDayPeriod(new Date(2026, 5, 17, 15, 0))).toBe('tarde')
   expect(getDayPeriod(new Date(2026, 5, 17, 22, 30))).toBe('noche')
+})
+
+test.describe('fechaDeFuera', () => {
+  test('una fecha que existe se lee como ese día local', () => {
+    const fecha = fechaDeFuera('2026-06-20')!
+    expect([fecha.getFullYear(), fecha.getMonth(), fecha.getDate()]).toEqual([2026, 5, 20])
+  })
+
+  test('con la forma pero sin existir, o sin la forma, no es una fecha', () => {
+    for (const mala of ['2026-02-30', '2026-13-01', '20-06-2026', '2026-6-20', 'mañana', '', null, undefined]) {
+      expect(fechaDeFuera(mala)).toBeNull()
+    }
+  })
+
+  test('el 29 de febrero vale en un bisiesto y no en otro año', () => {
+    expect(fechaDeFuera('2028-02-29')).not.toBeNull()
+    expect(fechaDeFuera('2027-02-29')).toBeNull()
+  })
 })

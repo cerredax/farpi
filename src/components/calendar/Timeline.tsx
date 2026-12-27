@@ -11,8 +11,8 @@ import { columnasALaVista, partirEventosDelDia, primeraALaVista, rangoHorario, r
 import { capitalize } from '@/lib/text'
 import { useSwipe } from '@/hooks/useSwipe'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { estadoDelTiempo, LLUVIA_POR_HORAS, LLUVIA_QUE_SE_DICE, SIN_HORAS, SIN_TIEMPO, tramosDeLluvia, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
-import { ChipTiempo } from './ChipTiempo'
+import { estadoDelTiempo, LLUVIA_POR_HORAS, lluviaDelEje, SIN_HORAS, SIN_TIEMPO, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
+import { ChipTiempo, LluviaDelDia } from './ChipTiempo'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { Child, Event, FamilyMember, Task } from '@/types'
@@ -247,12 +247,25 @@ interface TimelineProps {
   onElegirDia?: (day: Date) => void
   /** Ver las tareas de un día, al tocar su «2 tareas». Sin él, el recuento es solo texto. */
   onVerTareas?: (day: Date) => void
+  /**
+   * Ver el tiempo de un día en breve (`TiempoDelDiaSheet`), al tocar su tiempo en la cabecera pegada de la
+   * semana del móvil, donde no cabe entero.
+   */
+  onVerTiempo?: (day: Date) => void
+  /** Si el tiempo de cada hora está desplegado en el canal (vista Día). Lo lleva `CalendarView`. */
+  porHoras?: boolean
+  onPorHoras?: (porHoras: boolean) => void
+  /**
+   * Si las tareas del día van **aparte, encima del eje** (la vista Día de un día solo con tareas): entonces
+   * la franja de arriba no las cuenta, que sería decirlo dos veces.
+   */
+  tareasAparte?: boolean
 }
 
 /** El aro verde del día elegido, el mismo que lleva el número en la rejilla del mes. */
 const ARO_ELEGIDO = 'shadow-[inset_0_0_0_2px_var(--color-primary-strong)]'
 
-export function Timeline({ days, events, cumples, kids, members, tasks, tiempo = SIN_TIEMPO, tiempoHoras = SIN_HORAS, onEdit, onAdd, onPrev, onNext, seleccionado, onElegirDia, onVerTareas }: TimelineProps) {
+export function Timeline({ days, events, cumples, kids, members, tasks, tiempo = SIN_TIEMPO, tiempoHoras = SIN_HORAS, onEdit, onAdd, onPrev, onNext, seleccionado, onElegirDia, onVerTareas, onVerTiempo, porHoras = false, onPorHoras, tareasAparte = false }: TimelineProps) {
   const tt = useT()
   const t = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -272,8 +285,6 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
 
   const ahoraListo = ahora !== null
   const esEscritorio = useMediaQuery('(min-width: 1024px)')
-  /** Si el tiempo de cada hora está desplegado en el canal (vista Día). Plegado de partida. */
-  const [porHoras, setPorHoras] = useState(false)
 
   const hoyStr = getLocalDateString(new Date())
 
@@ -331,7 +342,8 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
   const enHoras = (n: number) => `calc(var(--alto-hora) * ${n.toFixed(4)})`
   const alto = enHoras(horas.length)
 
-  const hayAlgoArriba = porDia.some(d => d.festivos.length > 0 || d.ausencias.length > 0 || d.cumples.length > 0 || d.todoElDia.length > 0 || d.tasks.length > 0)
+  /** El ref de la fila de días de la cabecera pegada (semana del móvil), que se mueve a lo ancho con el eje. */
+  const cabeceraRef = useRef<HTMLDivElement>(null)
 
   /**
    * El ancho del eje y la primera columna que se ve, medidos en el navegador: con ellos se
@@ -355,6 +367,34 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
     return () => observador.disconnect()
   }, [medirEje])
   const { cuantas: aLaVista, ancho: anchoColumna } = columnasALaVista(anchoEje - canal, days.length, ANCHO_MINIMO_COLUMNA)
+
+  /**
+   * **La cabecera de las columnas se queda pegada en la semana del móvil** (27-12-2026). Iba dentro del eje,
+   * que se desliza a lo ancho, y un contenedor que se desliza a lo ancho no deja pegarse nada a lo alto: al
+   * bajar a la tarde se iban el nombre de cada columna, su tiempo y su «2 tareas». Ahora, cuando no caben
+   * los siete días (es cuando hay tira), va **fuera del eje, junto a la tira, en una sola pieza pegada**, y
+   * sigue al eje a lo ancho con un `translateX` del mismo desplazamiento (`seguirAlEje`). Es compacta —el día,
+   * su tiempo en corto y la casilla con las tareas—, y el tiempo entero sale al tocarlo. En escritorio, y
+   * donde caben los siete, la cabecera sigue dentro del eje como siempre.
+   */
+  const cabeceraFuera = days.length > 1 && !!anchoColumna
+  /*
+   * **Y donde caben los siete** (una tableta, 1023 px), por debajo de `lg`, el eje no tiene nada que deslizar a
+   * lo ancho: deja de ser un contenedor con scroll (`overflow-x-visible`) y la cabecera de siempre, con el tiempo
+   * entero, se queda pegada ella misma. Solo con el eje ya medido: antes no se sabe si caben. En escritorio, igual
+   * que siempre (`lg:`).
+   */
+  const cabeceraPegadaDentro = days.length > 1 && anchoEje > 0 && !anchoColumna
+  const seguirAlEje = useCallback(() => {
+    const fila = cabeceraRef.current
+    const eje = scrollerRef.current
+    if (fila && eje) fila.style.transform = `translateX(${-eje.scrollLeft}px)`
+  }, [])
+  useEffect(() => { seguirAlEje() }, [seguirAlEje, cabeceraFuera, anchoColumna])
+
+  // La franja de arriba, si tiene algo que decir: las tareas no cuentan cuando van en la cabecera pegada o aparte.
+  const tareasEnLaFranja = !cabeceraFuera && !tareasAparte
+  const hayAlgoArriba = porDia.some(d => d.festivos.length > 0 || d.ausencias.length > 0 || d.cumples.length > 0 || d.todoElDia.length > 0 || (tareasEnLaFranja && d.tasks.length > 0))
 
   /**
    * Las columnas, con **ancho mínimo**: a 390 px siete columnas saldrían a 43 px y un
@@ -447,12 +487,13 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
           ancho. Fuera de `data-eje`: no se desliza. **Se queda pegada** bajo la cabecera del
           calendario al bajar por el eje (`top-[108px]`: los 56 de la barra de la app y los 52 de
           la cabecera pegada), para que el día que se mira no se pierda. */}
-      {days.length > 1 && anchoColumna && (
+      {cabeceraFuera && anchoColumna && (
+        <div data-cabecera-pegada className="sticky top-[108px] z-30 bg-white lg:hidden">
         <div
           role="group"
           aria-label={t.tiraDeLaSemana.etiqueta}
           data-tira-semana
-          className="sticky top-[108px] z-30 grid grid-cols-7 border-b border-hairline bg-white px-1.5 py-1 lg:hidden"
+          className="relative grid grid-cols-7 border-b border-hairline bg-white px-1.5 py-1"
         >
           <span
             aria-hidden
@@ -496,6 +537,99 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
             )
           })}
         </div>
+
+        {/* La cabecera compacta de las columnas, alineada con ellas: el canal de las horas queda quieto a la
+            izquierda (un hueco de su ancho) y la fila de días se mueve con el eje. En cada columna, **el día y su
+            tiempo en corto** (el dibujo, la máxima y la gota si merece decirse) y, a su derecha, **la casilla con
+            cuántas tareas** tiene, que abre su lista. Tocar el día lo elige y, si tiene tiempo, lo enseña entero. */}
+        <div data-columnas-pegadas className="flex border-b border-hairline">
+          <span aria-hidden className="flex-shrink-0" style={{ width: canal }} />
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <div
+              ref={cabeceraRef}
+              className="grid"
+              style={{ gridTemplateColumns: `repeat(${days.length}, ${anchoColumna}px)`, width: days.length * anchoColumna }}
+            >
+              {porDia.map(({ day, tasks: delDia }) => {
+                const hoy = isToday(day)
+                const elegido = esElegido(day)
+                const fecha = format(day, t.formatos.celda, { locale })
+                const tiempoDelDia = tiempo[getLocalDateString(day)]
+                const conTiempo = !!tiempoDelDia && !!onVerTiempo
+                return (
+                  <div key={day.toISOString()} data-columna-pegada={getLocalDateString(day)} className="flex min-w-0 border-l border-hairline first:border-l-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onElegirDia?.(day)
+                        if (conTiempo) onVerTiempo(day)
+                      }}
+                      aria-pressed={elegido}
+                      aria-label={conTiempo ? t.tiempo.verTiempoDe(fecha) : t.elegirDia(fecha)}
+                      data-elegido={elegido ? '1' : undefined}
+                      className="flex h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 px-1.5 text-left transition-colors hover:bg-canvas"
+                    >
+                      <span className="flex items-center gap-1 leading-none">
+                        <span className={`text-[10px] font-bold uppercase ${hoy ? 'text-hoy-strong' : 'text-muted'}`}>
+                          {format(day, 'EEE', { locale }).replace('.', '')}
+                        </span>
+                        <span
+                          className={`flex h-5 min-w-5 items-center justify-center rounded-full px-0.5 text-xs font-extrabold tabular-nums ${
+                            hoy ? 'bg-hoy text-hoy-strong' : 'text-ink'
+                          } ${elegido ? ARO_ELEGIDO : ''}`}
+                        >
+                          {format(day, 'd')}
+                        </span>
+                      </span>
+                      {tiempoDelDia && (
+                        <span aria-hidden className="flex min-w-0 items-center gap-1 leading-none">
+                          <ChipTiempo dia={tiempoDelDia} horas={tiempoHoras[getLocalDateString(day)]} forma="mes" />
+                          <LluviaDelDia dia={tiempoDelDia} />
+                        </span>
+                      )}
+                    </button>
+                    {delDia.length > 0 && onVerTareas && (
+                      <button
+                        type="button"
+                        onClick={() => onVerTareas(day)}
+                        data-ver-tareas
+                        aria-label={t.verTareasDelDia(delDia.length, fecha)}
+                        className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded text-primary-strong hover:bg-canvas"
+                      >
+                        <span aria-hidden className="h-3 w-3 rounded-[2.5px] border-[1.5px] border-current" />
+                        <span aria-hidden className="text-[11px] font-extrabold leading-none tabular-nums">{delDia.length}</span>
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+        </div>
+      )}
+
+      {/* En la vista Día no hay cabecera de columnas (la del calendario ya dice el día),
+          así que el tiempo va en su propia línea, con palabras. Sin tiempo no sale nada. **Fuera del eje y
+          pegada bajo la cabecera del calendario en el móvil** (27-12-2026): al bajar a la tarde, la fecha se
+          queda arriba y el «Por horas» se iba con el eje; ahora sigue junto a ella. */}
+      {days.length === 1 && tiempo[getLocalDateString(days[0])] && (
+        <div data-linea-del-tiempo className="sticky top-[108px] z-30 flex items-center gap-2 border-b border-hairline bg-white py-1 pl-3 pr-1 lg:static">
+          <ChipTiempo dia={tiempo[getLocalDateString(days[0])]} horas={horasDelDia} forma="detalle" className="min-w-0 flex-1 py-1" />
+          {/* El tiempo de cada hora, **a un toque**: plegado no se pierde nada de la lluvia, que
+              va en la columna; desplegado, el canal dice el dibujo y los grados de cada hora. */}
+          {hayHorasDelDia && onPorHoras && (
+            <button
+              type="button"
+              onClick={() => onPorHoras(!porHoras)}
+              aria-expanded={porHoras}
+              className="flex h-11 flex-shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-primary-strong transition-colors hover:bg-primary-tint active:bg-primary-line"
+            >
+              {t.tiempo.porHoras}
+              <ChevronDown size={14} strokeWidth={2.5} className={`transition-transform ${porHoras ? 'rotate-180' : ''}`} aria-hidden />
+            </button>
+          )}
+        </div>
       )}
 
       {/* Las tres rejillas —días, todo el día y el eje— comparten un solo contenedor que
@@ -505,14 +639,18 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
       <div
         ref={scrollerRef}
         data-eje
-        className={`overflow-x-auto ${anchoColumna ? 'snap-x snap-mandatory' : ''}`}
-        onScroll={medirEje}
+        className={`${cabeceraPegadaDentro ? 'overflow-x-visible lg:overflow-x-auto' : 'overflow-x-auto'} ${anchoColumna ? 'snap-x snap-mandatory' : ''}`}
+        onScroll={() => { medirEje(); seguirAlEje() }}
         {...desliz}
       >
       {/* Cabecera de columnas: qué día es cada una. **Solo con varias**: en la vista de un
           día la cabecera del calendario ya lo dice. */}
-      {days.length > 1 && (
-      <div className="grid border-b border-hairline" style={{ gridTemplateColumns: columnas, minWidth: anchoMinimo }}>
+      {days.length > 1 && !cabeceraFuera && (
+      <div
+        data-cabecera-de-columnas
+        className={`grid border-b border-hairline ${cabeceraPegadaDentro ? 'sticky top-[108px] z-30 bg-white lg:static' : ''}`}
+        style={{ gridTemplateColumns: columnas, minWidth: anchoMinimo }}
+      >
         <span className={CANAL_FIJO + ' bg-white'} style={estiloCanal(canal)} aria-hidden />
         {days.map((day, i) => {
           const hoy = isToday(day)
@@ -554,27 +692,6 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
           )
         })}
       </div>
-      )}
-
-      {/* En la vista Día no hay cabecera de columnas (la del calendario ya dice el día),
-          así que el tiempo va en su propia línea, con palabras. Sin tiempo no sale nada. */}
-      {days.length === 1 && tiempo[getLocalDateString(days[0])] && (
-        <div className="flex items-center gap-2 border-b border-hairline py-1 pl-3 pr-1">
-          <ChipTiempo dia={tiempo[getLocalDateString(days[0])]} horas={horasDelDia} forma="detalle" className="min-w-0 flex-1 py-1" />
-          {/* El tiempo de cada hora, **a un toque**: plegado no se pierde nada de la lluvia, que
-              va en la columna; desplegado, el canal dice el dibujo y los grados de cada hora. */}
-          {hayHorasDelDia && (
-            <button
-              type="button"
-              onClick={() => setPorHoras(a => !a)}
-              aria-expanded={porHoras}
-              className="flex h-11 flex-shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-primary-strong transition-colors hover:bg-primary-tint active:bg-primary-line"
-            >
-              {t.tiempo.porHoras}
-              <ChevronDown size={14} strokeWidth={2.5} className={`transition-transform ${porHoras ? 'rotate-180' : ''}`} aria-hidden />
-            </button>
-          )}
-        </div>
       )}
 
       {/* Lo que no tiene hora: eventos de todo el día y tareas (vencen pero no ocurren a
@@ -653,7 +770,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
               ))}
               {/* «2 tareas» abre las de ese día (27-12-2026): se contaban y no había forma de verlas
                   sin cambiar de vista. Con la casilla vacía delante, la misma de cada tarea. */}
-              {delDia.length > 0 && (onVerTareas ? (
+              {tareasEnLaFranja && delDia.length > 0 && (onVerTareas ? (
                 <button
                   type="button"
                   onClick={() => onVerTareas(day)}
@@ -782,8 +899,10 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   número por hora. Las de `LLUVIA_POR_HORAS`, la misma regla que pone el porcentaje
                   en negrita. **Azul y una por tramo** (`tramosDeLluvia`), con su «16–19 h» arriba a
                   la izquierda: era verde de marca, el del día elegido y el de lo que se toca, y se
-                  leía como «elegido» o como hueco libre. Las palabras, en la línea del día. */}
-              {tramosDeLluvia(tiempoHoras[getLocalDateString(day)]).map(tramo => {
+                  leía como «elegido» o como hueco libre. Las palabras, en la línea del día. **Si el
+                  porcentaje es el mismo en todo el tramo, va aquí y una sola vez** («16–19 h · 57 %»,
+                  `lluviaDelEje`); si cambia, lo dicen las horas en que cambia (abajo). */}
+              {lluviaDelEje(tiempoHoras[getLocalDateString(day)]).tramos.map(tramo => {
                 const desdeFila = horas.indexOf(tramo.desde)
                 if (desdeFila < 0) return null
                 const filas = horas.filter(h => h >= tramo.desde && h < tramo.hasta).length
@@ -797,7 +916,10 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   >
                     <span className="absolute left-1 top-[3px] flex items-center gap-px text-[10px] font-bold leading-none text-lluvia-strong">
                       <Droplet className="h-2 w-2 fill-current" strokeWidth={0} />
-                      {t.tiempo.tramoCorto(tramo.desde, tramo.hasta)}
+                      {/* En un solo texto: como dos hijos de un `flex`, el espacio de delante del «·» se perdía. */}
+                      <span data-lluvia-del-tramo={tramo.porcentaje ?? undefined}>
+                        {t.tiempo.tramoCorto(tramo.desde, tramo.hasta)}{tramo.porcentaje !== null ? ` · ${tramo.porcentaje} %` : ''}
+                      </span>
                     </span>
                   </span>
                 )
@@ -824,16 +946,18 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   y en la vista Día con el tiempo por horas plegado; desplegado lo dice el canal.
                   **Solo las horas en que merece decirse** (`LLUVIA_QUE_SE_DICE`, la regla del mes): con
                   las de 3, 4 y 5 % de cada hora se probó y la columna era una fila de números que
-                  tapaba justo el 57 que se buscaba; el canal desplegado las dice todas. Sin botón: informa y
-                  ya (los de las franjas, que están debajo, la dejan pasar con `pointer-events-none`). */}
-              {tiempoPorHoraDelDia.size === 0 && (tiempoHoras[getLocalDateString(day)] ?? []).map(h => {
+                  tapaba justo el 57 que se buscaba; el canal desplegado las dice todas. **Y solo donde cambia**
+                  (27-12-2026, `lluviaDelEje`): tres horas al 57 % eran tres «57 %» seguidos; ahora un tramo
+                  igual lo dice en su banda, y uno que sube o baja, en la primera hora y en cada cambio. Sin
+                  botón: informa y ya (los de las franjas, que están debajo, la dejan pasar con `pointer-events-none`). */}
+              {tiempoPorHoraDelDia.size === 0 && lluviaDelEje(tiempoHoras[getLocalDateString(day)]).etiquetas.map(h => {
                 const fila = horas.indexOf(h.hora)
-                if (fila < 0 || h.lluvia === null || h.lluvia < LLUVIA_QUE_SE_DICE) return null
+                if (fila < 0) return null
                 return (
                   <span
                     key={`lluvia-${h.hora}`}
                     aria-hidden
-                    data-lluvia-hora={`${h.fecha}T${String(h.hora).padStart(2, '0')}`}
+                    data-lluvia-hora={`${getLocalDateString(day)}T${String(h.hora).padStart(2, '0')}`}
                     className={`pointer-events-none absolute right-1 flex items-center gap-px text-[10px] leading-none ${
                       h.lluvia >= LLUVIA_POR_HORAS ? 'font-bold text-lluvia-strong' : 'font-semibold text-muted'
                     }`}

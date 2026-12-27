@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { db } from '../src/lib/store/db'
+import { sembrarDemo } from './demo'
 
 // El buscador de Notas, Tareas y Documentos va **siempre** (24-12-2026), también con una nota, ninguna tarea o un
 // documento: antes se ocultaba por debajo de tres y en su lugar salía la cuenta («1 nota de la familia», «0 tareas…»),
@@ -8,13 +9,8 @@ import { db } from '../src/lib/store/db'
 // Notas, Documentos, Cumpleaños, **Tareas y Listas** no llevan cuenta (24-12-2026): solo buscador y `+`. Solo Comidas y
 // Finanzas conservan su resumen (`ViewHeader`).
 
-const CLAVE = 'farpi_store_v1'
-
-async function sembrarPoco(page: Page) {
-  await page.addInitScript(([clave, d]) => {
-    if (!localStorage.getItem(clave as string)) localStorage.setItem(clave as string, JSON.stringify({ _v: 20, ...(d as object) }))
-  }, [CLAVE, { notes: db.notes.slice(0, 1), tasks: [], documents: db.documents.slice(0, 1) }] as const)
-}
+const sembrarPoco = (page: Page) =>
+  sembrarDemo(page, { notes: db.notes.slice(0, 1), tasks: [], documents: db.documents.slice(0, 1) })
 
 const PANTALLAS = [
   { ruta: '/notes', buscar: 'Buscar notas', resumen: /^\d+ notas? de la familia$/ },

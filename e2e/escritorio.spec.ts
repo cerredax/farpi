@@ -232,6 +232,19 @@ test.describe('escritorio a 1440 px', () => {
     await expect(hoy).toHaveCount(0)
   })
 
+  // Las flechas de semana de escritorio medían 32 px dentro de una pastilla (hasta el 27-12-2026), por debajo de los 44
+  // de la casa: `movil.spec.ts` solo mide a 390 px y no lo veía. Ahora son las del móvil (`PasoDeSemana`) en los dos sitios.
+  test('Comidas: las flechas de semana, «Hoy» y el + miden 44 px también en escritorio', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+    await page.goto('/meals')
+    await page.getByRole('button', { name: 'Semana siguiente' }).click()
+    for (const nombre of ['Semana anterior', 'Semana siguiente', 'Hoy', 'Añadir comida']) {
+      const caja = await page.getByRole('button', { name: nombre, exact: true }).boundingBox()
+      expect(caja!.width, nombre).toBeGreaterThanOrEqual(44)
+      expect(caja!.height, nombre).toBeGreaterThanOrEqual(44)
+    }
+  })
+
   // El menú de la semana también como **listado** (24-12-2026): a la derecha de la rejilla a 1440 px, debajo a 1280, con los
   // platos enteros y solo las franjas que tienen algo. Tocar una comida la edita.
   test('Comidas: el menú en lista va a la derecha de la rejilla a 1440 px y debajo a 1280', async ({ page }) => {

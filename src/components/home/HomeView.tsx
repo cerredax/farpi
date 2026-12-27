@@ -1,14 +1,19 @@
 'use client'
 
 import { isToday, parseISO } from 'date-fns'
-import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/lib/store-context'
 import { useT } from '@/lib/i18n/contexto'
 import { useIsClient } from '@/hooks/useIsClient'
 import { getGreeting } from '@/lib/date-utils'
-import { normalizaParaBuscar } from '@/lib/text'
-import { selectExpiringDocs, selectTodayEvents, selectTodayTasks } from '@/lib/selectors'
+import {
+  selectCalmaDelDia,
+  selectCestaDestino,
+  selectExpiringDocs,
+  selectListaDeLaCompra,
+  selectTodayEvents,
+  selectTodayTasks,
+} from '@/lib/selectors'
 import { cumplesDeLaCasa, type CumpleEnCasa } from '@/lib/birthdays'
 import { isBirthday } from '@/lib/events'
 import { lugarDeLaFamilia } from '@/lib/tiempo'
@@ -33,6 +38,7 @@ import { ItemSheet } from '@/components/lists/ItemSheet'
 import { AccionesDeDictado, PropuestaDeItems, useDictarItems } from '@/components/lists/useDictarItems'
 import { ChildSheet } from '@/components/settings/ChildSheet'
 import { BottomSheet } from '@/components/ui/BottomSheet'
+import { BotonAlta } from '@/components/ui/BotonAlta'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
 import type { Child, Event, Task } from '@/types'
 
@@ -47,9 +53,7 @@ export function HomeView() {
   const [creandoPlan, setCreandoPlan] = useState(false)
   const [creandoTarea, setCreandoTarea] = useState(false)
   const [dictandoCompra, setDictandoCompra] = useState(false)
-  const compra = lists.find(lista =>
-    ['compra', 'lista de la compra', 'shopping', 'shopping list'].includes(normalizaParaBuscar(lista.name.trim())),
-  )
+  const compra = selectListaDeLaCompra(lists)
   const vozCompra = useDictarItems(compra?.id, () => setDictandoCompra(false))
 
   function abrirDictadoCompra() {
@@ -130,30 +134,8 @@ export function HomeView() {
   const cumplesHoy  = cumples.filter(c => c.dias === 0)
   const cumplesProximos = cumples.filter(c => c.dias > 0)
 
-  /**
-   * A qué cesta va lo que se apunte desde Inicio.
-   *
-   * La que más cosas tiene pendientes, que en una casa es la de la compra
-   * prácticamente siempre; si no falta nada en ninguna, la primera. **Se elige
-   * una y se dice cuál** —el sheet se titula "Añadir a Compra"— en vez de
-   * ofrecer un selector de listas: apuntar desde aquí existe para que "se ha
-   * acabado el café" cueste dos toques, y un desplegable delante lo devuelve a
-   * cuatro. Para elegir cesta ya está la pantalla de listas, a un toque de aquí.
-   *
-   * `null` sin ninguna lista creada: entonces no hay botón.
-   */
-  const cestaDestino = useMemo(() => {
-    if (lists.length === 0) return null
-    const pendientesPorLista = new Map<string, number>()
-    for (const item of pendingItems) {
-      pendientesPorLista.set(item.list_id, (pendientesPorLista.get(item.list_id) ?? 0) + 1)
-    }
-    return lists.reduce(
-      (mejor, lista) =>
-        (pendientesPorLista.get(lista.id) ?? 0) > (pendientesPorLista.get(mejor.id) ?? 0) ? lista : mejor,
-      lists[0],
-    )
-  }, [lists, pendingItems])
+  // A qué cesta va lo que se apunte desde Inicio: la que más tiene pendiente, y se dice cuál. El porqué, en el selector.
+  const cestaDestino = useMemo(() => selectCestaDestino(lists, pendingItems), [lists, pendingItems])
 
   // Las sugerencias del sheet salen de todo lo que la familia ha apuntado alguna
   // vez, igual que en la pantalla de listas.
@@ -167,22 +149,15 @@ export function HomeView() {
     [pendingTasks],
   )
 
-  // El mensaje de calma solo cuando el día está vacío de verdad: si hay tareas
-  // para hoy, la tarjeta ya tiene algo que enseñar.
-  //
-  // Son dos frases porque no es lo mismo un día vacío con la casa al día que uno
-  // sin nada a una hora **pero con cosas pendientes** debajo. La segunda decía
-  // «Hoy no hay nada señalado. Lo demás puede esperar.» y se cambió el 05-09-2026:
-  // salía justo cuando sí quedaba algo —tareas sin fecha, la compra— y encima
-  // pegada a los bloques que las enseñan, así que la app decidía por la casa que
-  // eso podía esperar. Ahora dice lo que pasa y se calla el resto, que está ahí
-  // debajo con sus propios títulos.
-  const diaVacio = todayEvents.length === 0 && tareasHoy.length === 0 && cumplesHoy.length === 0
-  const calmMessage = !diaVacio
-    ? null
-    : pendingTasks.length === 0 && pendingItems.length === 0
-      ? t.inicio.calmaTotal
-      : t.inicio.sinAgenda
+  // El mensaje de calma, solo con el día vacío de verdad. Cuál de las dos frases, y por qué son dos, en el selector.
+  const calma = selectCalmaDelDia({
+    planesHoy: todayEvents.length,
+    tareasHoy: tareasHoy.length,
+    cumplesHoy: cumplesHoy.length,
+    tareasPendientes: pendingTasks.length,
+    itemsPendientes: pendingItems.length,
+  })
+  const calmMessage = calma === 'total' ? t.inicio.calmaTotal : calma === 'sinAgenda' ? t.inicio.sinAgenda : null
 
   // El saludo abre la tarjeta del día en lugar del rótulo en mayúsculas que había
   // ("Lo que hay que hacer hoy"): dicen lo mismo y son cercanos. **La fecha ya no
@@ -258,15 +233,12 @@ export function HomeView() {
 
               <ResumenDelDia events={todayEvents} ahora={ahora} />
 
-              <button
-                type="button"
+              <BotonAlta
                 onClick={() => setAltaAbierta(true)}
-                aria-label={t.inicio.alta.boton}
+                label={t.inicio.alta.boton}
                 aria-haspopup="dialog"
-                className="-my-2 ml-auto flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep lg:my-0"
-              >
-                <Plus size={20} />
-              </button>
+                className="-my-2 ml-auto lg:my-0"
+              />
             </div>
           </div>
 

@@ -78,7 +78,9 @@ habían hecho. Un detalle para leer los commits: **la app se llamó Nido hasta e
 - `e2e/runtime.spec.ts` falla ante **cualquier** `console.error` o excepción, tanto al
   recorrer las rutas como al abrir los sheets de creación. Un log de depuración
   olvidado no es un warning: tumba la suite.
-- Si cambias un flujo del mock, comprueba la persistencia en `localStorage`.
+- Si cambias un flujo del mock, comprueba la persistencia en `localStorage`. Un test que
+  siembre datos de la demo lo hace con `sembrarDemo` (`e2e/demo.ts`), nunca con un `_v`
+  escrito a mano.
 - Si tocas una migración, una policy o una RPC: ejecuta `node scripts/validate-rls.mjs`
   y actualiza `docs/supabase-validation.md`.
 - **Al cerrar algo, escribe también la comprobación que dice qué tiene que seguir
@@ -103,8 +105,8 @@ npm run dev            # dev server (Next 16, puerto 3000)
 npm run build          # build de producción
 npm run start          # sirve el build (comprobar cabeceras y service worker de verdad)
 npm run lint           # eslint (flat config, eslint.config.mjs)
-npm run test:unit      # 939 tests de lógica pura (~2 s, sin servidor)
-npm run test:e2e       # suite completa: 1303 (939 unitarios + 364 de navegador, ninguno en fixme; levanta dev en :3100 en modo demo forzado)
+npm run test:unit      # 949 tests de lógica pura (~2 s, sin servidor)
+npm run test:e2e       # suite completa: 1314 (949 unitarios + 365 de navegador, ninguno en fixme; levanta dev en :3100 en modo demo forzado)
 
 node scripts/validate-rls.mjs      # valida RLS/RPCs contra el Supabase real
 node scripts/gen-vapid.cjs         # par de claves VAPID para las push (no caducan; rotarlas invalida las suscripciones)
@@ -294,10 +296,11 @@ Si tocas el esquema: edita `supabase/schema.sql` **y** aplica el trozo suelto en
   Ahí dentro, el día que alguien escribe una línea detrás del sheet, se rompe una pantalla
   que él no ha tocado. Lo vigila `e2e/movil.spec.ts`, que en cada ruta comprueba que
   ningún `[role="dialog"][inert]` invade el viewport.
-- Antes de escribir un componente, mira `src/components/ui/`: Button, Card, Field, EmptyState, SearchField, ColorPicker, EmojiPicker, AssigneePicker, SelectChip, DeleteButton, SectionLink, Suggestions y algunos más.
+- Antes de escribir un componente, mira `src/components/ui/`: Button, BotonAlta, Card, Field, EmptyState, SearchField, ColorPicker, EmojiPicker, AssigneePicker, SelectChip, DeleteButton, SectionLink, Suggestions y algunos más.
 - **El botón de alta va arriba, en `ViewHeader`**, nunca flotando sobre el contenido.
   Lo usan las seis pantallas de contenido y existe justamente porque habían
-  divergido. Finanzas volvió al redil el 02-09-2026.
+  divergido. Finanzas volvió al redil el 02-09-2026. El `+` es `BotonAlta`, y donde no
+  cabe `ViewHeader` (Inicio, el calendario, Comidas en escritorio) se usa ese, no una copia.
 - **El color de marca no es color de texto.** `primary` (#8BA888) da 2,61:1 sobre blanco,
   y `faint`/`muted-soft` menos todavía: los tres son para fondos, decoración y lo que está
   apagado a propósito. Todo lo que hay que leer o pulsar va en su versión `-strong`

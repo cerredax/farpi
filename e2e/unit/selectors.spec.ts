@@ -26,6 +26,9 @@ import {
   selectVisibleDocuments,
   selectTodayEvents,
   selectTodayMeals,
+  selectListaDeLaCompra,
+  selectCestaDestino,
+  selectCalmaDelDia,
 } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { document, event, list, listItem, meal, task } from './fixtures'
@@ -223,6 +226,67 @@ test.describe('selectSortedLists', () => {
     const listas = [list({ id: 'l1', name: 'Zeta' }), list({ id: 'l2', name: 'Alfa' })]
     selectSortedLists(listas, [])
     expect(listas.map(l => l.name)).toEqual(['Zeta', 'Alfa'])
+  })
+})
+
+test.describe('selectListaDeLaCompra', () => {
+  test('la reconoce por su nombre, sin mirar mayúsculas ni espacios a los lados', () => {
+    for (const nombre of ['Compra', '  COMPRA ', 'Lista de la Compra', 'Shopping', 'shopping list']) {
+      const compra = list({ id: 'c', name: nombre })
+      expect(selectListaDeLaCompra([list({ name: 'Farmacia' }), compra])?.id, nombre).toBe('c')
+    }
+  })
+
+  test('un nombre que solo se le parece no es la compra', () => {
+    const listas = [list({ name: 'Compras de Navidad' }), list({ name: 'Farmacia' }), list({ name: 'Mercadona' })]
+    expect(selectListaDeLaCompra(listas)).toBeUndefined()
+  })
+
+  test('sin listas no hay compra', () => {
+    expect(selectListaDeLaCompra([])).toBeUndefined()
+  })
+})
+
+test.describe('selectCestaDestino', () => {
+  const farmacia = list({ id: 'l1', name: 'Farmacia' })
+  const compra = list({ id: 'l2', name: 'Compra' })
+
+  test('sin listas no hay cesta (y Inicio no pone el botón)', () => {
+    expect(selectCestaDestino([], [listItem({ list_id: 'l1' })])).toBeNull()
+  })
+
+  test('va a la que más cosas tiene pendientes, aunque no sea la primera', () => {
+    const pendientes = [listItem({ list_id: 'l1' }), listItem({ list_id: 'l2' }), listItem({ list_id: 'l2' })]
+    expect(selectCestaDestino([farmacia, compra], pendientes)?.id).toBe('l2')
+  })
+
+  test('sin nada pendiente, o con empate, la primera', () => {
+    expect(selectCestaDestino([farmacia, compra], [])?.id).toBe('l1')
+    expect(selectCestaDestino([farmacia, compra], [listItem({ list_id: 'l2' }), listItem({ list_id: 'l1' })])?.id).toBe('l1')
+  })
+
+  test('lo pendiente de una lista que ya no existe no cuenta', () => {
+    const huerfanos = [listItem({ list_id: 'borrada' }), listItem({ list_id: 'borrada' })]
+    expect(selectCestaDestino([farmacia, compra], [...huerfanos, listItem({ list_id: 'l2' })])?.id).toBe('l2')
+  })
+})
+
+test.describe('selectCalmaDelDia', () => {
+  const vacio = { planesHoy: 0, tareasHoy: 0, cumplesHoy: 0, tareasPendientes: 0, itemsPendientes: 0 }
+
+  test('un plan, una tarea de hoy o un cumpleaños: sin frase de calma', () => {
+    expect(selectCalmaDelDia({ ...vacio, planesHoy: 1 })).toBeNull()
+    expect(selectCalmaDelDia({ ...vacio, tareasHoy: 1 })).toBeNull()
+    expect(selectCalmaDelDia({ ...vacio, cumplesHoy: 1 })).toBeNull()
+  })
+
+  test('el día vacío y la casa al día: la calma total', () => {
+    expect(selectCalmaDelDia(vacio)).toBe('total')
+  })
+
+  test('el día vacío con algo pendiente debajo no dice que la casa está al día', () => {
+    expect(selectCalmaDelDia({ ...vacio, tareasPendientes: 2 })).toBe('sinAgenda')
+    expect(selectCalmaDelDia({ ...vacio, itemsPendientes: 1 })).toBe('sinAgenda')
   })
 })
 

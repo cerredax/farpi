@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { db } from '@/lib/store/db'
 import type { ListItem } from '@/types'
+import { sembrarDemo } from './demo'
 
 // El micrófono de verdad no se puede probar desde aquí, pero **todo lo que va detrás
 // sí**: el navegador de pruebas no trae reconocimiento de voz, así que se le pone uno
@@ -40,10 +41,7 @@ test('Dictar compra reutiliza los productos, permite elegir y conserva las canti
   const entera = { ...pan, id: 'entera-demo', text: 'Leche entera' }
   const sinLactosa = { ...pan, id: 'sin-lactosa-demo', text: 'Leche sin lactosa' }
   const otraLista = { ...pan, id: 'otra-lista-demo', text: 'Leche', list_id: 'l2' }
-  await page.addInitScript(productos => {
-    const clave = 'farpi_store_v1'
-    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 20, listItems: productos }))
-  }, [pan, cafe, entera, sinLactosa, otraLista])
+  await sembrarDemo(page, { listItems: [pan, cafe, entera, sinLactosa, otraLista] })
   await conVoz(page, 'pan de molde, cafe, leche y huevos')
   await page.goto('/home')
 
@@ -141,10 +139,7 @@ test('un dictado general recupera productos de varias listas y permite añadir u
   const gasas = { ...pan, id: 'gasas', list_id: 'l2', text: 'Gasas estériles' }
   const alcoholCompra = { ...pan, id: 'alcohol-compra', text: 'Alcohol' }
   const alcoholFarmacia = { ...alcoholCompra, id: 'alcohol-farmacia', list_id: 'l2' }
-  await page.addInitScript(productos => {
-    const clave = 'farpi_store_v1'
-    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 20, listItems: productos }))
-  }, [pan, gasas, alcoholCompra, alcoholFarmacia])
+  await sembrarDemo(page, { listItems: [pan, gasas, alcoholCompra, alcoholFarmacia] })
   await conVoz(page, ['pan de molde y también gasas esteriles', 'también alcohol', 'ah y también mandarinas y miel'])
   await page.goto('/lists')
   await page.getByRole('button', { name: 'Dictar productos', exact: true }).click()

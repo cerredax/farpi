@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { elegirVista } from './vistas'
 import { db } from '../src/lib/store/db'
+import { sembrarDemo } from './demo'
 
 // En cada ruta se comprueban el ancho, los diálogos cerrados y los dos mínimos
 // de toque en la misma visita a 390×844. Los estados que requieren abrir un
@@ -59,9 +60,7 @@ test('Inicio pliega los planes al terminar el último y mantiene los de todo el 
     end_at: null,
     all_day: true,
   }
-  await page.addInitScript(eventos => {
-    localStorage.setItem('farpi_store_v1', JSON.stringify({ _v: 20, events: eventos }))
-  }, [...db.events, planDeDia])
+  await sembrarDemo(page, { events: [...db.events, planDeDia] })
   await page.clock.setFixedTime(new Date('2026-06-17T19:00:00'))
   await page.goto('/home')
 

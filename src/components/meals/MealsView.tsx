@@ -1,13 +1,14 @@
 'use client'
 
-import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { MealSheet } from './MealSheet'
 import { CopyMealSheet } from './CopyMealSheet'
 import { MealRow } from './MealRow'
 import { WeekGrid } from './WeekGrid'
 import { WeekList } from './WeekList'
 import { WeekMenuList } from './WeekMenuList'
+import { PasoDeSemana } from './PasoDeSemana'
 import { useMealsState } from './useMealsState'
+import { BotonAlta } from '@/components/ui/BotonAlta'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ViewHeader } from '@/components/ui/ViewHeader'
@@ -106,32 +107,13 @@ export function MealsView() {
                 <p className="text-xs font-bold uppercase tracking-widest text-muted">{t.vistaSemanal}</p>
                 <p aria-live="polite" className="text-sm text-muted mt-0.5">{s.mobileWeek.label}</p>
               </div>
-              {/* Pasar de semana. «Volver a hoy» solo sale cuando se está en otra:
-                  en la de hoy no hay adónde volver y sería un botón que no hace nada. */}
-              <div className="flex flex-shrink-0 items-center gap-1">
-                {!s.mobileWeek.isCurrent && (
-                  <button
-                    onClick={() => s.setMobileWeekOffset(0)}
-                    className="min-h-11 rounded-xl px-3 text-xs font-bold text-primary-strong hover:bg-primary-tint"
-                  >
-                    {t.volverAHoy}
-                  </button>
-                )}
-                <button
-                  onClick={() => s.setMobileWeekOffset(o => o - 1)}
-                  aria-label={t.semanaAnterior}
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-surface hover:text-ink"
-                >
-                  <ChevronLeft size={18} strokeWidth={2} />
-                </button>
-                <button
-                  onClick={() => s.setMobileWeekOffset(o => o + 1)}
-                  aria-label={t.semanaSiguiente}
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-surface hover:text-ink"
-                >
-                  <ChevronRight size={18} strokeWidth={2} />
-                </button>
-              </div>
+              <PasoDeSemana
+                enLaDeHoy={s.mobileWeek.isCurrent}
+                textoHoy={t.volverAHoy}
+                onHoy={() => s.setMobileWeekOffset(0)}
+                onAnterior={() => s.setMobileWeekOffset(o => o - 1)}
+                onSiguiente={() => s.setMobileWeekOffset(o => o + 1)}
+              />
             </div>
             <WeekList
               weekDays={s.mobileWeek.days}
@@ -155,34 +137,13 @@ export function MealsView() {
           </div>
 
           <div className="flex items-center gap-3">
-            {/* «Hoy», como en el calendario: solo sale estando en otra semana (en la de hoy no hay adónde volver y
-                sería un botón que no hace nada). Va **a la izquierda** de las flechas para que estas no se muevan
-                cuando aparece. */}
-            {!s.desktopWeek.isCurrent && (
-              <button
-                onClick={() => s.setDesktopWeekOffset(0)}
-                className="min-h-11 rounded-xl px-3 text-xs font-bold text-primary-strong hover:bg-primary-tint"
-              >
-                {t.hoy}
-              </button>
-            )}
-            {/* Pasar de semana, de siete en siete días desde hoy */}
-            <div className="flex items-center gap-1 bg-surface rounded-2xl p-1">
-              <button
-                onClick={() => s.setDesktopWeekOffset(o => o - 1)}
-                aria-label={t.semanaAnterior}
-                className="w-8 h-8 flex items-center justify-center rounded-xl text-muted hover:bg-white hover:text-ink transition-colors"
-              >
-                <ChevronLeft size={16} strokeWidth={2} />
-              </button>
-              <button
-                onClick={() => s.setDesktopWeekOffset(o => o + 1)}
-                aria-label={t.semanaSiguiente}
-                className="w-8 h-8 flex items-center justify-center rounded-xl text-muted hover:bg-white hover:text-ink transition-colors"
-              >
-                <ChevronRight size={16} strokeWidth={2} />
-              </button>
-            </div>
+            <PasoDeSemana
+              enLaDeHoy={s.desktopWeek.isCurrent}
+              textoHoy={t.hoy}
+              onHoy={() => s.setDesktopWeekOffset(0)}
+              onAnterior={() => s.setDesktopWeekOffset(o => o - 1)}
+              onSiguiente={() => s.setDesktopWeekOffset(o => o + 1)}
+            />
 
             {/* El mismo `+` redondo que `ViewHeader` pone en Listas, Tareas,
                 Notas y Documentos, y que esta misma pantalla ya usa en móvil.
@@ -191,13 +152,7 @@ export function MealsView() {
                 resto sin que hubiera ninguna razón: aquí no cabe `ViewHeader`
                 entero —la cabecera lleva el paso de semana—, pero el botón sí
                 es el mismo. */}
-            <button
-              onClick={() => s.openCreate()}
-              aria-label={t.anadirComida}
-              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep"
-            >
-              <Plus size={20} />
-            </button>
+            <BotonAlta onClick={() => s.openCreate()} label={t.anadirComida} />
           </div>
         </div>
 

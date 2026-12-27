@@ -366,6 +366,8 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Vista Hoy funciona.
 - [ ] Vista Semana funciona. **En escritorio arranca hoy** (siete días desde hoy, no lunes-domingo), las
       flechas pasan de siete en siete y «Hoy» solo sale estando en otra semana (en el móvil, «Volver a hoy»).
+      Las flechas son las mismas en los dos (`PasoDeSemana`): 44 px y sin pastilla gris, también en escritorio
+      (lo mide `escritorio.spec.ts`).
 - [ ] **Inicio**: el saludo va en verde de marca y negrita; con ciudad elegida, desde `sm` dice la ciudad a su lado.
 - [ ] Se puede crear comida. **Sin teclear nada, «Los que más repetís» es un desplegable** (veinte platos como máximo, sin
       chips a la vista) y elegir uno rellena «Plato»; al escribir, vuelve el catálogo en chips (`Ya lo habéis hecho (N)`).

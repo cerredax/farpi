@@ -109,6 +109,64 @@ export function selectSortedLists(lists: List[], items: ListItem[]): List[] {
   })
 }
 
+/** Cómo llama una casa a la lista de la compra, ya en minúsculas y sin tildes (`normalizaParaBuscar`). */
+const NOMBRES_DE_LA_COMPRA = ['compra', 'lista de la compra', 'shopping', 'shopping list']
+
+/**
+ * La lista de la compra, **por su nombre**: es a la que va «Dictar compra» en Inicio (14-12-2026), que solo se ofrece
+ * cuando existe. Es otra cosa que `selectCestaDestino`, la del `+`, que se elige por lo que tiene pendiente.
+ * `undefined` si ninguna se llama así.
+ */
+export function selectListaDeLaCompra(lists: List[]): List | undefined {
+  return lists.find(lista => NOMBRES_DE_LA_COMPRA.includes(normalizaParaBuscar(lista.name.trim())))
+}
+
+/**
+ * A qué cesta va lo que se apunte desde Inicio.
+ *
+ * La que más cosas tiene pendientes, que en una casa es la de la compra prácticamente siempre; si no falta nada en
+ * ninguna, o empatan, la primera. **Se elige una y se dice cuál** —el sheet se titula «Añadir a Compra»— en vez de
+ * ofrecer un selector de listas: apuntar desde aquí existe para que «se ha acabado el café» cueste dos toques, y un
+ * desplegable delante lo devuelve a cuatro. Para elegir cesta ya está la pantalla de listas, a un toque de Inicio.
+ *
+ * `null` sin ninguna lista creada: entonces no hay botón.
+ */
+export function selectCestaDestino(lists: List[], pendientes: Pick<ListItem, 'list_id'>[]): List | null {
+  if (lists.length === 0) return null
+  const pendientesPorLista = new Map<string, number>()
+  for (const item of pendientes) {
+    pendientesPorLista.set(item.list_id, (pendientesPorLista.get(item.list_id) ?? 0) + 1)
+  }
+  return lists.reduce(
+    (mejor, lista) =>
+      (pendientesPorLista.get(lista.id) ?? 0) > (pendientesPorLista.get(mejor.id) ?? 0) ? lista : mejor,
+    lists[0],
+  )
+}
+
+/**
+ * Qué frase de calma lleva la agenda de hoy en Inicio, si lleva alguna.
+ *
+ * Solo cuando el día está vacío **de verdad**: si hay planes, tareas para hoy o un cumpleaños, la tarjeta ya tiene algo
+ * que enseñar y no lleva ninguna (`null`).
+ *
+ * Son dos porque no es lo mismo un día vacío con la casa al día (`'total'`) que uno sin nada a una hora **pero con cosas
+ * pendientes** debajo (`'sinAgenda'`). La segunda decía «Hoy no hay nada señalado. Lo demás puede esperar.» y se cambió
+ * el 05-09-2026: salía justo cuando sí quedaba algo —tareas sin fecha, la compra— y encima pegada a los bloques que las
+ * enseñan, así que la app decidía por la casa que eso podía esperar. Ahora dice lo que pasa y se calla el resto, que
+ * está debajo con sus propios títulos.
+ */
+export function selectCalmaDelDia(dia: {
+  planesHoy: number
+  tareasHoy: number
+  cumplesHoy: number
+  tareasPendientes: number
+  itemsPendientes: number
+}): 'total' | 'sinAgenda' | null {
+  if (dia.planesHoy > 0 || dia.tareasHoy > 0 || dia.cumplesHoy > 0) return null
+  return dia.tareasPendientes === 0 && dia.itemsPendientes === 0 ? 'total' : 'sinAgenda'
+}
+
 /** Orden alfabético en español: ignora tildes y mayúsculas, y la ñ va tras la n. */
 function compararTexto(a: string, b: string): number {
   return a.localeCompare(b, 'es', { sensitivity: 'base' })

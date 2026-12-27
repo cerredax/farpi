@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { BotonAlta } from './BotonAlta'
 import { SearchField } from './SearchField'
 
 interface ViewHeaderProps {
@@ -71,15 +71,7 @@ export function ViewHeader({ resumen, buscador, onAdd, addLabel, acciones }: Vie
       {(acciones || onAdd) && (
         <div className="ml-auto flex flex-shrink-0 items-center gap-2">
           {acciones}
-          {onAdd && (
-            <button
-              onClick={onAdd}
-              aria-label={addLabel}
-              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-colors hover:bg-primary-deep"
-            >
-              <Plus size={20} />
-            </button>
-          )}
+          {onAdd && <BotonAlta onClick={onAdd} label={addLabel} />}
         </div>
       )}
     </div>

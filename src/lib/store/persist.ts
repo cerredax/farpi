@@ -1,6 +1,7 @@
 import { db } from './db'
 
-const STORAGE_KEY = 'farpi_store_v1'
+/** Exportada para la suite e2e (`e2e/demo.ts`), que siembra la demo con ella. */
+export const STORAGE_KEY = 'farpi_store_v1'
 /**
  * Cómo se llamaba la clave cuando la app era Nido (31-08-2026). Se lee una vez y
  * se borra: sin esto, el rebranding vaciaba el modo demo de todo el que lo
@@ -23,7 +24,12 @@ function migrarClaveVieja(): void {
     localStorage.removeItem(STORAGE_KEY_NIDO)
   } catch { /* ignore */ }
 }
-const SCHEMA_VER  = 20 // v20: la familia trae la ciudad del tiempo (`weather_city`, `weather_lat`, `weather_lon`)
+/**
+ * Exportada por lo mismo que la clave: lo que la suite siembra lleva esta versión y no un número escrito a mano. Con
+ * el número a mano, el día que esta subiera la app tiraría lo sembrado por viejo (abajo, en `loadFromStorage`) y el
+ * test correría con la demo de siempre en vez de con lo que quería probar.
+ */
+export const SCHEMA_VER  = 20 // v20: la familia trae la ciudad del tiempo (`weather_city`, `weather_lat`, `weather_lon`)
 // v19: los eventos traen `remind_before_minutes`, la antelación del aviso
 // v18: los apuntes traen `import_ref`, de dónde salieron
 

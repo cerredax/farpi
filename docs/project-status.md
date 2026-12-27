@@ -166,7 +166,8 @@ recomendado».
   `member`. Cerrar sesión deja en la portada.
 - **Navegación**: `BottomNav` en móvil con «Más» (Cumpleaños, Notas, Finanzas, Documentos,
   Ajustes y cerrar sesión) y `SideNav` desde `lg:`. El `+` de alta vive en `ViewHeader` en las seis
-  pantallas de contenido.
+  pantallas de contenido, y es `BotonAlta`, el mismo que llevan Inicio, el calendario y Comidas en
+  escritorio.
 - Guardar confirma («Guardado»), borrar desde una fila pide un segundo toque, cuatro borrados
   preguntan en un diálogo (lista, partida, persona, familia) y se puede deshacer marcar un ítem y
   eliminar una tarea, una nota o un ítem. Lo que apunta otra persona se ve sin recargar.
@@ -260,13 +261,13 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1303 tests con el runner de Playwright** (único runner): **939 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **364 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1314 tests con el runner de Playwright** (único runner): **949 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **365 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1303 pruebas correctas y ninguna saltada** (24-12-2026),
+  Validación actual: suite completa con **1314 pruebas correctas y ninguna saltada** (27-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

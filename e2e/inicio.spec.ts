@@ -3,6 +3,7 @@ import { db } from '../src/lib/store/db'
 import { estadoDelTiempo, horasDeDemo, previsionDeDemo, ventanaDeLluvia } from '../src/lib/tiempo'
 import { es } from '../src/lib/i18n/es'
 import { event } from './unit/fixtures'
+import { CLAVE_DEMO, sembrarDemo } from './demo'
 
 // Inicio de punta a punta en modo demo (23-12-2026): la cabecera de la app con la fecha
 // de hoy, la tarjeta (el tiempo junto al saludo, el `+` a la derecha de la cabecera, y «Siguiente» en la fila de su plan), que «Mañana» suba de noche,
@@ -12,18 +13,10 @@ import { event } from './unit/fixtures'
 // sembrada la demo: a las 14:00 el pediatra de las 10:30 ya pasó y la reunión de
 // vecinos (18:30) es el siguiente plan.
 
-const CLAVE = 'farpi_store_v1'
 const HOY = '2026-06-17'
 const A_LAS = (hora: string) => new Date(`${HOY}T${hora}:00`)
 const DE_HOY = previsionDeDemo(new Date(2026, 5, 17))[0]
 const VENTANA = ventanaDeLluvia(horasDeDemo(DE_HOY))!
-
-/** Siembra lo que se pida sin pisar lo que ya haya: un `reload` conserva el estado. */
-async function sembrar(page: Page, datos: Record<string, unknown>) {
-  await page.addInitScript(([clave, d]) => {
-    if (!localStorage.getItem(clave as string)) localStorage.setItem(clave as string, JSON.stringify({ _v: 20, ...(d as object) }))
-  }, [CLAVE, datos] as const)
-}
 
 const conCiudad = () => ({
   families: [{ ...db.families[0], weather_city: 'Madrid', weather_lat: 40.42, weather_lon: -3.7 }],
@@ -33,7 +26,7 @@ const sinDesbordar = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)
 
 const cuantoQuedaGuardado = (page: Page, tabla: string) =>
-  page.evaluate(([clave, t]) => JSON.parse(localStorage.getItem(clave) ?? '{}')[t] ?? [], [CLAVE, tabla] as const)
+  page.evaluate(([clave, t]) => JSON.parse(localStorage.getItem(clave) ?? '{}')[t] ?? [], [CLAVE_DEMO, tabla] as const)
 
 /**
  * Lo que dice cuál es el siguiente plan y cuánto falta, **el que se ve**: en el móvil es una línea bajo el título del
@@ -75,7 +68,7 @@ test.describe('en el móvil (390 px)', () => {
   // una línea, y por eso este test mide a 440. A 390 px el tiempo con lluvia baja debajo del saludo (test siguiente).
   test('el tiempo de hoy va en la misma línea que el saludo, a su derecha, y el `+` cierra la cabecera por la derecha', async ({ page }) => {
     await page.setViewportSize({ width: 440, height: 900 })
-    await sembrar(page, conCiudad())
+    await sembrarDemo(page, conCiudad())
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
 
@@ -124,7 +117,7 @@ test.describe('en el móvil (390 px)', () => {
   })
 
   test('a 390 px, con lluvia, el tiempo baja bajo el saludo y el `+` sigue a la derecha, sin desbordar', async ({ page }) => {
-    await sembrar(page, conCiudad())
+    await sembrarDemo(page, conCiudad())
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
     await expect(page.locator(`main [data-tiempo="${HOY}"]`).first()).toBeVisible()
@@ -142,7 +135,7 @@ test.describe('en el móvil (390 px)', () => {
   })
 
   test('el saludo va en el verde de marca y dice la ciudad del tiempo desde sm, no en el móvil', async ({ page }) => {
-    await sembrar(page, conCiudad())
+    await sembrarDemo(page, conCiudad())
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
     const saludo = page.locator('main p').filter({ hasText: /^Buenas/ }).first()
@@ -225,7 +218,7 @@ test.describe('en el móvil (390 px)', () => {
   })
 
   test('un día sin agenda en el móvil es una sola fila, sin rótulo visible ni enlace de apuntar', async ({ page }) => {
-    await sembrar(page, {
+    await sembrarDemo(page, {
       events: db.events.filter(e => !e.start_at.startsWith(HOY)),
       tasks: db.tasks.filter(t => t.due_date !== HOY),
     })
@@ -240,7 +233,7 @@ test.describe('en el móvil (390 px)', () => {
   test('un plan en curso no tiene cuenta atrás: dice «Ahora» y cuál es', async ({ page }) => {
     // Con hora de fin: sin ella, un plan cuenta como pasado en cuanto empieza.
     const enCurso = event({ id: 'en-curso', title: 'Taller de cerámica', start_at: `${HOY}T18:00:00`, end_at: `${HOY}T19:30:00` })
-    await sembrar(page, { events: [...db.events, enCurso] })
+    await sembrarDemo(page, { events: [...db.events, enCurso] })
     await page.clock.setFixedTime(A_LAS('18:45'))
     await page.goto('/home')
     // El título y la hora son los de su fila, que está resaltada; la línea dice «Ahora», sin cuenta atrás.
@@ -261,7 +254,7 @@ test.describe('en el móvil (390 px)', () => {
 
     for (const hora of ['14:00', '19:30', '21:00']) {
       test(`a las ${hora} arranca en mañana y enseña sus planes, justo debajo de la tarjeta de hoy`, async ({ page }) => {
-        await sembrar(page, { events: [...db.events, manana] })
+        await sembrarDemo(page, { events: [...db.events, manana] })
         await page.clock.setFixedTime(A_LAS(hora))
         await page.goto('/home')
         await expect(page.getByRole('heading', { name: 'Esta semana' })).toHaveCount(1)
@@ -278,7 +271,7 @@ test.describe('en el móvil (390 px)', () => {
     }
 
     test('son siete días desde hoy y tocar uno cambia el detalle', async ({ page }) => {
-      await sembrar(page, { events: [...db.events, manana] })
+      await sembrarDemo(page, { events: [...db.events, manana] })
       await page.clock.setFixedTime(A_LAS('14:00'))
       await page.goto('/home')
       const celdas = semana(page).locator('button[aria-pressed]')
@@ -295,7 +288,7 @@ test.describe('en el móvil (390 px)', () => {
     })
 
     test('un plan de la semana se abre desde su detalle', async ({ page }) => {
-      await sembrar(page, { events: [...db.events, manana] })
+      await sembrarDemo(page, { events: [...db.events, manana] })
       await page.clock.setFixedTime(A_LAS('14:00'))
       await page.goto('/home')
       await semana(page).getByRole('region', { name: 'Qué hay el 18 de junio' }).getByText('Dentista de Javi').click()
@@ -348,7 +341,7 @@ test.describe('en el móvil (390 px)', () => {
 
   test('si todo cabe a la vista y no hay otras listas, no hay pliegue', async ({ page }) => {
     const pendientes = db.listItems.filter(i => i.list_id === 'l1' && !i.completed).slice(0, 2)
-    await sembrar(page, { listItems: pendientes })
+    await sembrarDemo(page, { listItems: pendientes })
     await page.goto('/home')
     const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
     await expect(seccion.getByText(pendientes[0].text)).toBeVisible()
@@ -427,7 +420,7 @@ test.describe('en el móvil (390 px)', () => {
     })
 
     test('sin ninguna lista creada no se ofrece lo de la compra', async ({ page }) => {
-      await sembrar(page, { lists: [], listItems: [] })
+      await sembrarDemo(page, { lists: [], listItems: [] })
       await page.goto('/home')
       const menu = await abrirMenu(page)
       await expect(menu.getByRole('button', { name: 'Un plan' })).toBeVisible()
@@ -451,7 +444,7 @@ test.describe('en el móvil (390 px)', () => {
 
   test('un día con solo un cumpleaños no deja una caja vacía en la tarjeta', async ({ page }) => {
     const cumple = event({ id: 'cumple-hoy', title: 'Nico del cole', kind: 'cumple', all_day: true, start_at: `${HOY}T00:00:00` })
-    await sembrar(page, { events: [cumple], tasks: [], mealPlans: [] })
+    await sembrarDemo(page, { events: [cumple], tasks: [], mealPlans: [] })
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
     await expect(page.getByText('Hoy es el cumple de Nico del cole')).toBeVisible()
@@ -466,7 +459,7 @@ test.describe('en escritorio', () => {
   // Un día sin planes ni tareas (24-12-2026): la columna de planes mide lo que la de Comidas y el mensaje, pequeño y a media
   // altura, la dejaba casi vacía. Ahora lleva su rótulo, el mensaje va centrado y ofrece apuntar un plan.
   test('un día sin agenda: la columna lleva su rótulo, el mensaje centrado y «Apuntar un plan»', async ({ page }) => {
-    await sembrar(page, {
+    await sembrarDemo(page, {
       events: db.events.filter(e => !e.start_at.startsWith(HOY)),
       tasks: db.tasks.filter(t => t.due_date !== HOY),
     })
@@ -514,7 +507,7 @@ test.describe('en escritorio', () => {
   })
 
   test('el `+` y la cabecera dicen el tiempo y el siguiente plan enteros', async ({ page }) => {
-    await sembrar(page, conCiudad())
+    await sembrarDemo(page, conCiudad())
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
     await expect(page.locator(`main [data-tiempo="${HOY}"]`).first()).toBeVisible()

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
+import { BotonAlta } from '@/components/ui/BotonAlta'
 import { ID_ACCIONES_CABECERA } from '@/components/layout/TopBar'
 
 /**
@@ -192,14 +193,7 @@ export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev,
 
         {cabecera && createPortal(<SelectorDeVista vista={vista} vistas={vistas} onVista={onVista} />, cabecera)}
 
-        <button
-          type="button"
-          onClick={onAdd}
-          aria-label={t.apuntarAlgo}
-          className="ml-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-strong text-white shadow-md transition-all hover:bg-primary-deep active:scale-95 lg:ml-2"
-        >
-          <Plus size={20} strokeWidth={2.5} />
-        </button>
+        <BotonAlta onClick={onAdd} label={t.apuntarAlgo} className="ml-1 lg:ml-2" />
       </div>
     </div>
   )

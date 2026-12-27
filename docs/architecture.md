@@ -68,8 +68,10 @@ Archivos: `src/lib/store/` (un módulo por dominio), `src/lib/store-context.tsx`
 `src/lib/family-config.ts`.
 
 Persistencia: clave `farpi_store_v1` en `localStorage`, con `SCHEMA_VER` en
-`src/lib/store/persist.ts` (hoy **19**, la del aviso de cada evento). Si cambia
-la forma de los datos, sube la versión y revisa la migración.
+`src/lib/store/persist.ts` (hoy **20**, la de la ciudad del tiempo). Si cambia
+la forma de los datos, sube la versión y revisa la migración. Las dos están
+exportadas para la suite: lo que un test siembra pasa por `sembrarDemo`
+(`e2e/demo.ts`), que lleva la versión de verdad y no un número escrito a mano.
 
 El mock debe comportarse lo más parecido posible a Supabase:
 
@@ -1413,9 +1415,11 @@ el punto y la línea del `Timeline`.
 `bg-primary text-white` y por eso se quedaron atrás cuando la paleta cambió.
 
 **El botón de alta va arriba, en `ViewHeader`**, nunca flotando sobre el contenido, y es el mismo
-círculo de 44 px en todas partes. Cuando una pantalla no pueda usar `ViewHeader` —la cabecera de
-Comidas en escritorio, que lleva además el paso de semana—, que use su botón: el suyo había
-derivado a una pastilla verde con la palabra al lado, el único botón de alta de la app con texto.
+círculo de 44 px en todas partes: `BotonAlta` (`src/components/ui/`). Cuando una pantalla no pueda
+usar `ViewHeader` —la cabecera de Comidas en escritorio, que lleva además el paso de semana; la
+tarjeta de hoy de Inicio; la cabecera del calendario—, usa `BotonAlta` directamente y le pasa solo
+dónde va (`className`), no otra cara. Copiado a mano deriva: el de Comidas acabó en una pastilla
+verde con la palabra al lado, y el del calendario, con otro trazo.
 
 **Un botón de guardar no se deshabilita porque falte un campo**: se deja pulsable y que hable el
 `required` del campo o `formError`. Apagado sin explicación no dice qué falta, y el mensaje del

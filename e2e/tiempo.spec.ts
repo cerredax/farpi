@@ -3,6 +3,7 @@ import { elegirVista } from './vistas'
 import { db } from '../src/lib/store/db'
 import { estadoDelTiempo, horasDeDemo, LLUVIA_QUE_SE_DICE, previsionDeDemo, ventanaDeLluvia } from '../src/lib/tiempo'
 import { es } from '../src/lib/i18n/es'
+import { CLAVE_DEMO, sembrarDemo } from './demo'
 
 // El tiempo del calendario, de punta a punta en modo demo (23-12-2026). En demo no
 // se sale a la red: el tiempo es `previsionDeDemo`, el mismo para la misma fecha, y
@@ -13,7 +14,6 @@ import { es } from '../src/lib/i18n/es'
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-const CLAVE = 'farpi_store_v1'
 /** El miércoles 17 de junio: la semana de móvil arranca hoy (del 17 al 23), sin los días pasados (15 y 16). */
 const HOY = new Date('2026-06-17T14:00:00')
 const PREVISION = previsionDeDemo(new Date(2026, 5, 17))
@@ -27,9 +27,7 @@ const LLUVIA_DE_HOY = ventanaDeLluvia(HORAS_DE_HOY)!
 async function conCiudad(page: Page, rol: 'admin' | 'member' = 'admin') {
   const familia = { ...db.families[0], weather_city: 'Madrid', weather_lat: 40.42, weather_lon: -3.7 }
   const miembros = db.members.map(m => (m.user_id === 'u1' ? { ...m, role: rol } : m))
-  await page.addInitScript(([clave, f, m]) => {
-    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify({ _v: 20, families: [f], members: m }))
-  }, [CLAVE, familia, miembros] as const)
+  await sembrarDemo(page, { families: [familia], members: miembros })
 }
 
 async function sinDesbordar(page: Page) {
@@ -67,7 +65,7 @@ test('elegir la ciudad en Ajustes la guarda, y el calendario enseña el tiempo',
   const guardada = () => page.evaluate(clave => {
     const f = JSON.parse(localStorage.getItem(clave) ?? '{}').families?.[0]
     return f && [f.weather_city, f.weather_lat, f.weather_lon]
-  }, CLAVE)
+  }, CLAVE_DEMO)
   expect(await guardada()).toEqual(['Madrid', 40.42, -3.7])
 
   // Sobrevive a recargar, y el calendario ya la usa.
@@ -88,7 +86,7 @@ test('quitar la ciudad deja el calendario sin tiempo', async ({ page }) => {
   await page.goto('/settings?seccion=casa')
   await page.getByRole('button', { name: 'Quitar ciudad' }).click()
   await expect(page.getByText('Sin ciudad: el calendario no enseña el tiempo.')).toBeVisible()
-  expect(await page.evaluate(clave => JSON.parse(localStorage.getItem(clave) ?? '{}').families?.[0]?.weather_city, CLAVE)).toBeNull()
+  expect(await page.evaluate(clave => JSON.parse(localStorage.getItem(clave) ?? '{}').families?.[0]?.weather_city, CLAVE_DEMO)).toBeNull()
 
   await page.goto('/calendar')
   await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible()

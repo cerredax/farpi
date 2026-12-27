@@ -10,6 +10,7 @@ import { Field } from '@/components/ui/Field'
 import { Garantias } from '@/components/ui/Garantias'
 import { useT } from '@/lib/i18n/contexto'
 import type { Diccionario } from '@/lib/i18n'
+import { vueltaTrasEntrar } from '@/lib/validators'
 
 export type AuthMode = 'signin' | 'signup'
 
@@ -36,6 +37,21 @@ export type AuthMode = 'signin' | 'signup'
  */
 
 const PASSWORD_MIN_LENGTH = 8
+
+/**
+ * La pantalla que se pedía antes de entrar: el proxy la deja en `?next=` al
+ * mandar al login (`loginConVuelta`). Se lee al enviar y no con
+ * `useSearchParams`, que obligaría a envolver en `Suspense` la portada, que es
+ * estática. Sin `next`, como en la portada, Inicio.
+ */
+function vuelta(): string {
+  return vueltaTrasEntrar(new URLSearchParams(location.search).get('next'))
+}
+
+/** Lo mismo para lo que pasa por un correo o por Google y vuelve por `/auth/callback`. */
+function urlDeVuelta(): string {
+  return `${location.origin}/auth/callback?next=${encodeURIComponent(vuelta())}`
+}
 
 function authErrorMessage(message: string, t: Diccionario['acceso']['tarjeta']['errores']) {
   const normalized = message.toLowerCase()
@@ -129,7 +145,7 @@ export function AuthCard({
         email: cleanEmail,
         password,
         options: {
-          emailRedirectTo: `${location.origin}/auth/callback?next=/home`,
+          emailRedirectTo: urlDeVuelta(),
           data: { full_name: fullName.trim() },
         },
       })
@@ -137,7 +153,7 @@ export function AuthCard({
       setLoading(false)
 
       if (signUpError) { setError(authErrorMessage(signUpError.message, t.errores)); return }
-      if (data.session) { router.replace('/home'); router.refresh(); return }
+      if (data.session) { router.replace(vuelta()); router.refresh(); return }
 
       setCorreoPendiente(cleanEmail)
       setPassword('')
@@ -150,7 +166,7 @@ export function AuthCard({
     setLoading(false)
 
     if (signInError) { setError(authErrorMessage(signInError.message, t.errores)); return }
-    router.replace('/home')
+    router.replace(vuelta())
     router.refresh()
   }
 
@@ -163,7 +179,7 @@ export function AuthCard({
     setError(null)
 
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: `${location.origin}/auth/callback?next=/home`,
+      redirectTo: urlDeVuelta(),
     })
 
     setLoading(false)
@@ -177,7 +193,7 @@ export function AuthCard({
     const supabase = createClient()
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${location.origin}/auth/callback?next=/home` },
+      options: { redirectTo: urlDeVuelta() },
     })
     if (oauthError) setError(authErrorMessage(oauthError.message, t.errores))
   }

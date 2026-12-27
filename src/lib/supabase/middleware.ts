@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
 import { IS_DEMO_MODE, SUPABASE_URL, SUPABASE_ANON_KEY } from './env'
+import { loginConVuelta, vueltaTrasEntrar } from '../validators'
 
 /**
  * Cuánto se espera a que Supabase diga quién eres antes de darlo por caído.
@@ -106,16 +107,16 @@ export async function updateSession(request: NextRequest) {
 
   const user = sesion.user
 
+  // Al login, con la pantalla que se pedía en `?next=`, y de vuelta a ella si
+  // ya hay sesión. Ver `loginConVuelta`.
   if (!user && !isAuthRoute && !isPublicRoute) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/auth/login'
-    return NextResponse.redirect(url)
+    const { pathname, search } = request.nextUrl
+    return NextResponse.redirect(new URL(loginConVuelta(pathname, search), request.url))
   }
 
   if (user && isAuthRoute && !request.nextUrl.pathname.startsWith('/auth/callback')) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/home'
-    return NextResponse.redirect(url)
+    const vuelta = vueltaTrasEntrar(request.nextUrl.searchParams.get('next'))
+    return NextResponse.redirect(new URL(vuelta, request.url))
   }
 
   return supabaseResponse

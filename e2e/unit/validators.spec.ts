@@ -10,6 +10,8 @@ import {
   validateMealDraft,
   validateTaskDraft,
   safeNextPath,
+  vueltaTrasEntrar,
+  loginConVuelta,
 } from '@/lib/validators'
 
 // Los sheets delegan aquí su validación, así que estas reglas son las que ve el
@@ -214,5 +216,38 @@ test.describe('safeNextPath', () => {
     expect(safeNextPath('//\nejemplo-falso.test')).toBe('/home')
     // Y lo que era una ruta de verdad sigue llegando limpia.
     expect(safeNextPath('/\nhome')).toBe('/home')
+  })
+})
+
+// Quien abre un enlace a una pantalla sin sesión pasa por el login y vuelve a
+// ella al entrar. Hasta el 27-12-2026 el destino se perdía y se acababa en Inicio.
+test.describe('la vuelta tras entrar', () => {
+  test('el login lleva la pantalla pedida, con su consulta', () => {
+    expect(loginConVuelta('/lists', '?vista=falta')).toBe('/auth/login?next=%2Flists%3Fvista%3Dfalta')
+    expect(loginConVuelta('/calendar', '')).toBe('/auth/login?next=%2Fcalendar')
+    expect(loginConVuelta('/settings', '?seccion=casa&x=1')).toBe('/auth/login?next=%2Fsettings%3Fseccion%3Dcasa%26x%3D1')
+  })
+
+  test('Inicio, una ruta API o una rara no se apuntan', () => {
+    expect(loginConVuelta('/home', '')).toBe('/auth/login')
+    expect(loginConVuelta('/api/tiempo', '?lat=1')).toBe('/auth/login')
+    expect(loginConVuelta('//ejemplo-falso.test', '')).toBe('/auth/login')
+  })
+
+  test('lo que se apunta es lo que se recupera', () => {
+    const url = new URL(loginConVuelta('/lists', '?vista=falta'), 'https://farpi.invalid')
+    expect(vueltaTrasEntrar(url.searchParams.get('next'))).toBe('/lists?vista=falta')
+  })
+
+  test('vuelve a una pantalla, nunca al login ni a una API ni fuera', () => {
+    expect(vueltaTrasEntrar('/lists?vista=falta')).toBe('/lists?vista=falta')
+    expect(vueltaTrasEntrar(null)).toBe('/home')
+    expect(vueltaTrasEntrar('/auth/login')).toBe('/home')
+    expect(vueltaTrasEntrar('/auth/callback?next=/lists')).toBe('/home')
+    expect(vueltaTrasEntrar('/auth')).toBe('/home')
+    expect(vueltaTrasEntrar('/api/salud')).toBe('/home')
+    expect(vueltaTrasEntrar('https://ejemplo-falso.test/')).toBe('/home')
+    // Que empiece igual no la convierte en una de esas.
+    expect(vueltaTrasEntrar('/authors')).toBe('/authors')
   })
 })

@@ -236,3 +236,28 @@ export function safeNextPath(next: string | null | undefined): string {
     return '/home'
   }
 }
+
+/**
+ * A dónde ir después de entrar: el `?next=` del login, si es una pantalla de la app.
+ *
+ * Es `safeNextPath` más dos exclusiones. `/auth/...` es el propio login, que con
+ * la sesión ya abierta rebota a Inicio. `/api/...` no es una pantalla: lo que se
+ * vería sería el JSON.
+ */
+export function vueltaTrasEntrar(next: string | null | undefined): string {
+  const destino = safeNextPath(next)
+  return /^\/(auth|api)(\/|\?|#|$)/.test(destino) ? '/home' : destino
+}
+
+/**
+ * El login al que manda el proxy a quien llega sin sesión, con la pantalla que
+ * pedía en `?next=` (27-12-2026).
+ *
+ * Hasta entonces el proxy copiaba la URL y cambiaba solo la ruta: el destino se
+ * perdía (al entrar se acababa en Inicio) y su `?vista=falta` se quedaba colgado
+ * del login sin hacer nada. Inicio no se apunta, porque ya es adonde se va.
+ */
+export function loginConVuelta(pathname: string, search: string): string {
+  const destino = vueltaTrasEntrar(pathname + search)
+  return destino === '/home' ? '/auth/login' : `/auth/login?next=${encodeURIComponent(destino)}`
+}

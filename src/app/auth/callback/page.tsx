@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { safeNextPath } from '@/lib/validators'
+import { vueltaTrasEntrar } from '@/lib/validators'
 import { sesionDeInvitacion, type SesionDeInvitacion } from '@/lib/peticiones'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n/contexto'
@@ -63,8 +63,8 @@ function CallbackHandler() {
       }
     }
     // `next` viene en la URL del correo: solo se acepta si es una ruta de la
-    // propia app. Ver `safeNextPath`.
-    router.replace(safeNextPath(params.get('next')))
+    // propia app. Ver `vueltaTrasEntrar`.
+    router.replace(vueltaTrasEntrar(params.get('next')))
     router.refresh()
   }
 
@@ -152,7 +152,7 @@ function CallbackHandler() {
               fullWidth
               className="mt-5"
               onClick={() => {
-                router.replace(safeNextPath(params.get('next')))
+                router.replace(vueltaTrasEntrar(params.get('next')))
                 router.refresh()
               }}
             >

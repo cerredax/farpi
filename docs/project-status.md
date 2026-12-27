@@ -347,7 +347,7 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1513 tests con el runner de Playwright** (único runner): **1059 unitarios** de lógica pura en
+- **1517 tests con el runner de Playwright** (único runner): **1063 unitarios** de lógica pura en
   `e2e/unit/` (`npm run test:unit`) y **454 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
@@ -357,7 +357,7 @@ recomendado».
   cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
   demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1513 pruebas y ninguna saltada** (27-12-2026; `fijos.spec.ts` falló una vez con la máquina cargada y pasa suelto 3 de 3),
+  Validación actual: suite completa con **1517 pruebas correctas y ninguna saltada** (27-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

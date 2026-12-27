@@ -968,6 +968,12 @@ con la de la familia real.
 
 - [ ] **Entrar funciona desde la portada**, sin pasar por `/auth/login`: con correo y
       contraseña, y con Google. Es el mismo `AuthCard`, pero conviene probarlo aquí.
+- [ ] **Entrar vuelve a donde ibas** (27-12-2026): sin sesión, abrir `/lists?vista=falta`;
+      el login lleva `?next=` y, al entrar con contraseña y con Google, se llega a «Lo que
+      falta», no a Inicio. Con la sesión ya abierta, `/auth/login?next=%2Flists` lleva a
+      Listas. La redirección del proxy está comprobada sin sesión contra un servidor local, y
+      las reglas, en `e2e/unit/validators.spec.ts` («la vuelta tras entrar»). Entrar de verdad
+      no se puede probar en la suite.
 - [ ] La pestaña "Crear cuenta" crece a cuatro campos sin romper la columna.
 - [ ] **El formulario, con credenciales reales**, porque la suite no lo ve: en modo demo
       `AuthCard` pinta "Modo local activo" y `e2e/movil.spec.ts` mide ese cartel. Las dos

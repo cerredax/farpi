@@ -70,9 +70,9 @@ test.describe('los diccionarios', () => {
     // castellano. Se permiten las que se escriben igual en los dos idiomas, por
     // su valor: si una palabra vale igual en inglés, vale en cualquier sitio.
     const igualesEnLosDos = new Set(['Legal', 'Beta', 'Personal', 'Email', 'Agenda', 'Google Drive', '1 plan', 'Plan'])
-    // Los patrones de fecha (`d MMM yyyy`), las iniciales y las cifras se escriben
+    // Los patrones de fecha (`d MMM yyyy`), las iniciales y las cifras («+2») se escriben
     // igual en los dos idiomas: no hay nada que traducir.
-    const esPatron = (frase: string) => /^[dDEMyS0-9 ,.\-–]+$/.test(frase)
+    const esPatron = (frase: string) => /^[dDEMyS0-9 ,.\-–+]+$/.test(frase)
     const castellano = new Map(hojas(es).map(([ruta, frase]) => [ruta, frase]))
     const sinTraducir = hojas(en)
       .filter(([ruta, frase]) => castellano.get(ruta) === frase && !igualesEnLosDos.has(frase) && !esPatron(frase))

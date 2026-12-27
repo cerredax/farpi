@@ -11,6 +11,7 @@ export const calendario: typeof es = {
   formatos: {
     dia: 'EEEE d MMMM',
     diaYMes: 'd MMMM',
+    diaYMesYAno: 'd MMMM yyyy',
     diaYMesCorto: 'd MMM',
     celda: 'EEEE d MMMM',
     resultado: 'EEEE d MMMM yyyy',
@@ -61,6 +62,22 @@ export const calendario: typeof es = {
   ausencia: {
     vacaciones: (nombre: string) => `${nombre} · on holiday`,
     descanso: (nombre: string) => `${nombre} · day off`,
+    periodo: {
+      vacaciones: {
+        el: (fecha: string) => `On holiday on ${fecha}`,
+        del: (desde: string, hasta: string) => `On holiday from ${desde} to ${hasta}`,
+        hasta: (fecha: string) => `On holiday until ${fecha}`,
+      },
+      descanso: {
+        el: (fecha: string) => `Day off on ${fecha}`,
+        del: (desde: string, hasta: string) => `Days off from ${desde} to ${hasta}`,
+        hasta: (fecha: string) => `Off until ${fecha}`,
+      },
+    },
+    editar: (nombre: string, periodo: string) => `Edit: ${nombre} · ${periodo}`,
+    empezoAntes: 'started earlier',
+    sigueDespues: 'continues later',
+    otras: (n: number) => `+${n}`,
   },
 
   mes: {
@@ -77,8 +94,8 @@ export const calendario: typeof es = {
     planes: (n: number) => (n === 1 ? '1 plan' : `${n} plans`),
     familiaDeVacaciones: 'the family on holiday',
     familiaDescansando: 'the family on a day off',
-    deVacaciones: (n: number, mas: boolean) => `${n}${mas ? ' more' : ''} on holiday`,
-    descansando: (n: number, mas: boolean) => `${n}${mas ? ' more' : ''} on a day off`,
+    deVacaciones: (nombre: string) => `${nombre} on holiday`,
+    descansa: (nombre: string) => `${nombre} off`,
     sinPlanes: 'no plans',
   },
 
@@ -100,7 +117,9 @@ export const calendario: typeof es = {
     ningunEventoCon: (busqueda: string) => `No plans or tasks with “${busqueda}”`,
     tipoPlan: 'Plan',
     tipoTarea: 'Task',
+    tipoAusencia: 'Time off',
     sinPlanes: 'No plans',
+    ausencias: 'Time off',
   },
 
   verTareasDelDia: (n: number, dia: string) => (n === 1 ? `See the task on ${dia}` : `See the ${n} tasks on ${dia}`),

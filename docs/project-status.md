@@ -35,7 +35,7 @@ recomendado».
 
 - **Inicio**: la tarjeta del día (saludo con el tiempo de hoy, que dice de qué ciudad es y abre el detalle de hoy; cuál es el siguiente plan y cuánto
   falta, cumpleaños, planes, tareas y menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
-  celdas del calendario (tiempo, puntos de quién tiene algo, ausencias) y debajo el detalle del día
+  celdas del calendario (franjas de quién falta, «● 2» planes, «□ 2» tareas y el tiempo) y debajo el detalle del día
   elegido, que arranca en mañana a cualquier hora y lo dice («Mañana · Jueves 18 de junio», «Hoy · …»), y **el `+` para apuntar un plan, una tarea o algo de la
   compra va arriba, a la derecha de la cabecera de la tarjeta de hoy**. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
   tareas al lado y los cumpleaños debajo. La tarjeta de hoy es una superficie blanca con
@@ -67,13 +67,28 @@ recomendado».
   - **Hoy es la celda entera en salmón claro** y el mismo salmón en agenda, panel del día y cabecera
     de Día y Semana; el día elegido lleva un aro verde. Lo que ya ha pasado se ve más apagado
     (`eventoYaPasado`, en `lib/events.ts`); vacaciones, descansos y festivos no se apagan.
-  - **En móvil, el mes es un mapa limpio**: una marca por persona y clase (círculo los planes,
-    cuadrado las tareas; de 9 px, con el tiempo de la celda en gris para que mande lo que hay; de las tres
-    marcas que caben, **una se guarda para las tareas** aunque haya más planes, `marcasVisibles`; la tarea es
-    una **casilla vacía** de 11 px, borde en tinta e interior blanco con el color de la persona dentro, que se
-    distingue del círculo sin mirar el color), ausencias como línea fina y debajo solo el panel del día elegido más
-    «Ver todo lo que viene». En escritorio el mes se lleva el ancho (con la agenda al lado desde
-    1400 px) y la celda dice la hora de cada cosa.
+  - **En móvil, el mes es un mapa limpio**, y la celda entera es un solo botón. De arriba abajo: el número;
+    **las franjas de quien falta**, en una fila reservada justo debajo (continua las vacaciones, discontinua
+    los descansos, en el color de cada persona con un contorno en tinta; cada ausencia en el mismo carril
+    todo su tramo, `franjasDeLosDias` en `lib/ausencias.ts`; caben dos y el resto se cuenta en «+N»); los
+    **recuentos** en tinta, «● 2» planes y «□ 2» tareas pendientes (cada cita cuenta, aunque sean dos de la
+    misma persona; el cuadrado es pequeño, hueco y sin botón, distinto de la casilla de completar), y **el
+    tiempo al pie**. Los números y los recuentos quedan alineados en toda la semana. La etiqueta del día lo
+    dice en palabras: «miércoles, 17 de junio, 2 planes, 2 tareas, Carlos de vacaciones, María descansa».
+    Por debajo de 360 px la tarjeta del mes va de borde a borde para que la celda mida 44. Debajo, solo el
+    panel del día elegido más «Ver todo lo que viene». En escritorio el mes se lleva el ancho (con la
+    agenda al lado desde 1400 px), la celda dice la hora de cada cosa y las franjas se distinguen igual.
+  - **El detalle del día empieza por quién falta**: una fila por ausencia con el nombre, el tipo y las
+    fechas enteras («Carlos · Vacaciones del 15 al 21 de junio»), que abre esa ausencia para editarla
+    (`FilaAusencia`). Al tocar un día en el mes, la pantalla se desplaza **lo justo** para que asomen el
+    encabezado del detalle y sus primeras filas, sin sacar el mes (`desplazamientoParaVer`).
+  - **Semana y Día: una franja por ausencia** en «Todo el día» que cruza sus días con un solo rótulo
+    (`tramosDeAusencia`), recta y con flecha si sigue antes o después de lo que se ve, y con el rótulo
+    pegado al deslizar la semana del móvil (allí solo el nombre: el tipo lo dicen el icono y la línea). En
+    Día dice hasta cuándo («Carlos · Vacaciones hasta el 21 de junio»). Las dos se tocan enteras.
+  - **Agenda: bloque «Ausencias»** encima de los días, cada periodo una vez; en «Por persona», las de
+    cada uno en su grupo (sale también quien solo tiene una ausencia), y el buscador las encuentra por
+    el nombre de quien falta, como «Ausencia».
   - «Vacaciones y descansos» va por personas y plegado; «Cumpleaños» también, con número en el
     título. Si no queda nadie disponible, el día lleva una sola franja amarilla.
   - Pulsar un hueco del eje en Día y Semana abre el alta con esa hora; doble clic en el mes o en la
@@ -347,17 +362,17 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1517 tests con el runner de Playwright** (único runner): **1063 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **454 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1552 tests con el runner de Playwright** (único runner): **1081 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **471 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
   cabecera pegada, la casilla y su confirmación desde Inicio, Tareas y Agenda, «N tareas», «Una
   tarea», el buscador con tareas, el tiempo de hoy en su sheet, de Inicio al día del calendario con
   cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
-  demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
+  demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `calendario-ausencias.spec.ts` (quién falta y cuánto hay cada día en Mes, Semana, Día y Agenda, a 320, 390, 430 y 1440 px), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1517 pruebas correctas y ninguna saltada** (27-12-2026),
+  Validación actual: suite completa con **1552 pruebas correctas y ninguna saltada** (27-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`
@@ -509,9 +524,11 @@ En orden. Lo de abajo explica cada punto.
    Próxima vez, …»; la suite solo pasa por el mock. Y en un móvil de verdad: la cabecera pegada del
    calendario en Safari de iOS y en la TWA, copiar una nota desde la tarjeta (el portapapeles pide
    permiso distinto en iOS) y abrir un documento desde su tarjeta en la TWA. Y con Open-Meteo de verdad,
-   un día con dos tramos de lluvia: que el detalle del día los diga igual que Inicio, y que la casilla de
-   la tarea se distinga del punto de un plan en una pantalla real (a 9-11 px, el tamaño que más depende
-   de la densidad de píxeles). De la segunda vuelta: que la **cabecera pegada de la semana siga a las
+   un día con dos tramos de lluvia: que el detalle del día los diga igual que Inicio. De la vuelta del
+   calendario (27-12-2026): en un móvil real, que la línea discontinua de un descanso se distinga de la
+   continua de unas vacaciones (a 4 px de alto, lo que más depende de la densidad de píxeles), que el
+   desplazamiento al tocar un día de la última semana sea suave en Safari de iOS y que el rótulo pegado
+   de una ausencia siga al dedo con la inercia al deslizar la semana. De la segunda vuelta: que la **cabecera pegada de la semana siga a las
    columnas** con la inercia del dedo en Safari de iOS (se mueve en el evento `scroll`, sin animación
    propia), que el sheet del tiempo de hoy **no mueva la página** al abrirse y cerrarse en iOS, que el
    día elegido en Inicio sobreviva a ir al calendario en la TWA (`sessionStorage`), y que «Posible

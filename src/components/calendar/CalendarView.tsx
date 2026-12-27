@@ -23,6 +23,7 @@ import { fechaDeFuera, getLocalDateString } from '@/lib/date-utils'
 import { selectAgendaMatches, selectPendingTasks, selectTareasDelDia, selectVisibleAbsences, selectVisibleBirthdays } from '@/lib/selectors'
 import { MINIMO_PARA_BUSCAR } from '@/lib/constants'
 import { isBirthday } from '@/lib/events'
+import { resolveAssignee } from '@/lib/assignees'
 import { partirEventosDelDia } from '@/lib/timeline'
 import { CalendarHeader, type VistaCalendario } from './CalendarHeader'
 import { Timeline } from './Timeline'
@@ -77,6 +78,8 @@ export function CalendarView() {
 
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(inicio))
   const [selectedDay, setSelectedDay]   = useState(inicio)
+  /** Cuántas veces se ha tocado un día en el mes: el detalle se asoma cada vez (ver `DayPanel`). */
+  const [eleccion, setEleccion] = useState(0)
   const [sheetOpen, setSheetOpen]       = useState(false)
   const [editingEvent, setEditingEvent] = useState<Event | null>(null)
   /** La hora con la que abre el formulario al pulsar una franja del eje (Día o Semana); vacía en los demás casos. */
@@ -152,6 +155,7 @@ export function CalendarView() {
   /** Elegir un día no cambia de vista: solo arrastra el mes si el día es de otro. */
   function selectDay(day: Date) {
     setSelectedDay(day)
+    setEleccion(n => n + 1)
     if (!isSameMonth(day, currentMonth)) setCurrentMonth(startOfMonth(day))
   }
 
@@ -272,7 +276,7 @@ export function CalendarView() {
   // Con cuatro eventos no hay nada que buscar. El buscador mira todo el
   // calendario, no el tramo pintado: lo que se busca suele estar fuera.
   const buscador = eventos.length >= MINIMO_PARA_BUSCAR
-    ? { valor: busqueda, onChange: setBusqueda, coincidencias: selectAgendaMatches(eventos, tareasPendientes, busqueda) }
+    ? { valor: busqueda, onChange: setBusqueda, coincidencias: selectAgendaMatches(eventos, tareasPendientes, busqueda, e => resolveAssignee(e, members, kids)?.name) }
     : undefined
   const buscandoEnAgenda = vista === 'agenda' && !!buscador?.valor.trim()
   const fechaParaApuntar = conEje || isSameMonth(selectedDay, currentMonth) ? selectedDay : desdeAgenda
@@ -408,7 +412,9 @@ export function CalendarView() {
             {/* El mes y su bloque de ausencias van juntos: en móvil solo cuando se
                 despliega, y en escritorio siempre. */}
             <div className={vista === 'mes' ? '' : 'hidden lg:block'}>
-              <div className="mx-4 lg:mx-0">
+              {/* Por debajo de 360 px la tarjeta va de borde a borde: a 320, con 16 px de margen la celda medía 40 de ancho,
+                  por debajo de los 44 de un toque, y con 4 se quedaba en 43. */}
+              <div className="mx-4 max-[359px]:mx-0 lg:mx-0">
                 <Card padded={false}>
                   {/* El desliz va en la rejilla y no en la tarjeta: bajo ella hay listas
                       que no deben cambiar el mes al arrastrar. */}
@@ -446,6 +452,7 @@ export function CalendarView() {
                       onEdit={openEdit}
                       onToggleTask={tareaAMano.marcar}
                       onEditTask={tareaAMano.editar}
+                      eleccion={eleccion}
                     />
                   </div>
                   {isSameDay(selectedDay, today) && (

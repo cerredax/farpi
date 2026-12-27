@@ -1,19 +1,23 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { format, isToday, isTomorrow } from 'date-fns'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import Link from 'next/link'
 import { Cake, MapPin } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
-import { eventColor, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
-import { eventCoversDay, eventoYaPasado, holidayName, isAbsence, isBirthday, isHoliday, isPlan, isVacation } from '@/lib/events'
+import { eventColor, fondoDePersona, fondoDePersonaApagado } from '@/lib/assignees'
+import { eventCoversDay, eventoYaPasado, holidayName, isAbsence, isBirthday, isHoliday, isPlan } from '@/lib/events'
+import { ordenDeAusencias } from '@/lib/ausencias'
+import { desplazamientoParaVer } from '@/lib/desplazamiento'
 import { selectTareasDelDia } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { capitalize } from '@/lib/text'
 import { EventRow } from './AgendaList'
 import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
+import { FilaAusencia } from './FilaAusencia'
 import type { TiempoDeLaHora, TiempoDelDia } from '@/lib/tiempo'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 
@@ -49,6 +53,10 @@ import type { Child, Event, FamilyMember, Task } from '@/types'
  * falta, de quién es el cumpleaños—, y después **qué hay que hacer** —los planes
  * con su hora y las tareas que vencen—. Un festivo cambia el día entero; una
  * cita de las seis, solo las seis.
+ *
+ * **Quien falta va lo primero, y en filas que se tocan** (27-12-2026): «Carlos · Vacaciones del 15 al 21 de
+ * junio», entero, y la fila abre la ausencia para editarla. Era una pastilla «Carlos · vacaciones» sin fechas
+ * ni botón, y en la celda del mes solo cabe un trozo de franja: el detalle es donde se dice todo.
  */
 interface DayPanelProps {
   day: Date
@@ -76,18 +84,67 @@ interface DayPanelProps {
    * cambia (Ajustes → Casa): es la ciudad de la casa, no la ubicación del móvil. Solo en Inicio.
    */
   ciudad?: string
+  /**
+   * Cambia cada vez que se elige un día **tocándolo en el mes**: entonces el detalle se asoma lo justo para
+   * que se vean su encabezado y sus primeras filas (`desplazamientoParaVer`). No con cualquier cambio de día:
+   * las flechas de la vista Día también lo cambian, y ahí no hay que mover la pantalla.
+   */
+  eleccion?: number
 }
 
-export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, members, onEdit, onToggleTask, onEditTask, ciudad }: DayPanelProps) {
+/** Cuánto del detalle tiene que verse al elegir el día: el encabezado y unas dos filas. */
+const PRINCIPIO_DEL_DETALLE = 160
+
+/** Lo que hace scroll por encima del detalle: `main` en escritorio, la ventana en el móvil. */
+function contenedorDeScroll(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const { overflowY } = getComputedStyle(p)
+    if ((overflowY === 'auto' || overflowY === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return null
+}
+
+/** Asoma el principio del detalle sin mandar el mes fuera de la pantalla. */
+function asomar(el: HTMLElement) {
+  const caja = contenedorDeScroll(el)
+  const rect = el.getBoundingClientRect()
+  let techo: number
+  let suelo: number
+  if (caja) {
+    const marco = caja.getBoundingClientRect()
+    techo = marco.top + 8
+    suelo = marco.bottom - 8
+  } else {
+    // La cabecera fija mide 56 px; la barra de abajo se mide, porque lleva el margen seguro del móvil.
+    const barra = document.querySelector('[data-barra-inferior]')?.getBoundingClientRect()
+    techo = 56 + 8
+    suelo = (barra && barra.height > 0 ? barra.top : window.innerHeight) - 8
+  }
+  const top = desplazamientoParaVer({ arriba: rect.top, alto: rect.height, techo, suelo, cuanto: PRINCIPIO_DEL_DETALLE })
+  if (top === 0) return
+  const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  ;(caja ?? window).scrollBy({ top, behavior })
+}
+
+export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, members, onEdit, onToggleTask, onEditTask, ciudad, eleccion }: DayPanelProps) {
   const tt = useT()
   const c = tt.calendario
   const locale = localeDeFechas(useIdioma())
   const diaStr = getLocalDateString(day)
   const hoyStr = getLocalDateString(new Date())
+  const ref = useRef<HTMLElement>(null)
+
+  // Al elegir un día en el mes. Nunca al montar (`eleccion` empieza en 0), ni con el detalle escondido: en el
+  // móvil fuera de la vista Mes, y en escritorio con hoy elegido, está en `display: none` (`offsetParent` nulo).
+  useEffect(() => {
+    const el = ref.current
+    if (!eleccion || !el || el.offsetParent === null) return
+    asomar(el)
+  }, [eleccion])
 
   const delDia = events.filter(e => eventCoversDay(e, diaStr))
   const festivos = delDia.filter(isHoliday)
-  const ausencias = delDia.filter(isAbsence)
+  const ausencias = delDia.filter(isAbsence).sort(ordenDeAusencias)
   const cumplesDelDia = cumples.filter(e => isBirthday(e) && eventCoversDay(e, diaStr))
   // Los planes, ordenados por hora. Los de todo el día primero, como en la lista.
   const planes = delDia.filter(isPlan).sort((a, b) => {
@@ -103,7 +160,7 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, mem
   const etiqueta = 'etiqueta-persona px-1.5 py-0.5 text-[11px]'
 
   return (
-    <section aria-label={c.panelDelDia.queHay(format(day, c.formatos.diaYMes, { locale }))} className="border-t border-hairline px-3 py-3">
+    <section ref={ref} aria-label={c.panelDelDia.queHay(format(day, c.formatos.diaYMes, { locale }))} className="border-t border-hairline px-3 py-3">
       {/* El tiempo, a la derecha del día y **envolviendo** si no cabe: a 390 px el rótulo
           con la fecha ya ocupa la mitad, y un detalle largo («Chubascos de nieve · 14°/5° ·
           85 % de lluvia») baja a su propia línea en vez de salirse. */}
@@ -129,7 +186,17 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, mem
         </Link>
       )}
 
-      {(festivos.length > 0 || ausencias.length > 0 || cumplesDelDia.length > 0) && (
+      {/* Quien falta, lo primero: cambia el día entero para alguien, como un festivo, y es lo que la celda del
+          mes no puede decir entero. */}
+      {ausencias.length > 0 && (
+        <div data-ausencias-del-dia>
+          {ausencias.map(event => (
+            <FilaAusencia key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} />
+          ))}
+        </div>
+      )}
+
+      {(festivos.length > 0 || cumplesDelDia.length > 0) && (
         <div className="mb-1.5 flex flex-wrap gap-1 px-1">
           {/* El festivo sin color de nadie: no dice quién falta, dice que ese día
               no hay trabajo ni colegio. Igual que en el eje de horas. */}
@@ -138,18 +205,6 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, mem
               {holidayName(event) ?? c.festivo}
             </span>
           ))}
-          {ausencias.map(event => {
-            const quien = resolveAssignee(event, members, kids)?.name ?? tt.comun.familia
-            return (
-              <span
-                key={event.id}
-                className={etiqueta}
-                style={{ backgroundColor: fondoDePersona(eventColor(event, members, kids)) }}
-              >
-                {isVacation(event) ? c.ausencia.vacaciones(quien) : c.ausencia.descanso(quien)}
-              </span>
-            )
-          })}
           {cumplesDelDia.map(event => (
             <span
               key={event.id}

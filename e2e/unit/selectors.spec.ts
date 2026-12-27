@@ -676,13 +676,24 @@ test.describe('buscadores', () => {
       task({ title: 'Mismo día que la cita', due_date: '2026-06-20', notes: 'seguro' }),
     ]
     const r = selectAgendaMatches(eventos, tareas, 'seguro')
-    expect(r.map(c => `${c.tipo}:${c.tipo === 'plan' ? c.event.title : c.task.title}`)).toEqual([
+    expect(r.map(c => `${c.tipo}:${'task' in c ? c.task.title : c.event.title}`)).toEqual([
       'tarea:Llamar al seguro del coche',
       'plan:Cita con el seguro',
       'tarea:Mismo día que la cita',
       'tarea:Renovar el seguro del coche',
     ])
     expect(selectAgendaMatches(eventos, tareas, '  ')).toHaveLength(0)
+  })
+
+  // Una ausencia sale una vez, como ausencia y no como plan, y se encuentra por el nombre de quien falta.
+  test('las ausencias se encuentran por su título o por quién falta, una vez cada una', () => {
+    const vacaciones = event({ kind: 'vacaciones', all_day: true, member_id: 'm1', title: 'Vacaciones', start_at: '2026-06-15T00:00:00', end_at: '2026-06-21T23:59:00' })
+    const cita = event({ title: 'Cita de Carlos', member_id: 'm1', start_at: '2026-06-17T10:00:00' })
+    const nombreDe = (e: { member_id: string | null }) => (e.member_id === 'm1' ? 'Carlos' : null)
+    expect(selectAgendaMatches([vacaciones, cita], [], 'carlos', nombreDe).map(c => c.tipo)).toEqual(['ausencia', 'plan'])
+    expect(selectAgendaMatches([vacaciones, cita], [], 'vacaciones', nombreDe).map(c => c.tipo)).toEqual(['ausencia'])
+    // Sin quien diga el nombre, solo por su título.
+    expect(selectAgendaMatches([vacaciones], [], 'carlos')).toHaveLength(0)
   })
 })
 

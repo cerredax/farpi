@@ -899,22 +899,31 @@ test('en el mes, cada celda con previsión lleva su día en una línea abajo del
   await sinDesbordar(page)
 })
 
-// Los puntos de lo que hay ese día mandan sobre el tiempo (24-12-2026): 9 px y no 7, y el tiempo del móvil, en gris.
-test('en el mes del móvil, los puntos miden 9 px y la temperatura va en gris, no en tinta', async ({ page }) => {
+// Lo que hay ese día manda sobre el tiempo (24-12-2026): desde el 27-12-2026 son recuentos, «● 2» y «□ 2», en
+// tinta y en negrita, y el tiempo del móvil va en gris.
+test('en el mes del móvil, los recuentos van en tinta y la temperatura en gris', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
   await elegirVista(page, 'Mes')
   const m = await page.evaluate(() => {
     const celda = document.querySelector('.rejilla-mes button[aria-label*="17 de junio"]')!
-    const punto = celda.querySelector('span.lg\\:hidden span[class*="rounded"]') as HTMLElement
+    const recuento = celda.querySelector('[data-recuento="planes"]') as HTMLElement
+    const punto = recuento.querySelector('span') as HTMLElement
     const temp = celda.querySelector('[data-tiempo] span:last-child') as HTMLElement
     const ink = getComputedStyle(document.body).color
-    return { ancho: punto.getBoundingClientRect().width, alto: punto.getBoundingClientRect().height, color: getComputedStyle(temp).color, ink }
+    return {
+      ancho: punto.getBoundingClientRect().width,
+      recuento: getComputedStyle(recuento).color,
+      peso: Number(getComputedStyle(recuento).fontWeight),
+      temperatura: getComputedStyle(temp).color,
+      ink,
+    }
   })
-  expect(m.ancho).toBeCloseTo(9, 0)
-  expect(m.alto).toBeCloseTo(9, 0)
-  expect(m.color, 'la temperatura no es la tinta del texto').not.toBe(m.ink)
+  expect(m.ancho).toBeCloseTo(7, 0)
+  expect(m.recuento, 'el recuento va en tinta').toBe(m.ink)
+  expect(m.peso).toBeGreaterThanOrEqual(700)
+  expect(m.temperatura, 'la temperatura no es la tinta del texto').not.toBe(m.ink)
 })
 
 test.describe('en escritorio', () => {

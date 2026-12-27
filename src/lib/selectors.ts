@@ -526,10 +526,14 @@ export function selectTareasDelDia(tasks: Task[], dia: string, hoy: string): Tas
   return tasks.filter(t => t.due_date && (t.due_date < hoy ? dia === hoy : t.due_date === dia))
 }
 
-/** Un resultado del buscador de la agenda: un plan o una tarea, con la fecha por la que se ordena. */
+/** Un resultado del buscador de la agenda: un plan, una ausencia o una tarea, con la fecha por la que se ordena. */
 export type CoincidenciaDeAgenda =
   | { tipo: 'plan'; fecha: string; event: Event }
+  | { tipo: 'ausencia'; fecha: string; event: Event }
   | { tipo: 'tarea'; fecha: string; task: Task }
+
+/** A igual fecha: planes, luego ausencias, luego tareas. */
+const ORDEN_DE_TIPOS: Record<CoincidenciaDeAgenda['tipo'], number> = { plan: 0, ausencia: 1, tarea: 2 }
 
 /**
  * Lo que encuentra el buscador del calendario: **los planes y las tareas pendientes con
@@ -539,14 +543,28 @@ export type CoincidenciaDeAgenda =
  * hechas y las sin fecha no: el calendario tampoco las pinta. A igual día, el plan
  * primero, como en la fila del día.
  */
-export function selectAgendaMatches(events: Event[], tasks: Task[], query: string): CoincidenciaDeAgenda[] {
-  if (!normalizaParaBuscar(query.trim())) return []
-  const planes: CoincidenciaDeAgenda[] = selectEventMatches(events, query)
+export function selectAgendaMatches(
+  events: Event[],
+  tasks: Task[],
+  query: string,
+  /**
+   * El nombre de quien falta en una ausencia (27-12-2026): «Carlos» encuentra sus vacaciones, que se titulan
+   * «Vacaciones» y no llevan su nombre en ningún campo. Las ausencias salen **una vez cada una**, como
+   * `ausencia` y no como plan, igual que en el bloque «Ausencias» de la agenda.
+   */
+  nombreDe: (event: Event) => string | null | undefined = () => null,
+): CoincidenciaDeAgenda[] {
+  const consulta = normalizaParaBuscar(query.trim())
+  if (!consulta) return []
+  const planes: CoincidenciaDeAgenda[] = selectEventMatches(events.filter(e => !isAbsence(e)), query)
     .map(event => ({ tipo: 'plan', fecha: event.start_at.slice(0, 10), event }))
+  const ausencias: CoincidenciaDeAgenda[] = events
+    .filter(e => isAbsence(e) && normalizaParaBuscar(`${e.title} ${e.description ?? ''} ${nombreDe(e) ?? ''}`).includes(consulta))
+    .map(event => ({ tipo: 'ausencia', fecha: event.start_at.slice(0, 10), event }))
   const tareas: CoincidenciaDeAgenda[] = selectTaskMatches(tasks.filter(t => !t.completed && !!t.due_date), query)
     .map(task => ({ tipo: 'tarea', fecha: task.due_date!, task }))
-  return [...planes, ...tareas].sort((a, b) =>
-    a.fecha.localeCompare(b.fecha) || (a.tipo === b.tipo ? 0 : a.tipo === 'plan' ? -1 : 1))
+  return [...planes, ...ausencias, ...tareas].sort((a, b) =>
+    a.fecha.localeCompare(b.fecha) || ORDEN_DE_TIPOS[a.tipo] - ORDEN_DE_TIPOS[b.tipo])
 }
 
 /**

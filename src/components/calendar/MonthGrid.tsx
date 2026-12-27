@@ -1,7 +1,8 @@
 import { eachDayOfInterval, endOfMonth, endOfWeek, getDate, getDay, isSameDay, isSameMonth, isToday, isWeekend, startOfMonth, startOfWeek } from 'date-fns'
 import { DayCell } from './DayCell'
 import type { Child, Event, FamilyMember, Task } from '@/types'
-import { carrilDeAusencias, eventCoversDay, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, topeDeFranjas } from '@/lib/events'
+import { eventCoversDay, familyAbsenceKind } from '@/lib/events'
+import { franjasDeLosDias } from '@/lib/ausencias'
 import { selectTareasDelDia } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { useT } from '@/lib/i18n/contexto'
@@ -77,29 +78,18 @@ export function MonthGrid({ currentMonth, dias, selectedDay, events, tasks, kids
   /**
    * Lo que hay cada día, resuelto **antes** de pintar nada.
    *
-   * Se calculaba dentro del `map` y ahora no puede: el carril de las franjas se
-   * reserva por el mes entero, así que para saber cuánto reserva el lunes hay que
-   * haber mirado ya todos los demás días. Se hace una sola vez, para todas las
-   * celdas, las del mes y las de los meses vecinos.
+   * Las franjas de ausencia no se pueden decidir celda a celda: cada ausencia va en el **mismo carril todo
+   * su tramo**, y la fila que reservan es la misma en toda la rejilla, así que para saber dónde va la del
+   * lunes hay que haber mirado los demás días (`franjasDeLosDias`). Se hace una sola vez, para todas las
+   * celdas, las del mes y las de los meses vecinos, que así encadenan con las de su lado.
    */
-  const info = days.map(day => {
-    const delDia = events.filter(e => eventCoversDay(e, day))
-    // Si ese día no hay nadie, y dónde empieza y acaba el tramo. Se calcula
-    // **aquí y no en la celda** porque saber si la franja se redondea exige
-    // mirar el día anterior y el siguiente, y la celda solo conoce el suyo:
-    // `events` entero vive en este componente.
-    const familia = familyAbsenceKind(events, members, day)
-    const sueltas = franjasDeAusencia(delDia, familia).slice(0, topeDeFranjas(familia))
-    return {
-      day,
-      delDia,
-      familia,
-      bordes: familia ? familyAbsenceEdges(events, members, day) : null,
-      sueltas,
-      franjas: (familia ? 1 : 0) + sueltas.length,
-    }
-  })
-  const carriles = carrilDeAusencias(info.map(d => d.franjas))
+  const info = days.map(day => ({
+    day,
+    delDia: events.filter(e => eventCoversDay(e, day)),
+    // Si ese día no hay nadie, para decirlo en palabras (la franja ya viene en `ausencias`).
+    familia: familyAbsenceKind(events, members, day),
+  }))
+  const ausencias = franjasDeLosDias(events, members, days.map(d => getLocalDateString(d)))
 
   return (
     /**
@@ -163,7 +153,7 @@ export function MonthGrid({ currentMonth, dias, selectedDay, events, tasks, kids
       {/* Sin hueco entre columnas: la raya de los días de ausencia tiene que
           tocarse para leerse como un tramo. */}
       <div className="grid grid-cols-7">
-        {info.map(({ day, delDia, familia, bordes }, i) => {
+        {info.map(({ day, delDia, familia }) => {
           /**
            * **Los días de las puntas son días como los demás, en gris**
            * (28-09-2026). Fueron un hueco que solo cerraba la semana: se veía el 1
@@ -175,7 +165,7 @@ export function MonthGrid({ currentMonth, dias, selectedDay, events, tasks, kids
            * Del 24-08 al 28-09-2026 fueron, por turnos, un hueco en blanco, un
            * relleno gris y un número suelto sin botón. Lo que no cambia: la
            * franja de una ausencia cruza la frontera del mes a la misma altura,
-           * porque sale del mismo `info` y del mismo carril.
+           * porque sale del mismo reparto de carriles.
            */
           const diaStr = getLocalDateString(day)
           return (
@@ -193,8 +183,9 @@ export function MonthGrid({ currentMonth, dias, selectedDay, events, tasks, kids
               members={members}
               tiempo={tiempo[diaStr]}
               onSelect={onSelectDay}
-              ausenciaFamiliar={familia && bordes ? { kind: familia, ...bordes } : null}
-              carril={carriles[i]}
+              familia={familia}
+              ausencias={ausencias.porDia.get(diaStr)}
+              carriles={ausencias.carriles}
               onCreate={onCreateDay}
               onOpenEvent={onOpenEvent}
             />

@@ -167,37 +167,10 @@ export function familyAbsenceKind(
 }
 
 /**
- * Dónde empieza y dónde acaba un tramo de ausencia familiar, para redondear la
- * franja solo por fuera.
- *
- * No sirve `vacationEdges` (extremos **de un evento**): el tramo lo forman las
- * vacaciones de varias personas, así que se pregunta si el día de al lado
- * también es de la casa entera.
- */
-export function familyAbsenceEdges(
-  events: Event[],
-  members: FamilyMember[],
-  day: Date | string,
-): { primero: boolean; ultimo: boolean } {
-  const dia = typeof day === 'string' ? day.slice(0, 10) : localDay(day)
-  const vecino = (pasos: number) => {
-    // Mediodía, como en `daysBetween`: a las 00:00 un cambio de hora puede
-    // devolver el mismo día o saltarse uno.
-    const d = new Date(dia + 'T12:00:00')
-    d.setDate(d.getDate() + pasos)
-    return familyAbsenceKind(events, members, localDay(d))
-  }
-  const kind = familyAbsenceKind(events, members, dia)
-  return {
-    primero: vecino(-1) !== kind,
-    ultimo:  vecino(1)  !== kind,
-  }
-}
-
-/**
  * Cuántas franjas de ausencia caben en un día de la rejilla del mes, contando
  * la de la casa: más y la celda vuelve a ser un resumen en lugar de un sitio al
- * que ir.
+ * que ir. Las que no caben se dicen con «+N» y enteras en el detalle del día
+ * (`franjasDeLosDias`, en `ausencias.ts`, que es quien reparte los carriles).
  */
 export const MAX_FRANJAS = 2
 
@@ -211,33 +184,12 @@ export const MAX_FRANJAS = 2
  * Orden: vacaciones primero y descansos después, el mismo en todos los sitios
  * que pintan (si no, el tramo cambiaría de altura al cruzar el mes).
  *
- * Las devuelve **todas**, sin recortar: el nombre accesible del día las cuenta
- * enteras. Quien pinte aplica `topeDeFranjas`.
+ * Las devuelve **todas**, sin recortar: el nombre accesible del día las dice
+ * enteras, con el nombre de cada uno.
  */
 export function franjasDeAusencia(delDia: Event[], familia: EventKind | null): Event[] {
   return [...delDia.filter(isVacation), ...delDia.filter(isRestDay)]
     .filter(e => !(familia && e.member_id && e.kind === familia))
-}
-
-/**
- * Cuántas franjas sueltas caben, contando que la de la casa ya ocupa una (el
- * tope de la celda es el mismo con ella y sin ella).
- */
-export function topeDeFranjas(familia: EventKind | null): number {
-  return familia ? MAX_FRANJAS - 1 : MAX_FRANJAS
-}
-
-/**
- * Cuánto carril de franjas reserva cada día de la rejilla: **el máximo del mes**,
- * no el suyo ni el de su semana. Con el hueco reservado siempre (como hace
- * `DayActivity` con los puntos) los números arrancan a la misma altura en todas
- * las filas; por semanas las filas salían desiguales. Un mes sin ausencias no
- * reserva nada y uno con una sola paga 7 px por fila.
- */
-export function carrilDeAusencias(franjasPorDia: number[]): number[] {
-  // Un valor repetido a propósito: la celda pregunta por su día.
-  const maximo = Math.max(0, ...franjasPorDia)
-  return franjasPorDia.map(() => maximo)
 }
 
 /**
@@ -306,15 +258,6 @@ export function daysBetween(desde: string, hasta: string): number {
 /** Cuántos días duran unas vacaciones ya guardadas. */
 export function vacationLength(event: Event): number {
   return daysBetween(extractDate(event.start_at), extractDate(event.end_at ?? event.start_at))
-}
-
-/** Posición de un día dentro del rango, para dibujar los extremos del tramo. */
-export function vacationEdges(event: Event, day: Date | string): { primero: boolean; ultimo: boolean } {
-  const dia = typeof day === 'string' ? day.slice(0, 10) : localDay(day)
-  return {
-    primero: dia === extractDate(event.start_at),
-    ultimo: dia === extractDate(event.end_at ?? event.start_at),
-  }
 }
 
 /**

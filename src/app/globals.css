@@ -219,52 +219,66 @@
     text-overflow: ellipsis;
   }
 
-  /* Que alguien no está esos días: vacaciones o descanso.
+  /* Que alguien no está esos días: vacaciones o descanso (27-12-2026).
      ---------------------------------------------------------------
-     Una franja pegada al borde de arriba de la celda, que cruza los días
-     seguidos. **La posición dice que dura** —arriba, fuera del flujo donde van
-     las cosas del día— y por eso no se confunde con la etiqueta de un evento,
-     que es lo que pasaba cuando las dos eran un rectángulo de color con texto.
+     Una línea **debajo del número del día**, en una fila reservada (`carriles-ausencia`),
+     que cruza los días seguidos a la misma altura: cada ausencia tiene su carril
+     todo el tramo (`franjasDeLosDias`). Iba pegada al borde de arriba de la celda
+     y se leía como un subrayado de la semana anterior.
 
-     Va sobre un **carril gris**, y esa es la pieza que lo hace funcionar. El
-     color de una persona solo puede decir de quién; si además tiene que decir
-     "aquí hay algo", falla: "Champán dorado" macizo sobre blanco da 1,37:1 y no
-     se ve, mientras que "Vino" da 9,30:1. El carril se ve siempre, con el mismo
-     peso, y el color solo lo rellena. Si el color falla —porque es claro, o
-     porque quien mira no distingue rojos de verdes— no se pierde la información,
-     solo el matiz. */
-  .franja-ausencia {
+     **Continua para las vacaciones y discontinua para los descansos**, en el color
+     de cada persona. El color solo dice de quién: "Champán dorado" macizo sobre
+     blanco da 1,37:1 y no se ve, así que cada línea (y cada trazo de la
+     discontinua) lleva un contorno fino en tinta, un `drop-shadow` que sigue su
+     forma. Si el color falla —porque es claro, o porque quien mira no distingue
+     rojos de verdes— no se pierde la información, solo el matiz.
+
+     4 px en el móvil y 6 en escritorio, con 2 entre carriles. El alto de la fila
+     sale de `--carriles`, que es el mismo en toda la rejilla. */
+  .carriles-ausencia {
+    height: calc(var(--carriles) * 4px + (var(--carriles) - 1) * 2px);
+  }
+
+  .franja-ausencia,
+  .franja-hueco {
     display: block;
-    width: 100%;
-    height: 7px;
-    padding-block: 1px;
-    background-color: var(--color-line);
+    flex-shrink: 0;
+    height: 4px;
+  }
+
+  .franja-ausencia {
+    background-color: var(--color-franja);
+    filter: drop-shadow(0 0 0.6px color-mix(in srgb, var(--color-ink) 65%, transparent));
+  }
+
+  .franja-descanso {
+    background-color: transparent;
+    background-image: repeating-linear-gradient(90deg, var(--color-franja) 0 5px, transparent 5px 8px);
+  }
+
+  @media (width >= 64rem) {
+    .carriles-ausencia {
+      height: calc(var(--carriles) * 6px + (var(--carriles) - 1) * 2px);
+    }
+
+    .franja-ausencia,
+    .franja-hueco {
+      height: 6px;
+    }
+
+    .franja-descanso {
+      background-image: repeating-linear-gradient(90deg, var(--color-franja) 0 8px, transparent 8px 12px);
+    }
   }
 
   /* El mes en móvil (28-09-2026).
      ---------------------------------------------------------------
      Por debajo de `lg`, la rejilla del mes va **sin trama**: era del mismo gris
      que las líneas y a 52 px de celda las dos se fundían en ruido. El fin de
-     semana y el festivo se dicen en el número, en `muted`.
-
-     Y las franjas de ausencia son una **línea fina encima de la celda**, sin
-     carril gris: el carril reservaba su hueco en todas las celdas del mes por una
-     sola ausencia. Lo que el carril hacía por los colores claros lo hace aquí el
-     mismo anillo que llevan los puntos. El resto de la app —el eje de horas
-     incluido— no cambia. */
+     semana y el festivo se dicen en el número, en `muted`. */
   @media (width < 64rem) {
     .rejilla-mes .dia-libre {
       background-image: none;
-    }
-
-    .rejilla-mes .franja-ausencia {
-      height: 4px;
-      padding-block: 0;
-      background-color: transparent;
-    }
-
-    .rejilla-mes .franja-ausencia > span {
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 15%, transparent);
     }
   }
 }

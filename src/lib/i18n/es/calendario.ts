@@ -16,6 +16,8 @@ export const calendario = {
     dia: "EEEE d 'de' MMMM",
     /** "25 de agosto": dentro de una frase ("Qué hay el…"). */
     diaYMes: "d 'de' MMMM",
+    /** "28 de diciembre de 2026": un periodo que cruza de año. */
+    diaYMesYAno: "d 'de' MMMM 'de' yyyy",
     /** "15 ago": las pastillas estrechas (ausencias, cumpleaños). */
     diaYMesCorto: 'd MMM',
     /** El nombre accesible de una celda del mes: "martes, 25 de agosto". */
@@ -81,6 +83,29 @@ export const calendario = {
   ausencia: {
     vacaciones: (nombre: string) => `${nombre} · vacaciones`,
     descanso: (nombre: string) => `${nombre} · descansa`,
+    /**
+     * El periodo entero, con su tipo delante: «Vacaciones del 15 al 21 de junio». Lo escribe
+     * `periodoDeAusencia` con las fechas ya formateadas; `hasta` es la vista Día, que solo necesita el final.
+     */
+    periodo: {
+      vacaciones: {
+        el: (fecha: string) => `Vacaciones el ${fecha}`,
+        del: (desde: string, hasta: string) => `Vacaciones del ${desde} al ${hasta}`,
+        hasta: (fecha: string) => `Vacaciones hasta el ${fecha}`,
+      },
+      descanso: {
+        el: (fecha: string) => `Descansa el ${fecha}`,
+        del: (desde: string, hasta: string) => `Descansa del ${desde} al ${hasta}`,
+        hasta: (fecha: string) => `Descansa hasta el ${fecha}`,
+      },
+    },
+    /** El nombre accesible de una fila o una franja de ausencia, que la abre para editarla. */
+    editar: (nombre: string, periodo: string) => `Editar: ${nombre} · ${periodo}`,
+    /** Lo que dice una franja de la semana que empezó antes o sigue después de los días que se ven. */
+    empezoAntes: 'empezó antes',
+    sigueDespues: 'sigue después',
+    /** Las ausencias de un día que no caben en la celda del mes: «+1». */
+    otras: (n: number) => `+${n}`,
   },
 
   mes: {
@@ -99,9 +124,9 @@ export const calendario = {
     planes: (n: number) => (n === 1 ? '1 plan' : `${n} planes`),
     familiaDeVacaciones: 'la familia de vacaciones',
     familiaDescansando: 'la familia descansando',
-    /** `mas`: si va detrás de la familia ("1 más de vacaciones"). */
-    deVacaciones: (n: number, mas: boolean) => `${n}${mas ? ' más' : ''} de vacaciones`,
-    descansando: (n: number, mas: boolean) => `${n}${mas ? ' más' : ''} descansando`,
+    /** Quién falta, con su nombre: «Carlos de vacaciones», «María descansa». */
+    deVacaciones: (nombre: string) => `${nombre} de vacaciones`,
+    descansa: (nombre: string) => `${nombre} descansa`,
     sinPlanes: 'sin planes',
   },
 
@@ -125,7 +150,10 @@ export const calendario = {
     /** Qué es cada resultado del buscador, junto a su fecha. */
     tipoPlan: 'Plan',
     tipoTarea: 'Tarea',
+    tipoAusencia: 'Ausencia',
     sinPlanes: 'Sin planes',
+    /** El bloque de quien falta en los días de la agenda: cada periodo una vez, con su nombre y sus fechas. */
+    ausencias: 'Ausencias',
   },
 
   /** El nombre accesible de «2 tareas» en el eje, que abre las de ese día. */

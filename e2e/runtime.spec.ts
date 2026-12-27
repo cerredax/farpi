@@ -253,7 +253,7 @@ test('unas vacaciones ocupan todos los días del rango', async ({ page }) => {
   // bloque nace plegado, así que primero hay que abrirlo.
   await expect(page.getByText('Vacaciones y descansos')).toBeVisible()
   await abrirBloque(page, 'Vacaciones y descansos')
-  const bloque = page.getByRole('button', { name: /Familia de vacaciones/ })
+  const bloque = page.getByRole('button', { name: /^Editar [^:]*: Familia de vacaciones/ })
   await expect(bloque).toHaveCount(1)
 })
 
@@ -1146,11 +1146,11 @@ test('un descanso marca todos los días de su rango', async ({ page }) => {
   await page.waitForTimeout(600)
 
   await verEnMes(page)
-  await expect(page.locator('[aria-pressed][aria-label*="descansando"]')).toHaveCount(2)
+  await expect(page.locator('[aria-pressed][aria-label*="María descansa"]')).toHaveCount(2)
 
   // Y una vez en el bloque, con nombre y fechas: dos días no son dos filas.
   await abrirBloque(page, 'Vacaciones y descansos')
-  await expect(page.getByRole('button', { name: /María descansa/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /^Editar [^:]*: María descansa/ })).toHaveCount(1)
 })
 
 // Las unidades de un ítem se suben y se bajan **desde la propia fila**, sin abrir

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { agruparAusenciasPorPersona, agruparPorPersona, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
+import { agruparAusenciasPorPersona, agruparPorPersona, ausenciasDeLaAgenda, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
 import { getLocalDateString } from '@/lib/date-utils'
 import { event, task } from './fixtures'
 
@@ -42,6 +42,21 @@ test.describe('diasConAgenda', () => {
       { day: LUNES, events: [todoElDia, temprano, tarde], tasks: [atrasada] },
       { day: new Date(2026, 7, 25), events: [], tasks: [manana] },
     ])
+  })
+})
+
+test.describe('ausenciasDeLaAgenda', () => {
+  const rango = (desde: string, hasta: string, kind: 'vacaciones' | 'descanso' = 'vacaciones') =>
+    event({ kind, all_day: true, start_at: `${desde}T00:00:00`, end_at: `${hasta}T23:59:00` })
+
+  // Cada periodo una vez, por larga que sea: no una fila por día.
+  test('cada ausencia que pisa el tramo, una vez y por fecha; las de fuera y los planes no', () => {
+    const empezada = rango('2026-08-20', '2026-08-26')
+    const luego = rango('2026-09-01', '2026-09-01', 'descanso')
+    const pasada = rango('2026-08-10', '2026-08-12')
+    const lejos = rango('2026-10-20', '2026-10-25')
+    const plan = event({ start_at: '2026-08-25T10:00:00' })
+    expect(ausenciasDeLaAgenda(LUNES, [luego, pasada, plan, lejos, empezada])).toEqual([empezada, luego])
   })
 })
 

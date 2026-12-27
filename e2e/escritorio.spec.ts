@@ -332,10 +332,8 @@ test.describe('escritorio a 1440 px', () => {
     await expect(page.getByPlaceholder('Buscar…')).toBeVisible()
   })
 
-  // Una ausencia se marca con una franja pegada al borde de arriba de la celda,
-  // sobre un carril gris. La posición —fuera del flujo donde van las cosas del
-  // día— es lo que la separa de la etiqueta de un evento; el carril es lo que la
-  // hace visible con cualquier color. La celda **no** se tiñe: la trama es de la
+  // Una ausencia se marca con una franja debajo del número, en su fila reservada,
+  // discontinua si es un descanso. La celda **no** se tiñe: la trama es de la
   // casa entera (finde y festivos), no de una persona.
   test('una ausencia pone su franja en la celda del mes', async ({ page }) => {
     await page.goto('/calendar')
@@ -352,18 +350,19 @@ test.describe('escritorio a 1440 px', () => {
     await page.waitForTimeout(700)
 
     // Los dos días del rango quedan marcados, cada uno con su franja.
-    const celda = page.locator('[aria-pressed][aria-label*="descansando"]')
+    const celda = page.locator('[aria-pressed][aria-label*="María descansa"]')
     await expect(celda).toHaveCount(2)
     await expect(page.locator('.franja-ausencia')).toHaveCount(2)
+    await expect(page.locator('.franja-ausencia.franja-descanso')).toHaveCount(2)
 
     // Y no se tiñen: el 11 y el 12 de agosto de 2026 son martes y miércoles.
     await expect(page.locator('.dia-libre').filter({ has: celda })).toHaveCount(0)
 
-    // Y el nombre sale una sola vez, en "Vacaciones y descansos", que nace
-    // plegado: hasta que no se abre, del bloque solo se ve el título.
-    await expect(page.getByRole('button', { name: /María descansa/ })).toHaveCount(0)
+    // Y en "Vacaciones y descansos" sale una sola fila, aunque sean dos días. El
+    // bloque nace plegado: hasta que no se abre, solo se ve el título.
+    await expect(page.getByRole('button', { name: /^Editar [^:]*: María descansa/ })).toHaveCount(0)
     await abrirBloque(page, 'Vacaciones y descansos')
-    await expect(page.getByRole('button', { name: /María descansa/ })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: /^Editar [^:]*: María descansa/ })).toHaveCount(1)
   })
 
   // Un festivo se apunta como los otros tres tipos y se pinta en la celda con su

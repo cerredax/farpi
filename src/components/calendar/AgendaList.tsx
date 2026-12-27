@@ -7,7 +7,7 @@ import { Droplet } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchField } from '@/components/ui/SearchField'
 import type { Event, Child, FamilyMember, Task } from '@/types'
-import { agruparPorPersona, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
+import { agruparAusenciasPorPersona, agruparPorPersona, ausenciasDeLaAgenda, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
 import { buildAssignees, coloresDelPlan, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
 import { getLocalDateString, parseLocalDate } from '@/lib/date-utils'
 import type { CoincidenciaDeAgenda } from '@/lib/selectors'
@@ -19,6 +19,7 @@ import { cuandoLlueve, SIN_HORAS, SIN_TIEMPO, TRAMOS_QUE_SE_DICEN, type TiempoDe
 import { lluviaDelPlan, type LluviaDelPlan } from '@/lib/timeline'
 import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
+import { FilaAusencia } from './FilaAusencia'
 
 /**
  * La agenda: una lista continua de los días con algo, en tramos (o agrupada por
@@ -253,6 +254,8 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
   const hoy = new Date()
   const hoyStr = getLocalDateString(hoy)
   const dias = diasConAgenda(desde, hoy, events, tasks)
+  /** Quien falta en esos días, cada periodo una vez: va en su bloque, encima de los días (por persona, en su grupo). */
+  const ausencias = ausenciasDeLaAgenda(desde, events)
 
   // Los días y los tramos ya vienen en orden: agrupar es acumular seguido, y en cuanto
   // cambia el rótulo empieza tramo nuevo.
@@ -269,7 +272,16 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
    * adultos, hijos. Quien no tiene nada en el tramo no sale.
    */
   const personas = buildAssignees(members, kids, tc.familia)
-  const gruposPersona = agruparPorPersona(dias, personas)
+  const diasPorPersona = agruparPorPersona(dias, personas)
+  const ausenciasPorPersona = agruparAusenciasPorPersona(ausencias, personas)
+  /** Cada persona con sus ausencias **y** sus días; sale también quien solo tiene una ausencia. */
+  const gruposPersona = personas
+    .map(persona => ({
+      persona,
+      ausencias: ausenciasPorPersona.find(g => g.persona.key === persona.key)?.ausencias ?? [],
+      dias: diasPorPersona.find(g => g.persona.key === persona.key)?.dias ?? [],
+    }))
+    .filter(grupo => grupo.ausencias.length > 0 || grupo.dias.length > 0)
 
   /**
    * Qué fila se queda el ancla de cada día: agrupando por persona un día sale bajo
@@ -287,7 +299,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
   /** El interruptor solo aparece cuando hay a quién repartir (`personas` siempre trae a la familia). */
   const mereceEje = personas.length > 2
 
-  const todoVacio = dias.length === 0
+  const todoVacio = dias.length === 0 && ausencias.length === 0
 
   /**
    * Deslizar hasta el día elegido cuando cambia. Se salta el primer render (hoy ya
@@ -377,13 +389,15 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                 {/* Cada resultado dice **qué es** junto a su fecha: un plan se abre, una tarea se marca
                     con su casilla o se abre tocando el título, igual que en su día de la agenda. */}
                 {coincidencias.map(c => (
-                  <li key={c.tipo === 'plan' ? c.event.id : c.task.id} data-resultado={c.tipo} className="px-2 py-1.5">
+                  <li key={c.tipo === 'tarea' ? c.task.id : c.event.id} data-resultado={c.tipo} className="px-2 py-1.5">
                     <p className="px-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
-                      {capitalize(format(c.tipo === 'plan' ? parseISO(c.event.start_at) : parseLocalDate(c.fecha), t.formatos.resultado, { locale }))}
-                      {' · '}{c.tipo === 'plan' ? t.agenda.tipoPlan : t.agenda.tipoTarea}
+                      {capitalize(format(c.tipo === 'tarea' ? parseLocalDate(c.fecha) : parseISO(c.event.start_at), t.formatos.resultado, { locale }))}
+                      {' · '}{c.tipo === 'plan' ? t.agenda.tipoPlan : c.tipo === 'ausencia' ? t.agenda.tipoAusencia : t.agenda.tipoTarea}
                     </p>
                     {c.tipo === 'plan' ? (
                       <EventRow event={c.event} kids={kids} members={members} onEdit={onEdit} />
+                    ) : c.tipo === 'ausencia' ? (
+                      <FilaAusencia event={c.event} kids={kids} members={members} onEdit={onEdit} />
                     ) : onToggleTask ? (
                       <DayTasks tasks={[c.task]} kids={kids} members={members} hoy={hoyStr} onToggle={onToggleTask} onEdit={onEditTask} plegable={false} />
                     ) : null}
@@ -431,6 +445,14 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
               </h2>
               <div className={TARJETA}>
                 <ul className="divide-y divide-hairline">
+                  {/* Sus ausencias primero, cada una una vez y sin repetir su nombre: ya está en el rótulo. */}
+                  {grupo.ausencias.length > 0 && (
+                    <li className="px-2 py-1">
+                      {grupo.ausencias.map(event => (
+                        <FilaAusencia key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={false} />
+                      ))}
+                    </li>
+                  )}
                   {grupo.dias.map((dia, i) => (
                     <FilaDia
                       key={dia.day.toISOString()}
@@ -460,6 +482,19 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
         /* **Una lista continua y nada más** (la vista Programación de Google Calendar):
            cada tramo es una sección con su rótulo y, dentro, una fila por día con algo. */
         <section aria-label={t.agenda.nombre} className="space-y-4">
+          {/* **Quien falta, en un bloque y antes que los días** (27-12-2026): cada periodo una vez, con su nombre y
+              sus fechas, y la fila abre la ausencia. Iban en la lista como un plan más de cada día —o no iban—, y
+              unas vacaciones de una semana no se veían de un vistazo. */}
+          {ausencias.length > 0 && (
+            <section aria-label={t.agenda.ausencias} data-bloque-ausencias className="space-y-2">
+              <h2 className={ROTULO}>{t.agenda.ausencias}</h2>
+              <div className={`${TARJETA} px-2 py-1`}>
+                {ausencias.map(event => (
+                  <FilaAusencia key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} />
+                ))}
+              </div>
+            </section>
+          )}
           {tramos.map(tramo => (
             /* El nombre accesible repite el rótulo visible a propósito: nombra el bloque mejor
                que un genérico y es el asidero de los tests. */

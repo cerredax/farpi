@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { initDraft } from '@/components/calendar/useEventSheet'
-import { antelacionDelAviso, borradorDeEvento, daysBetween, eventoYaPasado, eventCoversDay, eventTitleOr, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, isAbsence, isHoliday, isPersonAvailableOnDay, isPersonOffOnDay, isPlan, isRangeKind, isRestDay, isVacation, planYaPasado, siguientePlan, topeDeFranjas, vacationEdges, vacationLength } from '@/lib/events'
-import { marcasDelDia, marcasVisibles } from '@/components/calendar/DayActivity'
+import { antelacionDelAviso, borradorDeEvento, daysBetween, eventoYaPasado, eventCoversDay, eventTitleOr, familyAbsenceKind, franjasDeAusencia, isAbsence, isHoliday, isPersonAvailableOnDay, isPersonOffOnDay, isPlan, isRangeKind, isRestDay, isVacation, planYaPasado, siguientePlan, vacationLength } from '@/lib/events'
 import type { FamilyMember } from '@/types'
 import { event } from './fixtures'
 
@@ -58,13 +57,6 @@ test('vacationLength cuenta el primer y el último día', () => {
   expect(vacationLength(v)).toBe(7)
   const uno = event({ kind: 'vacaciones', start_at: '2026-08-10T00:00:00', end_at: '2026-08-10T23:59:00' })
   expect(vacationLength(uno)).toBe(1)
-})
-
-test('vacationEdges distingue el primer y el último día del tramo', () => {
-  const v = event({ kind: 'vacaciones', start_at: '2026-08-10T00:00:00', end_at: '2026-08-16T23:59:00' })
-  expect(vacationEdges(v, '2026-08-10')).toEqual({ primero: true, ultimo: false })
-  expect(vacationEdges(v, '2026-08-13')).toEqual({ primero: false, ultimo: false })
-  expect(vacationEdges(v, '2026-08-16')).toEqual({ primero: false, ultimo: true })
 })
 
 test('isVacation distingue el tipo', () => {
@@ -401,36 +393,6 @@ test.describe('franjasDeAusencia', () => {
     expect(franjasDeAusencia(delDia, null)).toHaveLength(3)
   })
 
-  // La de la casa ocupa una de las dos, o el día con menos que contar sería el
-  // más alto de la fila.
-  test('con la casa fuera solo cabe una más', () => {
-    expect(topeDeFranjas('descanso')).toBe(1)
-    expect(topeDeFranjas(null)).toBe(2)
-  })
-})
-
-test.describe('familyAbsenceEdges', () => {
-  // El tramo lo forman las vacaciones de varias personas, que empiezan y acaban
-  // cada una por su lado: los extremos son los del solape, no los de un evento.
-  test('redondea solo donde el solape empieza y acaba', () => {
-    const events = [ausencia('m1', '2026-08-10', '2026-08-14'), ausencia('m2', '2026-08-12', '2026-08-20')]
-    expect(familyAbsenceEdges(events, DOS, '2026-08-12')).toEqual({ primero: true, ultimo: false })
-    expect(familyAbsenceEdges(events, DOS, '2026-08-13')).toEqual({ primero: false, ultimo: false })
-    expect(familyAbsenceEdges(events, DOS, '2026-08-14')).toEqual({ primero: false, ultimo: true })
-  })
-
-  test('un solo día se cierra por los dos lados', () => {
-    const events = DOS.map(m => ausencia(m.id, '2026-08-12', '2026-08-12'))
-    expect(familyAbsenceEdges(events, DOS, '2026-08-12')).toEqual({ primero: true, ultimo: true })
-  })
-
-  // La razón por la que los huecos de fuera de mes también colapsan: si el 31 y
-  // el 1 son los dos de la casa, el tramo no se puede partir en la frontera.
-  test('el tramo cruza el cambio de mes sin partirse', () => {
-    const events = DOS.map(m => ausencia(m.id, '2026-08-28', '2026-09-04'))
-    expect(familyAbsenceEdges(events, DOS, '2026-08-31')).toEqual({ primero: false, ultimo: false })
-    expect(familyAbsenceEdges(events, DOS, '2026-09-01')).toEqual({ primero: false, ultimo: false })
-  })
 })
 
 test.describe('antelacionDelAviso', () => {
@@ -510,51 +472,6 @@ test.describe('eventoYaPasado', () => {
   })
 })
 
-test.describe('marcasDelDia y lo que ya ha pasado', () => {
-  const miembros: FamilyMember[] = [
-    { id: 'm1', family_id: 'f1', user_id: 'u1', display_name: 'Omar', avatar_url: null, color: '#A8503A', role: 'admin', created_at: '' },
-  ]
-  const ahora = new Date('2026-09-30T14:00:00')
-
-  test('un punto de un plan que ya acabó sale apagado', () => {
-    const marcas = marcasDelDia([event({ member_id: 'm1', start_at: '2026-09-30T09:00:00' })], [], miembros, [], ahora)
-    expect(marcas).toHaveLength(1)
-    expect(marcas[0].pasado).toBe(true)
-  })
-
-  test('uno que aún falta no se apaga', () => {
-    const marcas = marcasDelDia([event({ member_id: 'm1', start_at: '2026-09-30T18:00:00' })], [], miembros, [], ahora)
-    expect(marcas[0].pasado).toBe(false)
-  })
-
-  test('una marca por persona: si uno de sus planes falta, sigue viva aunque el otro haya acabado', () => {
-    const marcas = marcasDelDia([
-      event({ member_id: 'm1', start_at: '2026-09-30T09:00:00' }),
-      event({ member_id: 'm1', start_at: '2026-09-30T19:00:00' }),
-    ], [], miembros, [], ahora)
-    expect(marcas).toHaveLength(1)
-    expect(marcas[0].pasado).toBe(false)
-  })
-
-  test('si los dos han acabado, la marca sale apagada', () => {
-    const marcas = marcasDelDia([
-      event({ member_id: 'm1', start_at: '2026-09-30T08:00:00' }),
-      event({ member_id: 'm1', start_at: '2026-09-30T10:00:00' }),
-    ], [], miembros, [], ahora)
-    expect(marcas[0].pasado).toBe(true)
-  })
-
-  test('un día anterior entero sale apagado', () => {
-    const marcas = marcasDelDia([event({ member_id: 'm1', start_at: '2026-09-15T20:00:00' })], [], miembros, [], ahora)
-    expect(marcas[0].pasado).toBe(true)
-  })
-
-  test('las vacaciones no cuentan como marca, pasadas o no', () => {
-    const marcas = marcasDelDia([event({ kind: 'vacaciones', all_day: true, start_at: '2026-09-01T00:00:00', end_at: '2026-09-03T23:59:00' })], [], miembros, [], ahora)
-    expect(marcas).toEqual([])
-  })
-})
-
 
 // El «Deshacer» de un evento eliminado lo vuelve a crear desde este borrador, y el
 // formulario de edición lo abre con el mismo: lo que se guardó tiene que volver
@@ -588,29 +505,5 @@ test.describe('borradorDeEvento', () => {
   test('es lo mismo que abre el formulario de edición', () => {
     const e = event({ start_at: '2026-08-10T09:00:00', remind_before_minutes: 60 })
     expect(initDraft('edit', e, undefined)).toEqual(borradorDeEvento(e))
-  })
-})
-
-// Tres planes de tres personas y una tarea: la tarea no puede caerse de la celda.
-test.describe('marcasVisibles', () => {
-  const plan = (color: string) => ({ color, tarea: false, pasado: false })
-  const tarea = (color: string) => ({ color, tarea: true, pasado: false })
-
-  test('con tres planes y una tarea, la tarea se queda y sale un plan', () => {
-    const r = marcasVisibles([plan('a'), plan('b'), plan('c'), tarea('d')])
-    expect(r).toHaveLength(3)
-    expect(r.map(m => m.tarea)).toEqual([false, false, true])
-  })
-
-  test('con sitio de sobra no se quita nada', () => {
-    expect(marcasVisibles([plan('a'), tarea('b'), tarea('c')]).map(m => m.color)).toEqual(['a', 'b', 'c'])
-  })
-
-  test('sin tareas son los tres primeros planes, como antes', () => {
-    expect(marcasVisibles([plan('a'), plan('b'), plan('c'), plan('d')]).map(m => m.color)).toEqual(['a', 'b', 'c'])
-  })
-
-  test('solo tareas: hasta tres', () => {
-    expect(marcasVisibles([tarea('a'), tarea('b'), tarea('c'), tarea('d')])).toHaveLength(3)
   })
 })

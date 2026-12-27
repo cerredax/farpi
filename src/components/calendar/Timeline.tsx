@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { format, isSameDay, isToday, isWeekend } from 'date-fns'
-import { Cake, ChevronDown, Droplet } from 'lucide-react'
+import { Armchair, Cake, ChevronDown, ChevronLeft, ChevronRight, Droplet, Palmtree } from 'lucide-react'
 import { eventColor, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
-import { eventCoversDay, eventoYaPasado, holidayName, isAbsence, isBirthday, isHoliday, isVacation } from '@/lib/events'
+import { eventCoversDay, eventoYaPasado, holidayName, isBirthday, isHoliday, isVacation } from '@/lib/events'
+import { finDeAusencia, periodoDeAusencia, tramosDeAusencia } from '@/lib/ausencias'
 import { selectTareasDelDia } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { columnasALaVista, partirEventosDelDia, primeraALaVista, rangoHorario, repartirSolapados, type BloqueDia } from '@/lib/timeline'
@@ -293,12 +294,9 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
     const { todoElDia, conHora } = partirEventosDelDia(events, diaStr)
     return {
       day,
-      // Festivos y ausencias arriba del todo (`partirEventosDelDia` deja fuera las
-      // vacaciones y aquí no hay raya de rejilla). El festivo va aparte: no dice quién
-      // falta sino que ese día no hay trabajo ni colegio, y se pinta en gris. La
-      // ausencia lleva el nombre de quien falta, sobre su color al 50 %.
+      // Festivos arriba del todo (`partirEventosDelDia` los deja fuera, como a las ausencias, que van en
+      // `tramos`). El festivo no dice quién falta sino que ese día no hay trabajo ni colegio, y se pinta en gris.
       festivos: events.filter(e => isHoliday(e) && eventCoversDay(e, diaStr)),
-      ausencias: events.filter(e => isAbsence(e) && eventCoversDay(e, diaStr)),
       // Un cumpleaños es un día suelto, así que basta con el día de su fecha.
       cumples: cumples.filter(e => isBirthday(e) && eventCoversDay(e, diaStr)),
       todoElDia,
@@ -392,9 +390,17 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
   }, [])
   useEffect(() => { seguirAlEje() }, [seguirAlEje, cabeceraFuera, anchoColumna])
 
+  /**
+   * **Las ausencias, una franja por periodo** (27-12-2026), que cruza las columnas de sus días con un solo
+   * rótulo: «Carlos · vacaciones» en la semana y «Carlos · Vacaciones hasta el 21 de junio» en el día. Eran una
+   * etiqueta por columna, la misma siete veces, y cortada en cada borde. Cada una en su fila (`carril`), por
+   * encima de lo demás de todo el día, que va en la fila de debajo de la última.
+   */
+  const { tramos, filas: filasDeAusencias } = tramosDeAusencia(events, days.map(getLocalDateString))
+
   // La franja de arriba, si tiene algo que decir: las tareas no cuentan cuando van en la cabecera pegada o aparte.
   const tareasEnLaFranja = !cabeceraFuera && !tareasAparte
-  const hayAlgoArriba = porDia.some(d => d.festivos.length > 0 || d.ausencias.length > 0 || d.cumples.length > 0 || d.todoElDia.length > 0 || (tareasEnLaFranja && d.tasks.length > 0))
+  const hayAlgoArriba = tramos.length > 0 || porDia.some(d => d.festivos.length > 0 || d.cumples.length > 0 || d.todoElDia.length > 0 || (tareasEnLaFranja && d.tasks.length > 0))
 
   /**
    * Las columnas, con **ancho mínimo**: a 390 px siete columnas saldrían a 43 px y un
@@ -704,15 +710,62 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
               tarjeta («odo el día»): `tracking-tighter` lo deja en ~46 y cabe, alineado con ellas. */}
           <span
             className={CANAL_FIJO + ' flex items-center justify-end whitespace-nowrap bg-white pr-2 text-[10px] font-bold tracking-tighter text-muted'}
-            style={estiloCanal(canal)}
+            style={{ ...estiloCanal(canal), gridRow: `1 / span ${filasDeAusencias + 1}` }}
           >
             {/* El fondo va en dos capas porque el de la franja es translúcido: blanco en la
                 celda, y encima el mismo `bg-canvas/50` de la fila. */}
             <span className="absolute inset-0 bg-canvas/50" aria-hidden />
             <span className="relative">{t.todoElDia}</span>
           </span>
-          {porDia.map(({ day, festivos, ausencias, cumples: cumplesDelDia, todoElDia, tasks: delDia }, i) => (
-            <div key={day.toISOString()} className="flex flex-col gap-0.5 px-1 py-1" style={{ gridColumn: i + 2, gridRow: 1 }}>
+          {/* Cada ausencia, de su primer a su último día a la vista. **El rótulo es `sticky`**: en la semana del
+              móvil se ven tres columnas, y unas vacaciones que empezaron el lunes seguirían diciendo quién son
+              mirando el jueves. Si sigue antes o después de lo que se ve, ese lado va recto y con su flecha. */}
+          {tramos.map(({ evento, carril, desde, hasta, empezoAntes, sigueDespues }) => {
+            const quien = resolveAssignee(evento, members, kids)?.name ?? tt.comun.familia
+            const color = eventColor(evento, members, kids)
+            const vacaciones = isVacation(evento)
+            const Icono = vacaciones ? Palmtree : Armchair
+            // En la semana del móvil (columnas de 110 px que se deslizan) solo el nombre: «Carlos · vacaciones» no cabe en
+            // una columna y se quedaba en «Carlos ·…». El tipo lo dicen el icono y la línea, continua o discontinua.
+            const rotulo = days.length === 1
+              ? `${quien} · ${finDeAusencia(evento, t, locale)}`
+              : anchoColumna ? quien : vacaciones ? t.ausencia.vacaciones(quien) : t.ausencia.descanso(quien)
+            const continua = [empezoAntes ? t.ausencia.empezoAntes : '', sigueDespues ? t.ausencia.sigueDespues : ''].filter(Boolean).join(', ')
+            return (
+              <button
+                key={evento.id}
+                type="button"
+                onClick={() => onEdit(evento)}
+                data-franja-semana={evento.kind}
+                data-empezo-antes={empezoAntes ? 'true' : undefined}
+                data-sigue-despues={sigueDespues ? 'true' : undefined}
+                aria-label={t.ausencia.editar(quien, periodoDeAusencia(evento, t, locale)) + (continua ? ` (${continua})` : '')}
+                className={`mx-1 my-0.5 flex min-h-11 min-w-0 items-center border-[1.5px] text-left transition-shadow hover:shadow-sm lg:min-h-7 ${
+                  vacaciones ? 'border-solid' : 'border-dashed bg-white'
+                } ${empezoAntes ? 'ml-0 rounded-l-none border-l-0' : 'rounded-l-full'} ${sigueDespues ? 'mr-0 rounded-r-none border-r-0' : 'rounded-r-full'}`}
+                style={{
+                  gridColumn: `${desde + 2} / ${hasta + 3}`,
+                  gridRow: carril + 1,
+                  backgroundColor: vacaciones ? fondoDePersona(color) : undefined,
+                  borderColor: `color-mix(in srgb, ${color} 55%, var(--color-ink))`,
+                }}
+              >
+                {/* Como mucho, **el ancho de una columna**: cuando de un tramo solo se ve su último día, el rótulo cabe
+                    en él y no se mete bajo el canal de las horas. La etiqueta accesible lo dice todo. */}
+                <span
+                  className="sticky flex min-w-0 items-center gap-1 px-2 text-[11px] font-bold text-ink"
+                  style={{ left: canal + 4, maxWidth: anchoColumna ? anchoColumna - 14 : undefined }}
+                >
+                  {empezoAntes && <ChevronLeft size={12} strokeWidth={2.6} aria-hidden className="flex-shrink-0" />}
+                  <Icono size={12} strokeWidth={2.2} aria-hidden className="flex-shrink-0" />
+                  <span className="truncate">{rotulo}</span>
+                </span>
+                {sigueDespues && <ChevronRight size={12} strokeWidth={2.6} aria-hidden className="ml-auto mr-1 flex-shrink-0" />}
+              </button>
+            )
+          })}
+          {porDia.map(({ day, festivos, cumples: cumplesDelDia, todoElDia, tasks: delDia }, i) => (
+            <div key={day.toISOString()} className="flex flex-col gap-0.5 px-1 py-1" style={{ gridColumn: i + 2, gridRow: filasDeAusencias + 1 }}>
               {/* Sin chip: la trama de la columna ya dice que es festivo; aquí queda su nombre. */}
               {festivos.map(event => holidayName(event) && (
                 <span
@@ -722,18 +775,6 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                   {holidayName(event)}
                 </span>
               ))}
-              {ausencias.map(event => {
-                const quien = resolveAssignee(event, members, kids)?.name ?? tt.comun.familia
-                return (
-                  <span
-                    key={event.id}
-                    className="etiqueta-persona px-1 py-0.5 text-[11px]"
-                    style={{ backgroundColor: fondoDePersona(eventColor(event, members, kids)) }}
-                  >
-                    {isVacation(event) ? t.ausencia.vacaciones(quien) : t.ausencia.descanso(quien)}
-                  </span>
-                )
-              })}
               {/* Los cumpleaños, después de las ausencias y antes de los planes (como bajo la
                   rejilla del mes): dicen **cómo es el día**, no algo que hacer a una hora.
                   Sin botón: se editan desde su bloque en la vista Mes. */}

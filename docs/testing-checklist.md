@@ -195,15 +195,31 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] En escritorio la rejilla se ve como una rejilla, con sus líneas. En móvil no hay
       líneas: es la misma cuadrícula sin el dibujo.
 - [ ] En escritorio, los títulos de los eventos se escriben dentro de la celda y **se
-      pueden pulsar** para abrirlos. En móvil, en su lugar van las marcas de color.
+      pueden pulsar** para abrirlos. En móvil, en su lugar van los recuentos: «● 2» planes y
+      «□ 2» tareas pendientes, en tinta, y el tiempo al pie de la celda.
+- [ ] **El caso de referencia, en un teléfono de verdad** (27-12-2026): Carlos de vacaciones del 15
+      al 21 de junio y María descansa el 17 y el 18 (en la suite, `e2e/calendario-ausencias.spec.ts`).
+      El 17 enseña dos líneas bajo el número, **continua** la de Carlos y **discontinua** la de María,
+      «● 2», «□ 2» y el tiempo, sin pisarse; las líneas se distinguen a simple vista, también con el
+      brillo bajo. Lo que hay que mirar con el aparato es eso: a 4 px de alto, la discontinua es lo que
+      más depende de la pantalla.
+- [ ] Al tocar un día de la **última semana** del mes, la pantalla baja lo justo para que se vea el
+      encabezado del detalle y sus primeras filas, y el mes no desaparece. Con «Reducir movimiento»
+      activado, el salto es seco.
+- [ ] Con VoiceOver o TalkBack, el día se lee «miércoles, 17 de junio, 2 planes, 2 tareas, Carlos de
+      vacaciones, María descansa» y el tiempo.
 - [ ] Un festivo escribe su nombre en la celda **solo si tiene uno propio** («Hispanidad»).
       Un festivo sin título no escribe «FESTIVO»: eso ya lo dice la trama.
 
 ### Vacaciones y descansos
 
-- [ ] Se ven como una **franja sobre un carril gris**, redondeada solo en los extremos del
-      tramo, sin cortes entre días. El color dice de quién es; nunca qué es ni si lo hay.
-- [ ] Como mucho dos por celda.
+- [ ] Se ven como una **línea justo debajo del número**, continua si son vacaciones y discontinua
+      si es un descanso, redondeada solo en los extremos del tramo y sin cortes entre días. El
+      color dice de quién es; la forma, qué es.
+- [ ] **Cada una va a la misma altura todo su tramo**, aunque otro día entre o salga otra ausencia.
+- [ ] Como mucho dos por celda; la tercera se cuenta en «+1» y el detalle del día las dice todas.
+- [ ] En el detalle del día salen **las primeras**, una fila por ausencia con el nombre y las fechas
+      enteras («Carlos · Vacaciones del 15 al 21 de junio»), y tocar la fila abre esa ausencia.
 - [ ] El bloque «Vacaciones y descansos» dice el nombre de la persona y su estado:
       «de vacaciones hasta el 28 ago», «descansa hoy», «descansa del 3 al 4 sep».
 - [ ] **El título no lleva número.** Contaba apuntes y no cosas que preparar.
@@ -215,9 +231,13 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] Una ausencia **que ya terminó** dice su rango («de vacaciones del 8 al 12 jun»), no
       «hasta el 12 jun»: eso es solo para la que está ocurriendo ahora. Míralo apuntando
       unas vacaciones que acabaran la semana pasada.
-- [ ] Una ausencia de varios días sale **una vez** en el bloque, no una por día, y no
-      aparece como fila en la agenda.
-- [ ] Se editan desde ese bloque, que es el único sitio.
+- [ ] Una ausencia de varios días sale **una vez** en el bloque, no una por día, y en la agenda
+      va en su bloque «Ausencias», no repetida en cada día.
+- [ ] Se editan desde ese bloque, desde el detalle del día, desde su franja en Semana y Día y
+      desde la agenda.
+- [ ] En **Semana** es una sola franja con un solo rótulo; si empezó antes o sigue después, ese
+      lado va recto y con flecha. En el móvil, al deslizar la semana, el nombre sigue a la vista.
+      En **Día** dice hasta cuándo («Carlos · Vacaciones hasta el 21 de junio»).
 - [ ] El bloque solo anuncia ausencias del tramo que se está pintando: mirando agosto no
       aparece un descanso de septiembre.
 

@@ -36,7 +36,7 @@ export function BottomNav() {
   // `lg:hidden`: desde ahí manda `SideNav`, la columna de la izquierda. Por
   // debajo de `lg` esto es exactamente lo que era.
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-line safe-area-pb lg:hidden">
+    <nav data-barra-inferior className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-line safe-area-pb lg:hidden">
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
         {SECCIONES_MOVIL.map(({ href, clave, icon: Icon }) => {
           const active = enRuta(href)

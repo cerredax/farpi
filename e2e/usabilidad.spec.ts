@@ -77,8 +77,8 @@ test.describe('el día elegido en el calendario', () => {
 })
 
 test.describe('las tareas se ven como tareas', () => {
-  // Tres planes y una tarea el lunes 22: la marca de la tarea no puede quedarse fuera por los planes.
-  // Y además **una ausencia y el tiempo** (con ciudad): las tres marcas, la temperatura y la franja de quien
+  // Tres planes y una tarea el lunes 22: se cuentan los dos, «● 3» y «□ 1», cada uno con su número.
+  // Y además **una ausencia y el tiempo** (con ciudad): los recuentos, la temperatura y la franja de quien
   // falta tienen que caber en la misma celda sin salirse de ella.
   const lunes = '2026-06-22'
   const datos = {
@@ -93,49 +93,52 @@ test.describe('las tareas se ven como tareas', () => {
     tasks: [...db.tasks, task({ id: 'u-t1', title: 'Tarea del lunes', due_date: lunes })],
   }
 
-  /** Lo que se sale de la celda: cada marca y el tiempo, contra la caja del botón del día. */
+  /** Lo que se sale de la celda: cada recuento, cada franja y el tiempo, contra la caja del botón del día. */
   const fueraDeLaCelda = (celda: ReturnType<Page['locator']>) => celda.evaluate(el => {
     const caja = el.getBoundingClientRect()
-    return [...el.querySelectorAll<HTMLElement>('[data-marca], [data-tiempo]')]
-      .map(m => ({ que: m.dataset.marca ?? 'tiempo', r: m.getBoundingClientRect() }))
+    return [...el.querySelectorAll<HTMLElement>('[data-recuento], [data-franja], [data-tiempo]')]
+      .map(m => ({ que: m.dataset.recuento ?? m.dataset.franja ?? 'tiempo', r: m.getBoundingClientRect() }))
       .filter(({ r }) => r.width > 0 && (r.left < caja.left - 0.5 || r.right > caja.right + 0.5 || r.top < caja.top - 0.5 || r.bottom > caja.bottom + 0.5))
       .map(({ que }) => que)
   })
 
-  test('con tres planes y una tarea, el día del mes enseña la marca de la tarea', async ({ page }) => {
+  test('con tres planes y una tarea, el día del mes cuenta «● 3» y «□ 1»', async ({ page }) => {
     await sembrarDemo(page, datos)
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/calendar')
     await elegirVista(page, 'Mes')
     const celda = page.getByRole('button', { name: /^lunes, 22 de junio/ })
-    await expect(celda.locator('[data-marca="tarea"]')).toHaveCount(1)
-    await expect(celda.locator('[data-marca="plan"]')).not.toHaveCount(0)
-    // La tarea es una casilla vacía (interior blanco y borde en tinta) y el plan un círculo de color: la
-    // forma basta para distinguirlos, sin mirar el color.
-    const forma = (marca: string) => celda.locator(`[data-marca="${marca}"]`).first().evaluate(el => {
+    await expect(celda.locator('[data-recuento="planes"]')).toHaveText('3')
+    await expect(celda.locator('[data-recuento="tareas"]')).toHaveText('1')
+    // El plan es un punto lleno y la tarea un cuadrado hueco: la forma basta para distinguirlos, sin mirar el
+    // color. Y el cuadrado es **mucho más pequeño** que la casilla de completar una tarea (20 px), y sin botón.
+    const forma = (recuento: string) => celda.locator(`[data-recuento="${recuento}"] > span`).first().evaluate(el => {
       const c = getComputedStyle(el)
       return { fondo: c.backgroundColor, borde: c.borderTopWidth, redondo: c.borderRadius, ancho: el.getBoundingClientRect().width }
     })
-    const tarea = await forma('tarea')
-    expect(tarea.fondo, 'la casilla de la tarea es blanca por dentro').toBe('rgb(255, 255, 255)')
+    const tarea = await forma('tareas')
+    expect(tarea.fondo, 'el cuadrado de las tareas es hueco').toBe('rgba(0, 0, 0, 0)')
     // 1,5 px en CSS; Chromium lo ajusta a píxeles del dispositivo y puede devolver 1.
-    expect(parseFloat(tarea.borde), 'la casilla tiene borde').toBeGreaterThanOrEqual(1)
-    expect(tarea.ancho).toBeGreaterThanOrEqual(11)
-    expect((await forma('plan')).redondo, 'el plan es un círculo').not.toBe(tarea.redondo)
-    // Los recuentos reales siguen en la etiqueta del día, aunque solo quepan tres marcas.
-    await expect(celda).toHaveAttribute('aria-label', /3 planes, 1 tarea/)
+    expect(parseFloat(tarea.borde), 'el cuadrado tiene borde').toBeGreaterThanOrEqual(1)
+    expect(tarea.ancho).toBeLessThanOrEqual(10)
+    expect((await forma('planes')).redondo, 'el plan es un círculo').not.toBe(tarea.redondo)
+    await expect(celda.getByRole('button')).toHaveCount(0)
+    // Los recuentos y quién falta, en palabras, en la etiqueta del día.
+    await expect(celda).toHaveAttribute('aria-label', /3 planes, 1 tarea, Carlos de vacaciones/)
+    await expect(celda.locator('[data-franja="vacaciones"]')).toHaveCount(1)
     // Con la ausencia y el tiempo en la misma celda, nada se sale de ella.
     await expect(celda.locator('[data-tiempo]')).toBeVisible()
     expect(await fueraDeLaCelda(celda)).toEqual([])
   })
 
-  test('con tres planes y una tarea, el día de la semana de Inicio enseña la marca de la tarea', async ({ page }) => {
+  test('con tres planes y una tarea, el día de la semana de Inicio cuenta «● 3» y «□ 1»', async ({ page }) => {
     await sembrarDemo(page, datos)
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
     const semana = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) })
     const celda = semana.getByRole('button', { name: /^lunes, 22 de junio/ })
-    await expect(celda.locator('[data-marca="tarea"]')).toHaveCount(1)
+    await expect(celda.locator('[data-recuento="planes"]')).toHaveText('3')
+    await expect(celda.locator('[data-recuento="tareas"]')).toHaveText('1')
     await expect(celda).toHaveAttribute('aria-label', /3 planes, 1 tarea/)
     await expect(celda.locator('[data-tiempo]')).toBeVisible()
     expect(await fueraDeLaCelda(celda)).toEqual([])

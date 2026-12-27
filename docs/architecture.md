@@ -662,8 +662,10 @@ solo día. Los sitios que comparaban `start_at` con el día usan ahora `eventCov
 sobre cadenas `yyyy-MM-dd`, no sobre `Date`, para no arrastrar líos de zona horaria.
 
 **Vacaciones y descansos son lo mismo para el calendario: quién no está.** Los dos son
-`isAbsence`, y ninguno de los dos **sale en la lista de la agenda**: ocupan días seguidos y se
-repetían en todos, así que un descanso de tres días eran tres filas con el mismo texto.
+`isAbsence`, y ninguno de los dos **sale entre los días de la agenda**: ocupan días seguidos y se
+repetían en todos, así que un descanso de tres días eran tres filas con el mismo texto. Desde el
+27-12-2026 van en su propio bloque, **«Ausencias»**, encima de los días: cada periodo una vez, con su
+nombre y sus fechas (`ausenciasDeLaAgenda`), y en «Por persona» dentro del grupo de cada uno.
 
 Tampoco son un plan de hoy. Un evento de rango queda **fuera** de la lista de eventos, de los
 planes de hoy (`selectTodayEvents`) y del recordatorio diario: estar de vacaciones no es un
@@ -695,18 +697,25 @@ deliberadas:
 
 No nace de una idea estética sino de un fallo: la celda pinta dos franjas como mucho, así que
 con tres adultos de vacaciones el mismo día la tercera no se pintaba. El día cuya respuesta es
-la más simple —«aquí no hay nadie»— era el que peor se leía. Los extremos del tramo no salen de
-`vacationEdges`, que mira los de **un evento**: aquí el tramo lo forman las vacaciones de
-varias personas, que empiezan y acaban cada una por su lado, así que hay que preguntar si el
-día de al lado también es de la casa (`familyAbsenceEdges`). Por eso se calcula en `MonthGrid`,
-que tiene el calendario entero, y no en la celda, que solo conoce su día.
+la más simple —«aquí no hay nadie»— era el que peor se leía. Los extremos del tramo no son los de
+**un evento**: aquí el tramo lo forman las vacaciones de varias personas, que empiezan y acaban
+cada una por su lado, así que hay que preguntar si el día de al lado también es de la casa. Lo hace
+`franjasDeLosDias` (`src/lib/ausencias.ts`), que `MonthGrid` llama con todos los días de la rejilla:
+la celda solo conoce el suyo.
 
 **`Availability` es la fuente de los nombres**, y sustituye a `VacationLegend`. Una ausencia
 sale **una vez**, con nombre escrito, icono según la clase (palmera o taza) y su estado en
 palabras: "de vacaciones hasta el 28 ago" si ya ha empezado, "del 3 al 9 sept" si no, "descansa
-hoy" o "descansa mañana" si es de un día. Es también el único sitio desde el que se editan, y
-por eso sus filas llevan `min-h-8`. El bloque **no colapsa** con la rejilla aunque se planteó:
-la rejilla contesta «¿qué día es este?» y el bloque «¿quién y hasta cuándo?».
+hoy" o "descansa mañana" si es de un día. Hasta el 27-12-2026 era el único sitio desde el que se
+editaban; ahora también se abren desde el detalle del día, la franja de Semana y Día y la agenda. El
+bloque **no colapsa** con la rejilla aunque se planteó: la rejilla contesta «¿qué día es este?» y el
+bloque «¿quién y hasta cuándo?».
+
+**Dónde se dice el periodo entero** (27-12-2026). Una ausencia se dice igual en el detalle del día, la
+agenda y los nombres accesibles: tipo y fechas, «Vacaciones del 15 al 21 de junio», «Descansa el 17 de
+junio»; el mes una vez si no cambia y el año solo si cruza de año (`periodoDeAusencia`). En la vista Día
+basta con hasta cuándo, «Vacaciones hasta el 21 de junio» (`finDeAusencia`). La fila que lo dice es
+`FilaAusencia`, la misma en el detalle del día y en la agenda, y la fila entera abre la ausencia.
 
 El tramo del que habla el bloque es **exactamente** el que se pinta: el mes en modo mes —no sus
 seis filas, desde que la rejilla no presta días de fuera—. Contar las seis filas hacía que el
@@ -1885,12 +1894,9 @@ color de cada persona, por la misma razón que el nombre va en tinta y no pintad
 es lo que falta y verde con tic lo hecho, igual en Inicio, Tareas y el calendario; la lista de la compra
 conserva su círculo y su `+` porque marca lo que falta, no lo hecho, y no tiene que parecerse. **En
 todas partes, el título edita y la casilla marca**: antes el título de una tarea de Inicio marcaba, y
-el de Tareas editaba. En los puntos del mes y de «Esta semana» la tarea es **una casilla vacía** (11 px,
-borde en tinta, interior blanco y el color de la persona en un cuadradito dentro): un cuadrado relleno de
-color, aun con borde, a 9 px se leía como un punto más, porque lo primero que se ve es la mancha de color.
-Se valoró una leyenda bajo el mes y no hizo falta: el hueco blanco la distingue del círculo sin mirar el
-color. De las tres marcas que caben en una celda **una se guarda para las tareas** (`marcasVisibles`):
-con tres planes la tarea desaparecía.
+el de Tareas editaba. En el mes y en «Esta semana» del móvil las tareas se **cuentan**: «□ 2», un
+cuadrado de 8 px, hueco y en tinta, con el número al lado (ver «La celda del móvil», en Calendario). Es a propósito
+mucho más pequeño que la casilla de marcar (20 px, redondeada y sin cifra): la del resumen no se pulsa.
 
 **Marcar una tarea con fecha distinta de hoy pide confirmar, con su nombre y su fecha**, venga de
 donde venga (`pideConfirmarAlMarcar` en `lib/marcar-tarea.ts`, y `useTareaAMano`, que es el único
@@ -2061,24 +2067,43 @@ Tienen que morir en el borde de la `Card`, o la última columna y la última fil
 dos píxeles del marco. La celda gana un alto mínimo de **52 px** en móvil, para que un día sin
 nada no encoja su fila.
 
-**La celda dice tres cosas y nada más**: número, **hasta dos puntos** con el color de quien lleva
-cada cosa —o el número si son más de dos— y **una** raya si alguien está fuera. Eran tres puntos y
-hasta dos rayas, y con eso la celda volvía a ser el resumen del día que la agenda vino a quitarle.
-Lo que la celda **no** hace, y antes sí: escribir títulos de eventos (a 50 px salían como
-"09:0…"), llevar tooltip (la única vía de leer el día, y no existe con el dedo) y ser cuatro
-botones (la franja de vacaciones, de 3 px, y el punto de descanso, de 10×10, estaban por debajo
-del mínimo de toque). Ahora la celda es **un** botón que selecciona el día y su nombre accesible
-dice lo que hay en palabras: "lunes, 24 de agosto, 2 planes, 1 tarea, 1 de vacaciones".
+**La celda del móvil dice cuatro cosas, de arriba abajo** (27-12-2026): el número; las franjas de quien
+falta; **cuántos planes y cuántas tareas**, «● 2» y «□ 2», en tinta; y el tiempo al pie. Fueron puntos
+de colores, **uno por persona**: dos citas de Cris eran un punto, y un día con cinco planes de tres
+personas se veía igual que uno con tres. El color decía de quién era pero no cuánto, y «cuánto hay» es
+lo que se pregunta mirando el mes; el color de cada persona se queda para las franjas y las etiquetas
+del detalle, que sí dicen quién. Más de nueve se escribe «9+» (el número exacto va en palabras). Cada
+fila tiene su alto reservado aunque el día no tenga nada, y el número de carriles de ausencia es el
+mismo en toda la rejilla, así que números y recuentos quedan a la misma altura en la semana.
 
-**Las ausencias son una franja pegada al borde de arriba, sobre un carril gris.** Dos piezas, cada
-una resolviendo un problema distinto: **la posición** —arriba del todo, fuera del flujo donde van
-las cosas del día— dice que **dura**, y por eso no se confunde con la etiqueta de un evento; y **el
-carril gris** dice que **hay algo**, siempre con el mismo peso, y el color solo lo rellena. Sin él,
-el color carga con dos trabajos y falla en uno: una barra maciza de "Champán dorado" sobre blanco
-da 1,37:1 y no se ve, mientras que "Vino" da 9,30:1 — siete veces de diferencia, porque la paleta
-va en dos bandas de claridad a propósito. Se redondea donde el tramo empieza y acaba de verdad,
-para que los días de en medio encadenen; caben dos por celda, y son **decorativas**: a 7 px nunca
-llegarían al mínimo de toque, y las ausencias se editan desde `Availability`.
+Lo que la celda **no** hace: escribir títulos (a 50 px salían como "09:0…"; en escritorio sí), llevar
+tooltip (no existe con el dedo) ni tener botones dentro. **Es un solo botón, entero**, y su nombre
+accesible lo dice en palabras, quién falta incluido con su nombre: "miércoles, 17 de junio, 2 planes,
+2 tareas, Carlos de vacaciones, María descansa". «1 de vacaciones» obligaba a abrir el día para saber
+quién. Por debajo de 360 px la tarjeta del mes va de borde a borde: a 320 px la celda medía 40.
+
+**Las ausencias son una línea justo debajo del número, en una fila reservada** (27-12-2026). Iban
+pegadas al borde de arriba de la celda y se leían como un subrayado de la semana anterior. **Continua
+para las vacaciones y discontinua para los descansos**, en el color de cada persona con un contorno fino
+en tinta: el color solo dice de quién ("Champán dorado" macizo sobre blanco da 1,37:1), y la forma dice
+qué. **Cada ausencia va en el mismo carril todo su tramo** (`franjasDeLosDias`): antes cada celda apilaba
+las suyas por su cuenta y unas vacaciones bajaban a la segunda línea el día que entraba el descanso de
+otro, rompiendo la línea justo donde había que seguirla. Los carriles se reparten como aulas: por orden
+de inicio, cada tramo se queda el primero libre en todos sus días. Se redondean donde el tramo empieza y
+acaba **de verdad**, también al cruzar de semana o de mes. Caben dos; la tercera se cuenta en «+N» y el
+detalle del día las dice todas. Son decorativas: se toca el día entero, y desde su detalle se editan.
+
+**En Semana y Día, una franja por ausencia** en «Todo el día» (`tramosDeAusencia`), que cruza las
+columnas de sus días con **un solo rótulo**: eran siete etiquetas iguales, cortadas en cada borde. Si
+sigue antes o después de lo que se ve, ese lado va recto y con flecha. En la semana del móvil el rótulo
+es `sticky` (unas vacaciones que empezaron el lunes siguen diciendo de quién son mirando el jueves) y
+mide como mucho una columna, así que dice solo el nombre: el tipo lo dicen el icono y la línea, y la
+etiqueta accesible lo dice entero. Aquí no se agrupa la casa entera: cada franja ya lleva su nombre.
+
+**Tocar un día del mes asoma su detalle lo justo** (`desplazamientoParaVer`): que se vean el encabezado
+y las primeras filas, sin mandar el mes fuera de la pantalla. Un `scrollIntoView` lo hacía, y el mes,
+que es lo que se estaba mirando, desaparecía. Solo al tocar en el mes: las flechas de la vista Día no
+mueven la pantalla.
 
 Por el camino se derogaron tres formas, y se dejan escritas porque volverían a tentar:
 
@@ -2093,11 +2118,10 @@ Por el camino se derogaron tres formas, y se dejan escritas porque volverían a 
   paleta); además no era fiable, porque hoy y el día elegido le ganaban y un descanso hoy no se
   veía.
 
-Con más de una ausencia el mismo día manda la primera, y si hay vacaciones manda la de vacaciones,
-que es la que tiene tramo. **Se probó pintar la raya en gris** cuando falta más de uno y se
-descartó al verlo: un martes de descanso en medio de una semana de vacaciones partía la banda
-amarilla con un trozo gris, que se lee como que las vacaciones se acaban ahí. Cuántos son lo dice
-el nombre accesible del día ("2 descansando"): el color no es la única vía.
+**Se probó pintar la raya en gris** cuando falta más de uno y se descartó al verlo: un martes de
+descanso en medio de una semana de vacaciones partía la banda amarilla con un trozo gris, que se lee
+como que las vacaciones se acaban ahí. Quiénes son lo dice el nombre accesible del día ("Carlos de
+vacaciones, María descansa"): el color no es la única vía.
 
 **Los días en los que no se trabaja llevan trama diagonal**: sábado, domingo y festivo, los tres
 igual. Es un solo concepto y por eso una sola clase, `dia-libre` en `globals.css`: lo que tienen en

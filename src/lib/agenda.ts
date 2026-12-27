@@ -1,7 +1,8 @@
 import { addDays, addWeeks, compareAsc, eachDayOfInterval, endOfWeek, format, isSameDay, parseISO, type Locale } from 'date-fns'
 import { assigneeKeyOf } from './assignees'
 import { extractDate, getLocalDateString } from './date-utils'
-import { eventCoversDay, isPlan } from './events'
+import { eventCoversDay, isAbsence, isPlan } from './events'
+import { ordenDeAusencias } from './ausencias'
 import { capitalize } from './text'
 import { calendario as es } from './i18n/es/calendario'
 import { localeDeFechas } from './i18n/fechas'
@@ -92,6 +93,21 @@ export function diasConAgenda(desde: Date, hoy: Date, eventos: Event[], pendient
       }
     })
     .filter(dia => dia.events.length > 0 || dia.tasks.length > 0)
+}
+
+/**
+ * Las ausencias que pisan los días de la agenda, **cada una una vez** y en orden de fecha (27-12-2026): el
+ * bloque «Ausencias» de encima de la lista. Una ausencia no es un plan de cada día que dura —repetida en cada
+ * fila, siete días de vacaciones eran siete líneas iguales—, así que va aparte, con su periodo entero.
+ */
+export function ausenciasDeLaAgenda(desde: Date, eventos: Event[]): Event[] {
+  const primeraFecha = getLocalDateString(desde)
+  const ultimaFecha = getLocalDateString(addDays(desde, DIAS_POR_DELANTE))
+  return eventos
+    .filter(evento => isAbsence(evento) &&
+      extractDate(evento.start_at) <= ultimaFecha &&
+      extractDate(evento.end_at ?? evento.start_at) >= primeraFecha)
+    .sort(ordenDeAusencias)
 }
 
 /** Lo de una persona en los próximos días, en el mismo formato que la lista. */

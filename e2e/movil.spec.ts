@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type Locator } from '@playwright/test'
 import { elegirVista } from './vistas'
 import { db } from '../src/lib/store/db'
 import { sembrarDemo } from './demo'
@@ -9,7 +9,10 @@ import { sembrarDemo } from './demo'
 
 // La barra de la página de inicio pública lleva la marca y los dos botones de
 // cuenta en una sola fila, que es justo lo que se sale a 390 px si crece.
-const RUTAS = ['/', '/privacidad', '/terminos', '/borrar-cuenta', '/home', '/calendar', '/tasks', '/lists', '/meals', '/finances', '/finances/importar', '/notes', '/docs', '/birthdays', '/settings']
+// Las pestañas de Ajustes, cada una (27-12-2026): con solo `/settings` se medía el índice, y «Descargar una
+// copia de todo», en Cuenta, se quedó en 42 px sin que nada lo viera.
+const RUTAS = ['/', '/privacidad', '/terminos', '/borrar-cuenta', '/home', '/calendar', '/tasks', '/lists', '/meals', '/finances', '/finances/importar', '/notes', '/docs', '/birthdays', '/settings',
+  '/settings?seccion=familia', '/settings?seccion=casa', '/settings?seccion=cuenta', '/settings?seccion=sincronizacion', '/settings?seccion=legal']
 
 const MINIMO_TOQUE = 24
 const MINIMO_COMODO = 44
@@ -255,7 +258,7 @@ test('la etiqueta «Todo el día» del eje cabe entera en su canal', async ({ pa
   }
 })
 
-// El eje del calendario mide ~1.000 px en el móvil (44 px por hora) y la página se desliza. Al abrirlo
+// El eje del calendario mide ~1.300 px en el móvil (88 px por hora, media hora = 44 px) y la página se desliza. Al abrirlo
 // con hoy dentro, baja hasta dejar la línea de «ahora» como mucho al 55 % de la pantalla: a las seis de
 // la tarde caía justo detrás de la barra de abajo. Solo baja: por la mañana la línea ya se ve y la
 // página se queda arriba, con la cabecera de los días y su tiempo.
@@ -292,10 +295,15 @@ test.describe('el eje del calendario arranca en la hora actual', () => {
     })
   }
 
-  test('por la mañana la página se queda arriba: la línea ya se ve', async ({ page }) => {
+  // **Casi arriba** desde el 27-12-2026: la fila de «Todo el día» lleva botones de 44 px (los planes y «N tareas»)
+  // y la línea de las ocho cae unos 15 px por debajo del 55 %. La página baja eso y nada más, y como la cabecera
+  // del calendario y la tira de los días se quedan pegadas, no se pierde nada de lo que se ve arriba.
+  test('por la mañana la página apenas baja: la línea ya se ve y la cabecera sigue a la vista', async ({ page }) => {
     await abrir(page, '08:00')
     const m = await medir(page)
-    expect(m.scrollY).toBe(0)
+    expect(m.scrollY, 'como mucho una fila de 44 px').toBeLessThanOrEqual(44)
+    const cabecera = await page.locator('[data-cabecera-calendario]').boundingBox()
+    expect(cabecera!.y, 'la cabecera del calendario sigue arriba').toBeLessThanOrEqual(56)
     expect(m.lineaY!).toBeLessThan(m.alto * 0.55)
   })
 
@@ -328,7 +336,7 @@ test.describe('el eje del calendario arranca en la hora actual', () => {
  * tiene que ser una.
  */
 async function controlesCortos(page: Page, raiz = 'body', minimo = MINIMO_COMODO): Promise<string[]> {
-  return page.evaluate(({ minimo, raiz, contarAreaDeToque }) => {
+  return page.evaluate(({ minimo, raiz }) => {
     const dentro = document.querySelector(raiz)
     // Que el sheet no se haya abierto no puede salir como "ningún control corto".
     if (!dentro) return [`no hay ningún ${raiz} en la página`]
@@ -343,10 +351,10 @@ async function controlesCortos(page: Page, raiz = 'body', minimo = MINIMO_COMODO
         // texto que lo rodea. En Farpi es uno: el correo del texto de Omar en
         // la portada. Los enlaces del pie no entran aquí: miden 44 px.
         if (getComputedStyle(el).display === 'inline') return false
-        // El mínimo de 24 px se mide en la caja. Para 44 px también cuentan
-        // los 8 px que `area-de-toque` añade por cada lado vertical.
-        const extra = contarAreaDeToque && el.classList.contains('area-de-toque') ? 16 : 0
-        return r.width < minimo || r.height + extra < minimo
+        // Los dos mínimos se miden en la caja, sin descuentos: hasta el
+        // 27-12-2026 los 44 px aceptaban 16 px de más a lo alto si el botón
+        // llevaba `area-de-toque`, y por ahí pasaba un lápiz de 28 px de ancho.
+        return r.width < minimo || r.height < minimo
       })
       .slice(0, 8)
       .map(el => {
@@ -354,7 +362,7 @@ async function controlesCortos(page: Page, raiz = 'body', minimo = MINIMO_COMODO
         const texto = el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 30) || el.tagName
         return `${texto} (${Math.round(r.width)}×${Math.round(r.height)})`
       })
-  }, { minimo, raiz, contarAreaDeToque: minimo === MINIMO_COMODO })
+  }, { minimo, raiz })
 }
 
 // Y lo que hay **dentro de los sheets**, que es donde más se toca y donde el
@@ -455,7 +463,7 @@ test(`los controles del sheet de editar un documento llegan a ${MINIMO_COMODO}px
   await page.goto('/docs')
   await page.waitForTimeout(900)
 
-  await page.getByRole('button', { name: /DNI de Carlos/ }).first().click()
+  await page.getByRole('button', { name: 'Editar la ficha de «DNI de Carlos»' }).click()
   const sheet = page.getByRole('dialog', { name: 'Editar documento' })
   await expect(sheet).toBeVisible()
   await page.waitForTimeout(400)
@@ -595,4 +603,245 @@ test('la búsqueda global de Agenda pausa las flechas de mes hasta que se limpia
   await expect(anterior).toBeEnabled()
   await siguiente.click()
   await expect(page.getByRole('heading', { name: 'Ago 2026' })).toBeVisible()
+})
+
+/**
+ * Los lados de un control que **no** se llevan el toque: lo que hay a un píxel por dentro de cada borde.
+ *
+ * Medir la caja no basta (27-12-2026): «Pediatra de Cris» medía 33 px en el eje y un toque justo debajo era de la
+ * franja de apuntar; y un botón de 44 px puede quedar tapado por el de al lado. Lo que cuenta es a quién le llega el
+ * dedo. El control se centra antes, a lo alto y a lo ancho, para que no lo tapen las barras de arriba y de abajo ni el
+ * canal de las horas, que se queda pegado a la izquierda.
+ */
+async function ladosAjenos(control: Locator): Promise<string[]> {
+  return control.evaluate(el => {
+    el.scrollIntoView({ block: 'center', inline: 'center' })
+    const r = el.getBoundingClientRect()
+    const puntos: [string, number, number][] = [
+      ['arriba', r.left + r.width / 2, r.top + 1],
+      ['abajo', r.left + r.width / 2, r.bottom - 1],
+      ['izquierda', r.left + 1, r.top + r.height / 2],
+      ['derecha', r.right - 1, r.top + r.height / 2],
+    ]
+    return puntos.flatMap(([lado, x, y]) => {
+      const tocado = document.elementFromPoint(x, y)
+      if (tocado && el.contains(tocado)) return []
+      const otro = tocado?.closest('button, a[href], input, select, textarea')
+      return [`${lado}: ${otro?.getAttribute('aria-label') ?? otro?.textContent?.trim().slice(0, 30) ?? tocado?.tagName ?? 'nada'}`]
+    })
+  })
+}
+
+async function seTocaEntero(control: Locator, nombre: string) {
+  await expect(control, `${nombre} no está`).toBeVisible()
+  const caja = (await control.boundingBox())!
+  expect(caja.width, `${nombre}: ancho`).toBeGreaterThanOrEqual(MINIMO_COMODO)
+  expect(caja.height, `${nombre}: alto`).toBeGreaterThanOrEqual(MINIMO_COMODO)
+  expect(await ladosAjenos(control), `${nombre}: bordes que se lleva otro control`).toEqual([])
+}
+
+// **El eje de Semana y Día en el móvil** (27-12-2026): un plan medía lo que dura —33 px media hora a 44 px por hora,
+// 11 un cuarto de hora— y el toque de debajo era de la franja de apuntar. Ahora la hora mide 88 px, ningún bloque baja
+// de 44 y dos citas que no caben una debajo de otra se reparten el ancho; los planes de todo el día son botones de 44.
+// Se siembran los casos que la demo no tiene: un cuarto de hora, seguidas, a la vez y dos planes de todo el día.
+test.describe('el eje del calendario se toca entero a 390 px', () => {
+  const cita = (id: string, title: string, start_at: string, end_at: string | null, all_day = false) =>
+    ({ ...db.events[0], id, title, start_at, end_at, all_day, color: null })
+  const SEMBRADAS = [
+    cita('t-cuarto', 'Llamada corta', '2026-06-17T10:00:00', '2026-06-17T10:15:00'),
+    cita('t-seguida', 'Recoger el coche', '2026-06-17T10:15:00', '2026-06-17T10:45:00'),
+    cita('t-vez-1', 'Reunión del cole', '2026-06-17T12:00:00', '2026-06-17T13:00:00'),
+    cita('t-vez-2', 'Dentista de María', '2026-06-17T12:30:00', '2026-06-17T13:30:00'),
+    cita('t-media-1', 'Natación', '2026-06-17T17:00:00', '2026-06-17T17:30:00'),
+    cita('t-media-2', 'Merienda en el parque', '2026-06-17T17:30:00', '2026-06-17T18:00:00'),
+    cita('t-dia-1', 'Jornada sin cole', '2026-06-17T00:00:00', null, true),
+    cita('t-dia-2', 'Feria del libro', '2026-06-17T00:00:00', null, true),
+  ]
+  const CON_HORA = ['Pediatra de Cris', 'Llamada corta', 'Recoger el coche', 'Reunión del cole', 'Dentista de María', 'Natación', 'Merienda en el parque']
+
+  for (const vista of ['Semana', 'Día'] as const) {
+    test(`en ${vista}, cada plan corto, seguido, a la vez o de todo el día mide 44 px y se lleva sus cuatro bordes`, async ({ page }) => {
+      await sembrarDemo(page, { events: [...db.events, ...SEMBRADAS] })
+      await page.clock.setFixedTime(new Date('2026-06-17T09:40:00'))
+      await page.goto('/calendar')
+      await elegirVista(page, vista)
+      await page.evaluate(async () => { await document.fonts.ready })
+
+      for (const titulo of CON_HORA) {
+        // `^HH:MM título,`: el nombre del bloque del eje, no la fila de la agenda ni la tira de la semana.
+        await seTocaEntero(page.getByRole('button', { name: new RegExp(`^\\d\\d:\\d\\d ${titulo},`) }), titulo)
+      }
+      for (const titulo of ['Jornada sin cole', 'Feria del libro']) {
+        await seTocaEntero(page.locator('[data-todo-el-dia]').filter({ hasText: titulo }), titulo)
+      }
+    })
+  }
+
+  test('tocar un plan lo edita y tocar justo debajo apunta uno nuevo a esa hora', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-06-17T09:40:00'))
+    await page.goto('/calendar')
+    await elegirVista(page, 'Semana')
+
+    const pediatra = page.getByRole('button', { name: /^10:30 Pediatra de Cris,/ })
+    await pediatra.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'center' }))
+    const caja = (await pediatra.boundingBox())!
+
+    // El borde de abajo, todavía dentro: es el plan.
+    await page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height - 1)
+    const editar = page.getByRole('dialog', { name: 'Editar lo apuntado' })
+    await expect(editar).toBeVisible()
+    await editar.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    await expect(editar).toHaveAttribute('inert', '')
+
+    // Un píxel por debajo ya es la franja libre: abre el formulario de apuntar en ese día y a esa hora.
+    await page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height + 1)
+    const apuntar = page.getByRole('dialog', { name: 'Apuntar en el calendario' })
+    await expect(apuntar).toBeVisible()
+    await expect(apuntar.locator('#event-start')).toHaveValue('11:00')
+    // Es el mismo sheet con otro título: si el toque hubiera sido del plan, seguiría diciendo «Editar».
+    await expect(page.getByRole('dialog', { name: 'Editar lo apuntado' })).toHaveCount(0)
+  })
+})
+
+// Comidas (27-12-2026): «Copiar menú» medía 25 px de alto y el lápiz de cada comida 28 de ancho —el área ampliada
+// era solo vertical—. El bucle de rutas mide la vista «Hoy»; la semana se abre aparte.
+test('Comidas: «Copiar menú» y el lápiz de una comida se tocan enteros', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T09:40:00'))
+  await page.goto('/meals')
+  await seTocaEntero(page.getByRole('button', { name: 'Editar Pollo al horno con patatas' }), 'el lápiz de la comida')
+
+  await page.getByRole('button', { name: 'Esta semana', exact: true }).click()
+  await seTocaEntero(page.getByRole('button', { name: /^Copiar menú del / }).first(), '«Copiar menú»')
+  expect(await controlesCortos(page), 'controles por debajo de 44 px en la semana de Comidas').toEqual([])
+})
+
+// Listas (27-12-2026): el nombre de un ítem abre su sheet y era un botón de lo que mide su renglón —19 px
+// «Café y leche»—. Se mira con un nombre corto, con uno largo que parte en dos líneas, con unidades (que ponen
+// `−` y `+` a su derecha) y en «Lo de siempre», donde el círculo es un `+`.
+test('Listas: el nombre de cada ítem se toca entero sin pisar el círculo ni las unidades', async ({ page }) => {
+  const largo = 'Leche entera sin lactosa de la marca de siempre, la del tapón azul'
+  // El botón de la fila y no el del sheet de editar, que está cerrado y trae los mismos nombres como sugerencias.
+  const fila = (nombre: string) => page.getByRole('button', { name: nombre, exact: true }).and(page.locator(':not([role="dialog"] *)'))
+  await page.goto('/lists')
+  await page.getByRole('button', { name: /Compra/ }).first().click()
+  const campo = page.getByRole('textbox', { name: 'Apuntar algo en Compra' })
+  await campo.fill(largo)
+  await campo.press('Enter')
+  await expect(fila(largo)).toBeVisible()
+
+  for (const nombre of ['Café y leche', 'Fruta y verdura', 'Pan de molde', largo]) {
+    await seTocaEntero(fila(nombre), nombre)
+  }
+  // El largo parte en dos líneas, sin recortarse, y el texto entero queda dentro del botón.
+  const texto = await fila(largo).evaluate(boton => {
+    const nombre = boton.querySelector('span')!
+    const r = nombre.getBoundingClientRect()
+    const caja = boton.getBoundingClientRect()
+    return {
+      lineas: Math.round(r.height / parseFloat(getComputedStyle(nombre).lineHeight)),
+      dentro: r.top >= caja.top - 0.5 && r.bottom <= caja.bottom + 0.5,
+    }
+  })
+  expect(texto.lineas, 'el nombre largo parte en dos líneas').toBeGreaterThanOrEqual(2)
+  expect(texto.dentro, 'el nombre largo cabe en su botón').toBe(true)
+  for (const control of ['Ya tenéis Fruta y verdura, quitar de lo que falta', 'Quitar una unidad de Fruta y verdura', 'Añadir una unidad de Fruta y verdura', 'Apuntar que hace falta Pan de molde']) {
+    await seTocaEntero(page.getByRole('button', { name: control, exact: true }), control)
+  }
+  expect(await controlesCortos(page), 'controles por debajo de 44 px en una lista abierta').toEqual([])
+})
+
+// Los colores que dicen «hoy» (27-12-2026): el salmón de hoy de toda la app y el rojo solo para lo que va tarde. En
+// Tareas, «Hoy» llevaba el mismo fondo rojizo que lo atrasado; en la agenda por persona, «Familia» iba sobre el
+// amarillo de la familia, que se confundía con el color de un plan, y en «Por día» ya iba sobre el gris.
+test('«Hoy» en Tareas va en salmón, lo atrasado en rojo y «Familia» en gris en las dos agendas', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-18T09:40:00'))
+  await page.goto('/tasks')
+  const hoy = page.locator('[data-vence="hoy"]').first()
+  await expect(hoy).toBeVisible()
+  await expect(hoy).toHaveCSS('background-color', 'rgb(243, 226, 219)')
+  await expect(hoy).toHaveCSS('color', 'rgb(138, 74, 55)')
+  const tarde = page.locator('[data-vence="atrasada"]').first()
+  await expect(tarde).toBeVisible()
+  await expect(tarde).not.toHaveCSS('background-color', 'rgb(243, 226, 219)')
+
+  await page.goto('/calendar')
+  await elegirVista(page, 'Agenda')
+  const gris = 'rgb(240, 237, 232)'
+  await expect(page.locator('.etiqueta-persona').filter({ hasText: /^Familia$/ }).first()).toHaveCSS('background-color', gris)
+  await page.getByRole('button', { name: 'Por persona', exact: true }).click()
+  await expect(page.locator('[data-persona="familia"]')).toHaveCSS('background-color', gris)
+  // Las personas siguen con su color.
+  await expect(page.locator('[data-persona]:not([data-persona="familia"])').first()).not.toHaveCSS('background-color', gris)
+})
+
+// Ajustes (27-12-2026): sus bloques llevaban un título de 16 px en tinta con una rayita verde encima, el único rótulo
+// propio de la app. Ahora son `CardSection`, como las secciones de Tareas: 12 px, versalitas y gris.
+test('los rótulos de Ajustes son los de sección del resto de la app', async ({ page }) => {
+  await page.goto('/tasks')
+  const deTareas = page.getByRole('heading', { level: 2 }).first()
+  await expect(deTareas).toBeVisible()
+  const estilo = (el: Element) => {
+    const c = getComputedStyle(el)
+    return { tamano: c.fontSize, mayusculas: c.textTransform, color: c.color }
+  }
+  const referencia = await deTareas.evaluate(estilo)
+
+  await page.goto('/settings?seccion=familia')
+  const rotulo = page.getByRole('heading', { level: 2, name: 'Tu familia' })
+  await expect(rotulo).toBeVisible()
+  expect(await rotulo.evaluate(estilo)).toEqual(referencia)
+  expect(referencia).toMatchObject({ tamano: '12px', mayusculas: 'uppercase' })
+})
+
+// El espaciado de las pantallas en el móvil (27-12-2026): 20 px de la barra de arriba a la primera fila y 16 de
+// margen a los lados. Se mide la fila, no el texto: lo que tiene fondo, borde o letra más arriba de todo. El
+// calendario va aparte en lo lateral: el eje va de borde a borde a propósito, por densidad.
+test.describe('las pantallas arrancan a 20 px de la barra y a 16 de los lados', () => {
+  const PANTALLAS = ['/home', '/calendar', '/tasks', '/lists', '/meals', '/finances', '/notes', '/docs', '/birthdays', '/settings', '/settings?seccion=familia']
+  for (const ruta of PANTALLAS) {
+    test(ruta, async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-06-17T09:40:00'))
+      await page.goto(ruta)
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached()
+      await page.evaluate(async () => { await document.fonts.ready })
+      await page.waitForTimeout(300)
+      // Arriba del todo: el calendario baja solo hasta la hora actual, y con la cabecera pegada lo que se
+      // mediría es dónde se ha quedado ella al bajar, no dónde empieza la pantalla.
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForTimeout(100)
+      const m = await page.evaluate(() => {
+        const main = document.querySelector('main')!
+        const fondoDeLaPagina = getComputedStyle(document.body).backgroundColor
+        const fuera = (el: Element) => {
+          for (let a: Element | null = el; a && a !== main; a = a.parentElement) {
+            const c = getComputedStyle(a)
+            if (c.position === 'fixed' || c.opacity === '0' || a.hasAttribute('inert') || a.getAttribute('aria-hidden') === 'true') return true
+          }
+          return false
+        }
+        const pintado = (el: Element) => {
+          const r = el.getBoundingClientRect()
+          if (r.width === 0 || r.height === 0 || fuera(el)) return false
+          const c = getComputedStyle(el)
+          if (c.visibility === 'hidden') return false
+          // Un fondo del mismo color que la página no se ve: es el de la cabecera pegada del calendario.
+          return (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== fondoDeLaPagina) || parseFloat(c.borderTopWidth) > 0 || parseFloat(c.borderLeftWidth) > 0
+            || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim())
+            || ['IMG', 'svg', 'INPUT'].includes(el.tagName)
+        }
+        const todos = [...main.querySelectorAll('*')].filter(pintado)
+        const visibles = (el: Element) => [...el.children].filter(e => e.getBoundingClientRect().height > 0 && !fuera(e))
+        let raiz: Element = main
+        while (visibles(raiz).length === 1) raiz = visibles(raiz)[0]
+        const r = raiz.getBoundingClientRect()
+        return {
+          barra: parseFloat(getComputedStyle(main).paddingTop),
+          primeraFila: Math.min(...todos.map(e => e.getBoundingClientRect().top)) + window.scrollY,
+          margen: r.left + parseFloat(getComputedStyle(raiz).paddingLeft),
+        }
+      })
+      expect(Math.round(m.primeraFila - m.barra), 'de la barra de arriba a la primera fila').toBe(20)
+      if (ruta !== '/calendar') expect(Math.round(m.margen), 'margen lateral').toBe(16)
+    })
+  }
 })

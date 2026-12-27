@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import {
   agrupaApuntesPorDia, agrupaApuntesPorMes, ajusteDelMes, apuntesDelMes, buscaApuntes,
   conceptosRepetidos, conVariacion, cuentaDelMes, cuentasDelAño, debeCerrarseElMesPasado,
-  descripcionesFrecuentes, diasDelMes,
+  descripcionesFrecuentes, diasDelMes, fraseDelSaldo,
   existiaEnElMes, fijosDe, gastoAcumulado, mediaQueQueda, mesCorto,
   mesDe, mesesNavegables, mesVecino, partidasPorUso, partidasQueSePasan, plantillaDelMes,
   repartoAcumulado, repartoDeLoQueEntra, repartoDelMes, repartoPorPartida, resumenPartidas,
@@ -608,6 +608,48 @@ test.describe('la cuenta y las partidas de un mes cerrado', () => {
     expect(c.origen).toBe('sin-plan')
     expect(c.hayFijos).toBe(false)
     expect(c.gastosApuntados).toBe(4200)
+  })
+})
+
+// La frase bajo la cifra grande (27-12-2026): el mes de hoy cerrado a mano decía «queda este mes»
+// bajo la pastilla de «Cerrado». Cada caso con saldo positivo, negativo y a cero.
+test.describe('qué dice la cifra de la cuenta', () => {
+  const HOY = '2026-06'
+  const cuenta = (origen: 'plantilla' | 'copia' | 'por-venir' | 'sin-plan', queda: number, hayFijos = true, apuntado = 0) =>
+    ({ origen, queda, hayFijos, gastosApuntados: apuntado, ingresosApuntados: 0 })
+
+  test('el mes en curso, sin cerrar: queda o de más, y el cero queda', () => {
+    expect(fraseDelSaldo(cuenta('plantilla', 12000), HOY, HOY)).toBe('quedaEsteMes')
+    expect(fraseDelSaldo(cuenta('plantilla', 0), HOY, HOY)).toBe('quedaEsteMes')
+    expect(fraseDelSaldo(cuenta('plantilla', -500), HOY, HOY)).toBe('deMasEsteMes')
+  })
+
+  test('el mes en curso cerrado a mano lo dice, en presente porque se sigue apuntando', () => {
+    expect(fraseDelSaldo(cuenta('copia', 12000), HOY, HOY)).toBe('quedaEsteMesCerrado')
+    expect(fraseDelSaldo(cuenta('copia', 0), HOY, HOY)).toBe('quedaEsteMesCerrado')
+    expect(fraseDelSaldo(cuenta('copia', -500), HOY, HOY)).toBe('deMasEsteMesCerrado')
+    expect(fraseDelSaldo(cuenta('copia', 0, false, 3000), HOY, HOY)).toBe('gastadoEsteMesCerrado')
+  })
+
+  test('un mes que ya terminó habla en pasado, cerrado o no', () => {
+    for (const origen of ['copia', 'plantilla'] as const) {
+      expect(fraseDelSaldo(cuenta(origen, 12000), '2026-05', HOY)).toBe('quedoEseMes')
+      expect(fraseDelSaldo(cuenta(origen, 0), '2026-05', HOY)).toBe('quedoEseMes')
+      expect(fraseDelSaldo(cuenta(origen, -500), '2026-05', HOY)).toBe('deMasEseMes')
+    }
+    expect(fraseDelSaldo(cuenta('sin-plan', 0, false, 4200), '2026-05', HOY)).toBe('gastadoEseMes')
+  })
+
+  test('un mes por venir habla en condicional, o dice lo apuntado, o que no ha empezado', () => {
+    expect(fraseDelSaldo(cuenta('por-venir', 12000), '2026-07', HOY)).toBe('quedariaEseMes')
+    expect(fraseDelSaldo(cuenta('por-venir', 0), '2026-07', HOY)).toBe('quedariaEseMes')
+    expect(fraseDelSaldo(cuenta('por-venir', -500), '2026-07', HOY)).toBe('deMasEseMes')
+    expect(fraseDelSaldo(cuenta('por-venir', 0, false, 3000), '2026-07', HOY)).toBe('apuntadoParaEseMes')
+    expect(fraseDelSaldo(cuenta('por-venir', 0, false, 0), '2026-07', HOY)).toBe('aunNoHaEmpezado')
+  })
+
+  test('sin fijos, el mes en curso dice lo gastado', () => {
+    expect(fraseDelSaldo(cuenta('plantilla', 0, false, 3000), HOY, HOY)).toBe('gastadoEsteMes')
   })
 })
 

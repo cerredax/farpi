@@ -9,6 +9,13 @@ export const ajustes: typeof es = {
     sincronizacion: 'Sync',
     legal: 'Legal',
   },
+  pestanasDetalle: {
+    familia: 'Name, people and invitations',
+    casa: 'Meal slots and weather city',
+    cuenta: 'Notifications and their test, language and backup',
+    sincronizacion: 'Google Drive for documents',
+    legal: 'Privacy and terms',
+  },
   seccionesDeAjustes: 'Settings sections',
 
   tuFamilia: 'Your family',

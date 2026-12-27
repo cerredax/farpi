@@ -132,7 +132,9 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
                 title={event.title}
                 className={`grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2 text-left transition-colors hover:bg-surface lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start lg:py-3 ${pasado ? 'opacity-55' : ''} ${esProximo ? 'bg-primary-tint' : ''}`}
               >
-                <div className="flex items-center gap-1.5 min-w-[52px] lg:pt-0.5">
+                {/* 48 px, lo mismo que el círculo de marcar de las tareas y el dibujo de las comidas de debajo: los
+                    títulos de los tres bloques empiezan en la misma vertical (27-12-2026). */}
+                <div className="flex w-12 items-center gap-1.5 lg:pt-0.5">
                   {/* Donde estaba el reloj, que no decía nada que no dijera ya la
                       hora: el punto de color de quien tiene el plan, amarillo si
                       es de toda la familia. Igual que en "Próximos días" y en la
@@ -142,7 +144,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
                     style={{ backgroundColor: eventColor(event, members, kids) }}
                     aria-hidden
                   />
-                  <span className={`text-xs font-bold ${esProximo ? 'text-primary-strong' : 'text-muted'}`}>
+                  <span className={`text-xs font-bold leading-tight tabular-nums ${esProximo ? 'text-primary-strong' : 'text-muted'}`}>
                     {event.all_day ? t.inicio.todoElDia : formatTime(event.start_at)}
                   </span>
                 </div>

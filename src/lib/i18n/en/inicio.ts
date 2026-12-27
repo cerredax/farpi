@@ -41,7 +41,6 @@ export const inicio: typeof es = {
 
   tareasDeHoy: {
     titulo: 'Today’s tasks',
-    marcarCompletada: (titulo: string) => `Mark "${titulo}" as done`,
     formatoAtrasada: 'd MMM',
     atrasada: (fecha: string) => `Overdue · ${fecha}`,
     yMas: (n: number) => (n === 1 ? 'And 1 more' : `And ${n} more`),
@@ -92,7 +91,8 @@ export const inicio: typeof es = {
   tareas: {
     titulo: 'Everything else to do',
     verTodas: 'See all tasks',
-    marcarCompletada: 'Mark as done',
+    formatoDia: "EEEE d",
+    enLaSemana: (n: number, dia: string) => n === 1 ? `One for ${dia} is up in the week` : `${n} for ${dia} are up in the week`,
   },
 
   semana: {

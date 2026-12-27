@@ -42,7 +42,7 @@ export function MenuDeAlta({ open, cesta, onElegir, onClose }: MenuDeAltaProps) 
   return (
     <BottomSheet open={open} title={t.titulo} onClose={onClose} historial={false}>
       <div className="px-5 pb-8 pt-1">
-        <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
+        <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           {filas.map(({ que, label, icon: Icon }) => (
             <button
               key={que}

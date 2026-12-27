@@ -74,6 +74,12 @@ export const comidas: typeof es = {
     sinComidas: 'This day has no meals to copy.',
     copiarAlDia: 'Copy to day',
     seSustituira: 'If that day already had a menu, it will be replaced by this one.',
+    diaLibre: 'That day is free: nothing is replaced.',
+    seSustituyen: (dia: string, franjas: string) => `${dia} already has ${franjas}: it will be replaced by this menu.`,
+    enDias: (dias: number, ocupados: number) =>
+      `Goes on ${dias === 1 ? '1 day' : `${dias} days`}. ${ocupados === 0 ? 'None has a menu yet.' : ocupados === 1 ? '1 already has a menu and will be replaced.' : `${ocupados} already have a menu and will be replaced.`}`,
+    formatoDia: 'EEEE d',
+    y: 'and',
     repetirCadaDia: 'Repeat this menu every day',
     ideal: 'Puts this same menu on every day up to the date you choose, replacing whatever was there.',
     fechaFin: 'End date',

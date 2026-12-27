@@ -73,6 +73,19 @@ export function marcasDelDia(
 }
 
 /**
+ * Las marcas que caben, **con sitio guardado para las tareas** (27-12-2026). Se cortaba
+ * por las tres primeras y los planes iban delante, así que un día con tres planes de
+ * tres personas y una tarea pendiente no enseñaba la tarea: lo que hay que hacer
+ * desaparecía justo en el día más cargado. Ahora, si hay tareas, una marca es suya.
+ */
+export function marcasVisibles(marcas: Marca[], max: number = MAX_MARCAS): Marca[] {
+  const planes = marcas.filter(m => !m.tarea)
+  const tareas = marcas.filter(m => m.tarea)
+  const paraTareas = Math.min(tareas.length, Math.max(1, max - planes.length))
+  return [...planes.slice(0, max - paraTareas), ...tareas.slice(0, paraTareas)]
+}
+
+/**
  * Lo que hay un día, en palabras, para la etiqueta accesible del día.
  *
  * Separa planes de tareas en vez de sumarlos: "2 planes, 1 tarea" dice más que
@@ -122,13 +135,18 @@ export function DayActivity({ marcas }: { marcas: Marca[] }) {
    * debajo, en color y con la temperatura en negrita, los puntos —que son lo que dice qué hay ese
    * día— quedaban en segundo plano. El anillo se queda, y no por adorno: los colores de persona
    * están en L* 71-88 y sin él un punto champán sobre blanco no se ve.
+   *
+   * **La tarea es una casilla** (27-12-2026): cuadrada y con el borde en tinta, como la casilla
+   * de marcar de cada tarea. Antes era un cuadrado con el mismo anillo tenue que el círculo de un
+   * plan, y a 9 px las esquinas no se distinguían: la tarea se leía como un plan más.
    */
   return (
     <span className="flex h-3.5 items-center justify-center gap-[3px]" aria-hidden>
-      {marcas.slice(0, MAX_MARCAS).map((marca, i) => (
+      {marcasVisibles(marcas).map((marca, i) => (
         <span
           key={i}
-          className={`h-[9px] w-[9px] flex-shrink-0 ring-1 ring-ink/20 ${marca.tarea ? 'rounded-[2px]' : 'rounded-full'} ${marca.pasado ? 'opacity-55' : ''}`}
+          data-marca={marca.tarea ? 'tarea' : 'plan'}
+          className={`h-[9px] w-[9px] flex-shrink-0 ${marca.tarea ? 'rounded-[2px] border-[1.5px] border-ink/75' : 'rounded-full ring-1 ring-ink/20'} ${marca.pasado ? 'opacity-55' : ''}`}
           style={{ backgroundColor: marca.color }}
         />
       ))}

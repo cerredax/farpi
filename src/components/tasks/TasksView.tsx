@@ -2,28 +2,25 @@
 
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { isToday, parseISO } from 'date-fns'
 import { useStore } from '@/lib/store-context'
 import { selectTaskGroups, selectTaskMatches, selectTasksOf } from '@/lib/selectors'
 import { assigneesConTareas } from '@/lib/assignees'
 import { useT } from '@/lib/i18n/contexto'
 import { ViewHeader } from '@/components/ui/ViewHeader'
-import { OffDayConfirmDialog } from './OffDayConfirmDialog'
 import { TaskItem } from './TaskItem'
-import { TaskSheet } from './TaskSheet'
+import { useTareaAMano } from './useTareaAMano'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SelectChip } from '@/components/ui/SelectChip'
-import type { Task, TaskDraft } from '@/types'
+import type { Task } from '@/types'
 
 export function TasksView() {
   const tt = useT()
   const t = tt.tareas
-  const { tasks, kids, members, currentMember, createTask, updateTask, deleteTask, toggleTask } = useStore()
+  const { tasks, kids, members, currentMember, deleteTask } = useStore()
+  // Marcar, abrir y apuntar: lo mismo que en Inicio y en el calendario (`useTareaAMano`).
+  const tareaAMano = useTareaAMano()
 
-  const [sheetOpen, setSheetOpen]             = useState(false)
-  const [editingTask, setEditingTask]         = useState<Task | null>(null)
   const [showCompleted, setShowCompleted]     = useState(false)
-  const [confirmTask, setConfirmTask]         = useState<Task | null>(null)
   const [busqueda, setBusqueda]               = useState('')
   // La clave de la persona por la que se filtra (`assigneeKeyOf`), o `null` para todas.
   const [persona, setPersona]                 = useState<string | null>(null)
@@ -33,7 +30,7 @@ export function TasksView() {
   // persona (o todas de la casa) el filtro no separaría nada. Y si la persona
   // elegida se queda sin tareas —se reasignó la última—, se vuelve a «Todas» en
   // vez de dejar una lista vacía sin botón que la explique.
-  const personas = assigneesConTareas(tasks, members, kids, tt.comun.familia)
+  const personas = assigneesConTareas(tasks, members, kids, t.compartidas)
   const hayQueFiltrar = personas.length > 1
   const personaActiva = hayQueFiltrar && personas.some(p => p.key === persona) ? persona : null
   const { pending, completed } = selectTaskGroups(selectTaskMatches(selectTasksOf(tasks, personaActiva), busqueda))
@@ -44,16 +41,9 @@ export function TasksView() {
   // mientras se busca no se ofrece plegar, que volvería a esconderla.
   const hechasVisibles = showCompleted || buscando
 
-  function openCreate() { setEditingTask(null); setSheetOpen(true) }
-  function openEdit(task: Task) { setEditingTask(task); setSheetOpen(true) }
-
-  function handleToggle(task: Task) {
-    const needsConfirm = !task.completed && task.due_date && !isToday(parseISO(task.due_date))
-    if (needsConfirm) { setConfirmTask(task); return }
-    toggleTask(task.id)
-  }
-
-  const sheetKey = editingTask ? `edit-${editingTask.id}` : 'create'
+  const openCreate = () => tareaAMano.crear()
+  const openEdit = tareaAMano.editar
+  const handleToggle = (task: Task) => tareaAMano.marcar(task.id)
 
   const tituloCompletadas = (
     <>
@@ -64,17 +54,11 @@ export function TasksView() {
 
   return (
     <>
-      <OffDayConfirmDialog
-        open={!!confirmTask}
-        task={confirmTask}
-        onConfirm={() => { if (confirmTask) toggleTask(confirmTask.id); setConfirmTask(null) }}
-        onCancel={() => setConfirmTask(null)}
-      />
       {/* En escritorio se suelta la columna de móvil y las tareas van en dos
           columnas. La rejilla se pone en la propia `section` y la cabecera ocupa
           las dos, así no hace falta envolver la lista en un div nuevo: por
           debajo de `lg` el DOM es exactamente el de antes. */}
-      <div className="max-w-lg mx-auto px-4 py-4 lg:max-w-5xl lg:px-6 lg:py-6">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-4 lg:max-w-5xl lg:px-6 lg:py-6">
         {/* La misma cabecera que Listas, Comidas y Documentos. El `+` estuvo
             flotando abajo a la derecha y era la única pantalla que lo ponía en
             otro sitio: se alcanzaba mejor con el pulgar, sí, pero a cambio
@@ -82,7 +66,7 @@ export function TasksView() {
             pantalla estuvieras. Con él se fue el `pb-28` que le hacía hueco
             para que no tapara la última tarea; el de la barra de abajo ya lo
             pone `AppShell`. */}
-        <div className="mb-4">
+        <div className="mb-6 lg:mb-4">
           <ViewHeader
             buscador={{
               value: busqueda,
@@ -115,7 +99,7 @@ export function TasksView() {
           )}
         </div>
 
-        <section className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
+        <section className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
           <div className="flex items-center justify-between px-1 mb-3 lg:col-span-2 lg:mb-0">
             <h2 className="text-xs font-bold uppercase tracking-widest text-muted">{t.pendientes}</h2>
             {pending.length > 0 && (
@@ -128,7 +112,7 @@ export function TasksView() {
                app se encontraba un "Todo al día" felicitándola por lo que no
                había hecho. La diferencia la lleva el título; la explicación de
                para qué sirve la pantalla se fue con las demás el 09-09-2026. */
-            <div className="bg-white rounded-2xl border border-surface shadow-sm lg:col-span-2">
+            <div className="bg-white rounded-2xl border border-line shadow-sm lg:col-span-2">
               {buscando ? (
                 <EmptyState emoji="🔍" title={t.sinCoincidencias} description={t.ningunaPendienteCon(busqueda.trim())} />
               ) : tasks.length === 0 ? (
@@ -143,7 +127,7 @@ export function TasksView() {
         </section>
 
         {completed.length > 0 && (
-          <section className="mt-6 space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
+          <section className="mt-6 space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
             {buscando ? (
               <div className="flex items-center gap-2 px-1 py-1.5 mb-2 lg:col-span-2 lg:mb-0">
                 {tituloCompletadas}
@@ -159,18 +143,7 @@ export function TasksView() {
         )}
       </div>
 
-      <TaskSheet
-        key={sheetKey}
-        open={sheetOpen}
-        mode={editingTask ? 'edit' : 'create'}
-        initial={editingTask}
-        kids={kids}
-        members={members}
-        onClose={() => setSheetOpen(false)}
-        onCreate={(draft: TaskDraft) => createTask(draft)}
-        onUpdate={updateTask}
-        onDelete={deleteTask}
-      />
+      {tareaAMano.sheets}
     </>
   )
 }

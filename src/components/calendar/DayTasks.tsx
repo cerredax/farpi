@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { AlertTriangle, ChevronDown } from 'lucide-react'
-import { CircleCheck } from '@/components/ui/CircleCheck'
+import { CasillaTarea } from '@/components/ui/CasillaTarea'
+import { MarcaPrioridad } from '@/components/ui/MarcaPrioridad'
 import { TAREAS_PARA_PLEGAR } from '@/lib/constants'
 import { fondoDePersona, resolveAssignee } from '@/lib/assignees'
 import { useT } from '@/lib/i18n/contexto'
@@ -15,34 +16,58 @@ import type { Child, FamilyMember, Task } from '@/types'
  */
 
 /**
- * Una tarea. Lleva el círculo de marcar y no el punto de color de los eventos:
+ * Una tarea. Lleva la casilla de marcar y no el punto de color de los eventos:
  * una tarea se hace, un evento pasa. Se marca desde aquí porque el día ya se
  * está mirando, y bajar a Tareas para tachar lo de hoy es el viaje que nadie
- * hace.
+ * hace. Y tocar el título la abre (27-12-2026), igual que en Tareas y en Inicio:
+ * aquí no hacía nada, y cambiarle la fecha era ir a buscarla a otra pantalla.
  */
-function TaskRow({ task, kids, members, atrasada, onToggle, mostrarPersona }: {
+function TaskRow({ task, kids, members, atrasada, onToggle, onEdit, mostrarPersona }: {
   task: Task
   kids: Child[]
   members: FamilyMember[]
   atrasada: boolean
   onToggle: (id: string) => void
+  onEdit?: (task: Task) => void
   mostrarPersona: boolean
 }) {
-  const t = useT().calendario
+  const tt = useT()
+  const t = tt.calendario
   const asignado = resolveAssignee(task, members, kids)
+  const titulo = (
+    <>
+      {task.title}
+      <MarcaPrioridad prioridad={task.priority} className="ml-1" />
+    </>
+  )
 
   return (
-    <div className="flex items-center gap-1.5 px-1.5">
-      <CircleCheck
-        checked={false}
+    <div className="flex items-center gap-2 px-1.5">
+      <CasillaTarea
+        hecha={false}
         onClick={() => onToggle(task.id)}
-        ariaLabel={t.tareasDelDia.marcar(task.title)}
+        ariaLabel={tt.comun.tarea.marcar(task.title)}
         size="sm"
-        // w-8 y no el w-12 por defecto: la fila ya va sangrada, y esos 16 px de
-        // más salían del título. Sigue midiendo 32×44, muy por encima de 24×24.
-        className="w-8"
+        // w-10 y no el w-12 por defecto: la fila ya va sangrada. Con 40 px el título cae en la
+        // misma vertical que el de los planes de al lado (`EventRow`: hora de 40 px y el mismo hueco).
+        className="w-10"
       />
-      <span className="min-w-0 flex-1 truncate text-sm text-ink" title={task.title}>{task.title}</span>
+      {/* Hasta dos líneas (27-12-2026): el título es lo que se viene a leer, y en una sola
+          «Escanear el contrato de la luz» se quedaba en «Escanear el con…». */}
+      {onEdit ? (
+        <button
+          type="button"
+          onClick={() => onEdit(task)}
+          data-abrir-tarea
+          className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg text-left transition-colors hover:bg-canvas"
+        >
+          <span className="line-clamp-2 text-sm leading-snug text-ink wrap-anywhere" title={task.title}>{titulo}</span>
+        </button>
+      ) : (
+        <span className="min-w-0 flex-1 py-1.5 text-sm leading-snug text-ink line-clamp-2 wrap-anywhere" title={task.title}>
+          {titulo}
+        </span>
+      )}
       {/* Tope de ancho: el nombre no cedía nunca y el título cedía siempre, así
           que "Pedir cita tarjeta sanitaria" se quedaba en "Pedir cita tarjeta
           san…" para dejar sitio a un nombre entero. */}
@@ -90,9 +115,9 @@ function TaskSummary({ total, atrasadas, abierto, onToggle }: {
     <button
       onClick={onToggle}
       aria-expanded={abierto}
-      className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-1.5 text-left transition-colors hover:bg-canvas"
+      className="flex min-h-11 w-full items-center gap-2 rounded-lg px-1.5 text-left transition-colors hover:bg-canvas"
     >
-      <span className="flex w-8 flex-shrink-0 justify-center">
+      <span className="flex w-10 flex-shrink-0 justify-center">
         <ChevronDown
           size={16}
           strokeWidth={2.6}
@@ -114,13 +139,17 @@ function TaskSummary({ total, atrasadas, abierto, onToggle }: {
   )
 }
 
-export function DayTasks({ tasks, kids, members, hoy, onToggle, mostrarPersona = true }: {
+export function DayTasks({ tasks, kids, members, hoy, onToggle, onEdit, mostrarPersona = true, plegable = true }: {
   tasks: Task[]
   kids: Child[]
   members: FamilyMember[]
   /** Fecha de hoy en yyyy-MM-dd, para saber qué va tarde. */
   hoy: string
   onToggle: (id: string) => void
+  /** Abrir la tarea al tocar su título. */
+  onEdit?: (task: Task) => void
+  /** `false` donde ya se ha pedido verlas (el detalle de «2 tareas» del eje): no se pliegan otra vez. */
+  plegable?: boolean
   /**
    * El nombre de quien la lleva. Se apaga cuando la lista va agrupada por
    * persona y el rótulo de arriba ya lo dice, igual que en la fila del evento
@@ -132,7 +161,7 @@ export function DayTasks({ tasks, kids, members, hoy, onToggle, mostrarPersona =
 
   if (tasks.length === 0) return null
 
-  const plegar = tasks.length >= TAREAS_PARA_PLEGAR
+  const plegar = plegable && tasks.length >= TAREAS_PARA_PLEGAR
   const atrasadas = tasks.filter(t => !!t.due_date && t.due_date < hoy).length
 
   return (
@@ -153,6 +182,7 @@ export function DayTasks({ tasks, kids, members, hoy, onToggle, mostrarPersona =
           members={members}
           atrasada={!!task.due_date && task.due_date < hoy}
           onToggle={onToggle}
+          onEdit={onEdit}
           mostrarPersona={mostrarPersona}
         />
       ))}

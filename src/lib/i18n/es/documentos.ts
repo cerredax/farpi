@@ -22,6 +22,15 @@ export const documentos = {
     caducoEl: (fecha: string) => `Caducó el ${fecha}`,
     caducaEl: (fecha: string) => `Caduca el ${fecha}`,
     formatoFecha: 'd MMM yyyy',
+    /**
+     * Tocar la tarjeta **abre el archivo** (27-12-2026), que es a lo que se viene; la ficha (nombre,
+     * categoría, caducidad) tiene su propio botón. Antes la tarjeta abría la ficha y el archivo estaba
+     * un toque más allá, dentro del formulario de edición.
+     */
+    abrir: (nombre: string) => `Abrir «${nombre}»`,
+    abriendo: 'Abriendo…',
+    ficha: 'Ficha',
+    editarFicha: (nombre: string) => `Editar la ficha de «${nombre}»`,
   },
 
   sheet: {

@@ -286,22 +286,82 @@ export const LLUVIA_POR_HORAS = 40
 /** Las horas que se miran para decir cuándo llueve: las del día, no la madrugada. */
 const HORAS_DE_DIA = { desde: 7, hasta: 22 }
 
+/** Un tramo de horas seguidas con lluvia: `desde` es la primera hora y `hasta` la hora en que acaba. */
+export interface TramoDeLluvia {
+  desde: number
+  hasta: number
+}
+
+/** Cuántos tramos se dicen uno a uno; con más, el día es de «lluvia intermitente». */
+export const TRAMOS_QUE_SE_DICEN = 2
+
 /**
- * **Cuándo llueve** ese día, de la primera hora lluviosa a la última (`16–19`: de las
- * 16:00 a las 19:00), o `null` si no hay ninguna. Solo cuentan las horas del día —las
- * 7:00 a las 22:00—: que llueva de madrugada no cambia ningún plan.
+ * **Cuándo llueve** ese día: los tramos de horas seguidas con lluvia probable
+ * (`LLUVIA_POR_HORAS`), en orden, o `[]` si no hay ninguno. Solo cuentan las horas del
+ * día —las 7:00 a las 22:00—: que llueva de madrugada no cambia ningún plan.
  *
- * Es de la primera a la última y no un trozo suelto: si llueve de 8 a 9 y de 17 a 19 sale
- * `8–19`, que es más largo que la verdad pero **nunca dice que no llueve cuando llueve**.
- * El detalle hora a hora está en la vista Día.
+ * **Tramo a tramo** desde el 27-12-2026. Antes era una sola ventana de la primera hora
+ * lluviosa a la última: si llovía de 8 a 9 y de 17 a 19 decía «de 8 a 19», y se comía
+ * justo lo que se quería saber, que a mediodía no llueve. Con más de
+ * `TRAMOS_QUE_SE_DICEN` tramos se habla de lluvia intermitente (`resumenDeLluvia`) y el
+ * detalle hora a hora está en la vista Día.
  */
-export function ventanaDeLluvia(horas: TiempoDeLaHora[] | undefined): { desde: number; hasta: number } | null {
-  const lluviosas = (horas ?? [])
+export function tramosDeLluvia(horas: TiempoDeLaHora[] | undefined): TramoDeLluvia[] {
+  const lluviosas = [...new Set((horas ?? [])
     .filter(h => h.hora >= HORAS_DE_DIA.desde && h.hora < HORAS_DE_DIA.hasta
       && h.lluvia !== null && h.lluvia >= LLUVIA_POR_HORAS)
-    .map(h => h.hora)
-  if (lluviosas.length === 0) return null
-  return { desde: Math.min(...lluviosas), hasta: Math.max(...lluviosas) + 1 }
+    .map(h => h.hora))]
+    .sort((a, b) => a - b)
+  const tramos: TramoDeLluvia[] = []
+  for (const hora of lluviosas) {
+    const ultimo = tramos[tramos.length - 1]
+    if (ultimo && ultimo.hasta === hora) ultimo.hasta = hora + 1
+    else tramos.push({ desde: hora, hasta: hora + 1 })
+  }
+  return tramos
+}
+
+/**
+ * Lo que se dice de la lluvia de un día con horas: nada, sus tramos (uno o dos) o que es
+ * intermitente. Y **la probabilidad más alta de esas horas**, para decir «hasta 57 %» sin
+ * atribuirle a un tramo la del día entero.
+ */
+export type ResumenDeLluvia =
+  | { tipo: 'tramos'; tramos: TramoDeLluvia[]; maxima: number }
+  | { tipo: 'intermitente'; tramos: TramoDeLluvia[]; maxima: number }
+
+export function resumenDeLluvia(horas: TiempoDeLaHora[] | undefined): ResumenDeLluvia | null {
+  const tramos = tramosDeLluvia(horas)
+  if (tramos.length === 0) return null
+  const maxima = Math.max(...(horas ?? [])
+    .filter(h => tramos.some(t => h.hora >= t.desde && h.hora < t.hasta))
+    .map(h => h.lluvia ?? 0))
+  return { tipo: tramos.length > TRAMOS_QUE_SE_DICEN ? 'intermitente' : 'tramos', tramos, maxima }
+}
+
+/** Lo que `cuandoLlueve` necesita del diccionario (`calendario.tiempo`). */
+export interface TextosDeLosTramos {
+  tramo: (desde: number, hasta: number) => string
+  tramoCorto: (desde: number, hasta: number) => string
+  dosTramos: (desde: number, hasta: number, desde2: number, hasta2: number) => string
+  dosTramosCortos: (desde: number, hasta: number, desde2: number, hasta2: number) => string
+  intermitente: string
+}
+
+/**
+ * Cuándo llueve, en palabras: «de 16 a 19 h», «de 8 a 9 y de 17 a 19 h», o «intermitente»
+ * con más de `TRAMOS_QUE_SE_DICEN`. `corto` para donde no cabe la frase: «8–9 · 17–19 h».
+ * Aquí y no en el diccionario porque elige la frase según cuántos tramos hay: el
+ * diccionario solo recibe números.
+ */
+export function cuandoLlueve(resumen: ResumenDeLluvia | null, t: TextosDeLosTramos, corto = false): string | null {
+  if (!resumen) return null
+  if (resumen.tipo === 'intermitente') return t.intermitente
+  const [a, b] = resumen.tramos
+  if (!b) return corto ? t.tramoCorto(a.desde, a.hasta) : t.tramo(a.desde, a.hasta)
+  return corto
+    ? t.dosTramosCortos(a.desde, a.hasta, b.desde, b.hasta)
+    : t.dosTramos(a.desde, a.hasta, b.desde, b.hasta)
 }
 
 /** Las ciudades que se enseñan como mucho: más no caben en una pantalla de móvil. */

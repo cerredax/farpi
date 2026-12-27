@@ -117,7 +117,7 @@ export function SaveStatus() {
         role="status"
         aria-live="polite"
         className={!error && (isSaving || undoLabel || guardado)
-          ? `${CAJA} inset-x-0 flex w-fit items-center gap-3 rounded-full bg-ink/85 text-xs font-bold text-white`
+          ? `${CAJA} inset-x-0 flex w-fit max-w-[calc(100vw-2rem)] items-center gap-3 rounded-full bg-ink/85 text-xs font-bold text-white`
           : undefined}
       >
         {!error && isSaving && (
@@ -133,14 +133,17 @@ export function SaveStatus() {
             dice las dos cosas: que se ha hecho y cómo volver atrás. */}
         {!error && !isSaving && undoLabel && (
           <>
-            <span className="flex items-center gap-1.5 py-1.5 pl-4">
-              <Check size={13} strokeWidth={3} />
-              {undoLabel}
+            {/* El aviso dice qué ha pasado con nombre («Hecha hoy · Próxima vez, mañana», «"Leche" ya no
+                falta»), así que puede ser largo: se parte antes que salirse de la pantalla. */}
+            <span className="flex min-w-0 items-center gap-1.5 py-1.5 pl-4">
+              <Check size={13} strokeWidth={3} className="flex-shrink-0" />
+              <span className="min-w-0 break-words">{undoLabel}</span>
             </span>
+            {/* 44 px de alto (27-12-2026; eran 36): es el botón que se busca con prisa después de un toque sin querer. */}
             <button
               type="button"
               onClick={() => { void undo() }}
-              className="my-1 mr-1.5 flex min-h-9 items-center rounded-full bg-white/20 px-3 font-bold text-white transition-colors hover:bg-white/30"
+              className="mr-1 flex min-h-11 flex-shrink-0 items-center rounded-full bg-white/20 px-3 font-bold text-white transition-colors hover:bg-white/30"
             >
               {t.guardado.deshacer}
             </button>

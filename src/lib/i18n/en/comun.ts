@@ -7,6 +7,11 @@ export const comun: typeof es = {
   limpiarBusqueda: 'Clear search',
   marcarComoPendiente: 'Mark as not done',
   marcarComoCompletado: 'Mark as done',
+  tarea: {
+    marcar: (titulo: string) => `Mark "${titulo}" as done`,
+    desmarcar: (titulo: string) => `Mark "${titulo}" as not done`,
+    abrir: (titulo: string) => `Open the task "${titulo}"`,
+  },
   apuntarQueHaceFalta: 'Mark as needed',
   beta: 'Beta',
 
@@ -63,6 +68,8 @@ export const comun: typeof es = {
     low: 'Low',
   },
 
+  prioridadAlta: 'High priority',
+
   estadosDePresupuesto: {
     pedido: { nombre: 'Requested', corto: 'Deciding' },
     aceptado: { nombre: 'Accepted', corto: 'Accepted' },
@@ -82,6 +89,13 @@ export const comun: typeof es = {
     noSeApuntaronMovimientos: 'The transactions could not be added',
     noSeGuardoDocumento: 'The document could not be saved',
     hecho: 'Done',
+    alMarcar: {
+      otraVezPendiente: 'Pending again',
+      ultimaDeLaSerie: 'Done · That was the last one in the series',
+      proximaVez: (cuando: string) => `Done today · Next time, ${cuando}`,
+      manana: 'tomorrow',
+      formatoProxima: 'd MMM',
+    },
     tareaEliminada: 'Task deleted',
     eventoEliminado: 'Event deleted',
     comidaEliminada: 'Meal deleted',
@@ -90,6 +104,8 @@ export const comun: typeof es = {
     comidaOcupada: 'That slot already has another meal: the previous one was not restored',
     notaEliminada: 'Note deleted',
     itemEliminado: 'Deleted',
+    yaLoTeneis: (producto: string) => `“${producto}” is no longer needed`,
+    vuelveAFaltar: (producto: string) => `“${producto}” is needed again`,
   },
 
   datos: {

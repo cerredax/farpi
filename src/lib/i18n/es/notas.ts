@@ -10,6 +10,17 @@ export const notas = {
 
   /** La chincheta de la tarjeta, a oídas. */
   fijada: 'Fijada',
+  /** Las acciones de la tarjeta (27-12-2026): copiar y leer entera sin abrir el formulario. */
+  tarjeta: {
+    copiar: 'Copiar',
+    copiada: 'Copiada',
+    noSePudoCopiar: 'No se pudo copiar',
+    editar: 'Editar',
+    verEntera: 'Ver entera',
+    verMenos: 'Ver menos',
+    copiarLaNota: (titulo: string) => `Copiar la nota «${titulo}»`,
+    editarLaNota: (titulo: string) => `Editar la nota «${titulo}»`,
+  },
 
   sheet: {
     nueva: 'Nueva nota',

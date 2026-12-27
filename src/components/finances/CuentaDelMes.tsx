@@ -1,10 +1,11 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Lock } from 'lucide-react'
 import { useId, useState } from 'react'
 import { SelectorDeMes } from './SelectorDeMes'
 import { formatCents } from '@/lib/finanzas'
 import { useT } from '@/lib/i18n/contexto'
+import { fraseDelSaldo } from '@/lib/budgets'
 import type { Aportacion, CuentaDelMes as Cuenta, FijoDelMes } from '@/lib/budgets'
 
 interface CuentaDelMesProps {
@@ -277,13 +278,32 @@ export function CuentaDelMes({
   // enseñar 0 € con trescientos euros apuntados debajo sería peor que no dejar
   // apuntarlos, que es lo que pasaba hasta el 04-09-2026.
   const porVenirVacio = porVenir && gastosApuntados === 0 && ingresosApuntados === 0
+  const cerrado = cuenta.origen === 'copia'
 
   return (
-    <section aria-label={t.cuenta.aria} className="rounded-2xl border border-surface bg-white px-4 py-3 shadow-sm">
+    <section aria-label={t.cuenta.aria} className="rounded-2xl border border-line bg-white px-4 py-3 shadow-sm">
       <SelectorDeMes mes={mes} mesActual={mesActual} meses={meses} onElegir={onElegirMes} />
 
+      {/* **En qué estado está el mes, a la vista** (27-12-2026): un mes cerrado solo lo decía la
+          letra pequeña de debajo de la cifra, y junio cerrado se leía igual que julio en curso. Con
+          candado y en gris el cerrado —sus cifras ya no se mueven—; en el salmón de «hoy» el de
+          hoy. Uno que no ha llegado o se quedó sin plan ya lo dice su frase. */}
+      {(cerrado || mes === mesActual) && (
+        <p className="mb-1.5 flex justify-center">
+          <span
+            data-estado-del-mes={cerrado ? 'cerrado' : 'en-curso'}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${
+              cerrado ? 'bg-surface text-muted' : 'bg-hoy text-hoy-strong'
+            }`}
+          >
+            {cerrado && <Lock size={11} strokeWidth={2.6} aria-hidden />}
+            {cerrado ? t.cuenta.estado.cerrado : t.cuenta.estado.enCurso}
+          </span>
+        </p>
+      )}
+
       <div className="text-center">
-        <p className={`text-xl font-extrabold leading-tight ${enNumerosRojos ? 'text-danger-strong' : 'text-ink'}`}>
+        <p className={`text-xl font-extrabold leading-tight tabular-nums ${enNumerosRojos ? 'text-danger-strong' : 'text-ink'}`}>
           {/* En rojo se enseña el importe **en positivo**: la etiqueta ya
               dice "de más este mes", y un "−120 € de más" obliga a deshacer
               una doble negación para entender que se han gastado 120 de más. */}
@@ -291,19 +311,10 @@ export function CuentaDelMes({
         </p>
         {/* En un mes que aún no ha llegado se habla en condicional: «queda
             este mes» sobre octubre, leído en septiembre, suena a que octubre
-            ya está en marcha. */}
-        <p className="text-[13px] text-muted">
-          {!hayFijos
-            ? porVenirVacio
-              ? t.cuenta.aunNoHaEmpezado
-              : porVenir
-                // Ni «gastado este mes» —el mes no ha llegado— ni un cero: es lo
-                // que ya sabes que va a salir de ahí.
-                ? t.cuenta.apuntadoParaEseMes
-                : t.cuenta.gastadoEsteMes
-            : porVenir
-              ? (queda < 0 ? t.cuenta.deMasEseMes : t.cuenta.quedariaEseMes)
-              : (queda < 0 ? t.cuenta.deMasEsteMes : t.cuenta.quedaEsteMes)}
+            ya está en marcha. Uno terminado, en pasado; el de hoy cerrado a
+            mano, lo dice. Las reglas, en `fraseDelSaldo`. */}
+        <p data-frase-del-saldo className="text-[13px] text-muted">
+          {t.cuenta[fraseDelSaldo(cuenta, mes, mesActual)]}
         </p>
       </div>
 

@@ -1,4 +1,6 @@
-import type { Event } from '@/types'
+import { addDays, isSameDay, startOfDay } from 'date-fns'
+import { getLocalDateString } from '@/lib/date-utils'
+import type { Event, Task } from '@/types'
 
 /**
  * Lo que Inicio decide con la hora y no con los datos: cuánto falta para el
@@ -29,4 +31,39 @@ export function duracionCorta(minutos: number): string {
   const resto = minutos % 60
   if (horas === 0) return `${resto} min`
   return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`
+}
+
+/** Cuántos días enseña la semana de Inicio: hoy y los seis siguientes. */
+export const DIAS_DE_LA_SEMANA_DE_INICIO = 7
+
+/** Los días de la semana de Inicio: siete desde hoy, no de lunes a domingo. */
+export function diasDeLaSemanaDeInicio(ahora: Date): Date[] {
+  const hoy = startOfDay(ahora)
+  return Array.from({ length: DIAS_DE_LA_SEMANA_DE_INICIO }, (_, i) => addDays(hoy, i))
+}
+
+/**
+ * El día que enseña el detalle de la semana de Inicio: el que se tocó, o **mañana** si no se ha tocado
+ * ninguno o si el tocado se ha salido de la ventana (la pantalla pasó la medianoche abierta).
+ *
+ * Lo leen dos: la semana, que pinta su detalle, y «Lo demás por hacer», que no repite lo que ese detalle ya
+ * enseña (`tareasFueraDelDia`). Por eso vive aquí y no dentro de `SemanaDeInicio`.
+ */
+export function diaElegidoDeLaSemana(ahora: Date, tocado: Date | null): Date {
+  const dias = diasDeLaSemanaDeInicio(ahora)
+  return (tocado && dias.find(d => isSameDay(d, tocado))) || dias[1]
+}
+
+/**
+ * **«Lo demás por hacer» sin lo que el detalle de la semana ya enseña** (27-12-2026).
+ *
+ * Con el jueves elegido, «Llamar al seguro del coche» salía dos veces seguidas: en el detalle del jueves y, justo
+ * debajo, en «Lo demás por hacer». Las del día elegido se quedan arriba y aquí se **cuentan** (`delDia`): resumir
+ * no es esconder, y la línea dice cuántas hay y dónde. El detalle enseña las que vencen ese día —lo atrasado se
+ * arrastra a hoy, y hoy ya no está en esta lista—, así que es la misma regla de `DayPanel`.
+ */
+export function tareasFueraDelDia(tareas: Task[], dia: Date): { resto: Task[]; delDia: number } {
+  const clave = getLocalDateString(dia)
+  const resto = tareas.filter(t => t.due_date !== clave)
+  return { resto, delDia: tareas.length - resto.length }
 }

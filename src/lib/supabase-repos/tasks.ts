@@ -3,6 +3,7 @@ import { createClient } from '../supabase/client'
 import { leerTodas, assertNoError, currentUserId } from './shared'
 import type { Task, TaskDraft } from '@/types'
 import type { TasksRepo } from '../repos/types'
+import type { ResultadoDeMarcar } from '../marcar-tarea'
 
 /** Los campos que se escriben igual al crear y al editar. */
 function camposDeTarea(draft: TaskDraft) {
@@ -60,7 +61,7 @@ export const tasksRepo: TasksRepo = {
    * Marcar una tarea que se repite no la archiva: la empuja a su siguiente
    * fecha. Solo se da por acabada cuando la serie se pasa de `recurrence_end`.
    */
-  async toggleTask(id: string): Promise<void> {
+  async toggleTask(id: string): Promise<ResultadoDeMarcar> {
     const supabase = createClient()
     const userId = await currentUserId()
     const { data: task, error: getError } = await supabase.from('tasks').select('*').eq('id', id).single()
@@ -78,7 +79,7 @@ export const tasksRepo: TasksRepo = {
         })
         .eq('id', id)
       assertNoError(error)
-      return
+      return { completed, due_date: task.due_date }
     }
 
     const next = getNextOccurrence(task.due_date, task.recurrence)
@@ -90,5 +91,6 @@ export const tasksRepo: TasksRepo = {
         : { due_date: next })
       .eq('id', id)
     assertNoError(error)
+    return seriesDone ? { completed: true, due_date: task.due_date } : { completed: false, due_date: next }
   },
 }

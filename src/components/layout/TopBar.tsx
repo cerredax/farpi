@@ -57,12 +57,10 @@ export function TopBar() {
   const clave = titles[base]
   const title = clave ? t.secciones[clave] : undefined
 
-  // El nombre de la pantalla va en verde de marca, no en tinta: la cabecera es
-  // lo primero que se ve y es donde la app dice quién es. Se usa
-  // `primary-strong` (#5C7A59) y no `primary` (#8BA888) por contraste: a 18 px
-  // el título no llega a "texto grande", así que le toca el 4,5:1 de WCAG, y el
-  // salvia claro se queda en 2,44 sobre el crema. El oscuro da 4,48 y sigue
-  // siendo el mismo verde.
+  // **El nombre de la pantalla va en tinta, a 18 px y en extrabold** (27-12-2026, revisión visual): el verde
+  // `primary-strong` se reserva para lo que se toca —acciones, enlaces y lo seleccionado—, y un título en verde
+  // se leía como un enlace más. Fue verde de marca desde el principio («donde la app dice quién es»); lo
+  // dice ahora el nombre de la columna de escritorio y la pestaña marcada de la barra de abajo.
   //
   // En Inicio la cabecera **dice "Inicio", como las demás dicen la suya**
   // (04-09-2026). Decía "Farpi", que era la única pantalla de la app donde la
@@ -75,8 +73,9 @@ export function TopBar() {
   // **Desde el 23-12-2026 la cabecera de Inicio dice la fecha de hoy** («Miércoles, 17
   // de junio») y no «Inicio», por petición expresa: en un título es un dato sutil que
   // se lee sin ocupar sitio en la tarjeta, y dónde estás ya lo dice la barra de abajo,
-  // con su pestaña marcada. Por eso va **más tenue que un título**: tinta secundaria
-  // (`muted`, 5:1 sobre el crema) y 16 px, no el verde de marca de los nombres. El nombre sigue en el encabezado para quien escucha.
+  // con su pestaña marcada. **Desde el 27-12-2026 pesa lo mismo que el título de las demás** (18 px,
+  // extrabold, tinta): fue «más tenue» (16 px en `muted`) y se quedaba como un rótulo de segunda en la única
+  // pantalla donde la cabecera dice algo que cambia cada día. El nombre sigue en el encabezado para quien escucha.
   // Lo que **no** vuelve es el saludo: vive en la tarjeta del día, donde se lee grande
   // y cerca de lo que hay que hacer; en los dos sitios era decir la misma hora dos veces.
 
@@ -85,15 +84,10 @@ export function TopBar() {
     // esquina. La columna estrecha de móvil (`max-w-lg`) se suelta en escritorio.
     <header className="fixed top-0 left-0 right-0 z-50 bg-canvas border-b border-line lg:pl-56">
       <div className="flex items-center h-14 max-w-lg mx-auto px-4 lg:max-w-none lg:px-8">
-        {base === '/home' && title ? (
-          // La fecha, **más tenue que un título**: en tinta secundaria y sin el verde de marca, que es
-          // el de los nombres de pantalla. Es un dato que se mira de pasada, no un rótulo.
-          <h1 className="text-base font-bold text-muted">
-            <FechaDeHoy seccion={title} />
-          </h1>
-        ) : (
-          <h1 className="font-extrabold tracking-tight text-primary-strong text-lg">{title ?? 'Farpi'}</h1>
-        )}
+        {/* Un solo estilo de título para todas las pantallas; en Inicio, con la fecha de hoy dentro. */}
+        <h1 className="text-lg font-extrabold tracking-tight text-ink">
+          {base === '/home' && title ? <FechaDeHoy seccion={title} /> : title ?? 'Farpi'}
+        </h1>
         <div id={ID_ACCIONES_CABECERA} className="ml-auto flex items-center lg:hidden" />
       </div>
     </header>

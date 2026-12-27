@@ -27,6 +27,12 @@ interface ListItemRowProps {
  * el círculo (tic contra `+`). Quien no distinga un gris de un blanco tiene las
  * otras dos, y encima cada grupo va bajo su propio título.
  *
+ * **La tarjeta es del grupo y no de cada fila** (27-12-2026): veinte tarjetas
+ * sueltas con su borde, su sombra y 8 px entre ellas eran veinte cajas que leer
+ * antes que veinte nombres. Ahora cada grupo es una superficie —blanca con sombra
+ * lo que hace falta, plana lo de siempre— con una raya entre fila y fila (ver
+ * `ListDetailView`), y la fila solo pone su contenido.
+ *
  * El nombre parte por palabras en vez de recortarse: en una lista de casa el
  * texto **es** el dato, y "Leche entera sin lac…" no sirve de nada. Con
  * `min-w-0` no puede empujar la fila a lo ancho por larga que sea.
@@ -47,9 +53,7 @@ export function ListItemRow({ item, onToggle, onQuantity, onEdit }: ListItemRowP
   const enCatalogo = item.completed
 
   return (
-    <div className={`flex items-center gap-2 rounded-2xl border px-2 py-2 transition-colors ${
-      enCatalogo ? 'border-hairline bg-canvas' : 'border-surface bg-white shadow-sm'
-    }`}>
+    <div className="flex items-center gap-2 px-2 py-1">
       {enCatalogo ? (
         <CirclePlus onClick={onToggle} ariaLabel={t.apuntarQueHaceFalta(item.text)} />
       ) : (
@@ -59,13 +63,17 @@ export function ListItemRow({ item, onToggle, onQuantity, onEdit }: ListItemRowP
           ariaLabel={t.yaTeneis(item.text)}
         />
       )}
+      {/* El nombre abre el sheet, y **su zona es la fila entera de alto** (27-12-2026): con un nombre
+          corto, «Café y leche» era un botón de 19 px de alto, justo lo que mide su renglón. Ahora llega
+          a los 44 px del círculo y crece con el nombre si parte en dos líneas; a lo ancho va del
+          círculo a las unidades, con los 8 px de `gap` entre medias para no pisar a ninguno. */}
       <button
         onClick={onEdit}
-        className={`min-w-0 flex-1 break-words text-left text-sm leading-snug ${
+        className={`flex min-h-11 min-w-0 flex-1 items-center self-stretch text-left text-sm leading-snug ${
           enCatalogo ? 'font-medium text-muted' : 'font-semibold text-ink'
         }`}
       >
-        {item.text}
+        <span className="min-w-0 break-words">{item.text}</span>
       </button>
       {/**
         * Las unidades, **solo en lo que hace falta**. En el catálogo no pintan
@@ -73,36 +81,40 @@ export function ListItemRow({ item, onToggle, onQuantity, onEdit }: ListItemRowP
         * número es de esta compra, no del nombre.
         *
         * Van en la fila y no dentro del ítem porque se tocan en el súper, con una
-        * mano y sin abrir nada. Los dos botones miden 28 px, por encima del
-        * mínimo de toque de 24×24 que comprueba `movil.spec.ts`.
+        * mano y sin abrir nada. Los dos botones miden 44×44, el mínimo de toque
+        * de la casa que comprueba `movil.spec.ts`.
         *
         * El menos desaparece en 1 en vez de quedarse desactivado: un botón que no
-        * hace nada ocupa el mismo sitio y encima invita a pulsarlo. Y en 1 el
-        * número tampoco se escribe, que "×1" es decir lo que ya dice la fila.
+        * hace nada ocupa el mismo sitio y encima invita a pulsarlo.
+        *
+        * **El número va siempre, también el 1, y el botón de sumar dice «+1»**
+        * (27-12-2026). Con un `+` suelto al final de la fila y sin número, se leía
+        * como «apuntar otro producto» —el mismo signo que el botón de añadir de
+        * arriba y que el círculo de «Lo de siempre»— y no se sabía cuántas había.
         */}
       {!enCatalogo && (
         <div className="flex flex-shrink-0 items-center gap-0.5">
           {item.quantity > 1 && (
-            <>
-              <button
-                onClick={() => onQuantity(item.quantity - 1)}
-                aria-label={t.quitarUnidad(item.text)}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
-              >
-                <Minus size={14} strokeWidth={2.6} />
-              </button>
-              <span className="min-w-4 text-center text-xs font-black tabular-nums text-ink">
-                {item.quantity}
-              </span>
-            </>
+            <button
+              onClick={() => onQuantity(item.quantity - 1)}
+              aria-label={t.quitarUnidad(item.text)}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
+            >
+              <Minus size={14} strokeWidth={2.6} />
+            </button>
           )}
+          <span data-unidades className={`min-w-4 text-center text-xs font-black tabular-nums ${item.quantity > 1 ? 'text-ink' : 'text-muted'}`}>
+            {item.quantity}
+          </span>
           <button
             onClick={() => onQuantity(item.quantity + 1)}
             disabled={item.quantity >= MAX_UNIDADES}
             aria-label={t.anadirUnidad(item.text)}
             className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-primary-tint hover:text-primary-strong disabled:opacity-40"
           >
-            <Plus size={14} strokeWidth={2.6} />
+            <span className="flex items-center rounded-full border border-line px-1.5 py-0.5 text-[11px] font-bold leading-none">
+              <Plus size={10} strokeWidth={3} aria-hidden />1
+            </span>
           </button>
         </div>
       )}

@@ -24,9 +24,14 @@ interface TaskSheetProps {
   onCreate: (draft: TaskDraft) => void | Promise<boolean | void>
   onUpdate: (id: string, draft: TaskDraft) => void | Promise<boolean | void>
   onDelete: (id: string) => void
+  /**
+   * Con qué empieza una tarea nueva: la fecha del día que se mira en el calendario y,
+   * si venía escrito en el formulario de un plan, su título. Se puede cambiar.
+   */
+  propuesta?: { due_date?: string; title?: string }
 }
 
-function initDraft(mode: Mode, initial: Task | null | undefined): TaskDraft {
+function initDraft(mode: Mode, initial: Task | null | undefined, propuesta?: TaskSheetProps['propuesta']): TaskDraft {
   if (mode === 'edit' && initial) {
     return {
       title: initial.title,
@@ -42,17 +47,17 @@ function initDraft(mode: Mode, initial: Task | null | undefined): TaskDraft {
   // Sin dueño por defecto: una tarea nueva es de la casa hasta que alguien la
   // coja. Poner de oficio a quien la escribe convierte apuntar en cargar.
   return {
-    title: '', notes: '', priority: 'medium', due_date: '',
+    title: propuesta?.title ?? '', notes: '', priority: 'medium', due_date: propuesta?.due_date ?? '',
     recurrence: 'none', recurrence_end: '', child_id: null, member_id: null,
   }
 }
 
-export function TaskSheet({ open, mode, initial, kids, members, onClose, onCreate, onUpdate, onDelete }: TaskSheetProps) {
+export function TaskSheet({ open, mode, initial, kids, members, onClose, onCreate, onUpdate, onDelete, propuesta }: TaskSheetProps) {
   const tt = useT()
   const t = tt.tareas.sheet
   const { draft, patch, formError, firstFieldRef, submitHandler } = useSheetForm<TaskDraft>({
     open,
-    initialDraft: () => initDraft(mode, initial),
+    initialDraft: () => initDraft(mode, initial, propuesta),
     validate: validateTaskDraft,
   })
   const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })

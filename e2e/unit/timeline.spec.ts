@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { partirEventosDelDia, rangoHorario, repartirSolapados, tramoDelEvento, MINUTOS_DIA } from '@/lib/timeline'
+import { columnasALaVista, partirEventosDelDia, primeraALaVista, rangoHorario, repartirSolapados, tramoDelEvento, MINUTOS_DIA } from '@/lib/timeline'
 import { HORAS_MINIMAS_AGENDA } from '@/lib/constants'
 import { event } from './fixtures'
 
@@ -126,6 +126,30 @@ test.describe('repartirSolapados', () => {
     expect(dibujado.columna).toBe(1)
     expect(bloques.every(x => x.columnas === 2)).toBe(true)
   })
+
+  // En el móvil un bloque no baja de 44 px (media hora): una cita de quince minutos se dibuja
+  // como de treinta y taparía a la que empieza al acabar ella, llevándose sus toques.
+  test('con un mínimo de minutos, dos citas cortas seguidas se ponen al lado y no una encima de otra', () => {
+    const corta = event({ start_at: `${DIA}T10:00:00`, end_at: `${DIA}T10:15:00` })
+    const siguiente = event({ start_at: `${DIA}T10:15:00`, end_at: `${DIA}T10:45:00` })
+
+    expect(repartirSolapados([corta, siguiente], DIA).every(x => x.columnas === 1)).toBe(true)
+    const conMinimo = repartirSolapados([corta, siguiente], DIA, 30)
+    expect(conMinimo.map(x => x.columna)).toEqual([0, 1])
+    expect(conMinimo.every(x => x.columnas === 2)).toBe(true)
+  })
+
+  test('el mínimo solo sirve para repartir: el bloque conserva su inicio y su fin', () => {
+    const corta = event({ start_at: `${DIA}T10:00:00`, end_at: `${DIA}T10:15:00` })
+    const [bloque] = repartirSolapados([corta], DIA, 30)
+    expect(bloque).toMatchObject({ inicio: 600, fin: 615, columna: 0, columnas: 1 })
+  })
+
+  test('con el mínimo, una cita que ya lo alcanza no cambia: dos seguidas de media hora siguen a ancho completo', () => {
+    const a = event({ start_at: `${DIA}T10:00:00`, end_at: `${DIA}T10:30:00` })
+    const b = event({ start_at: `${DIA}T10:30:00`, end_at: `${DIA}T11:00:00` })
+    expect(repartirSolapados([a, b], DIA, 30).every(x => x.columnas === 1)).toBe(true)
+  })
 })
 
 test.describe('rangoHorario', () => {
@@ -158,5 +182,46 @@ test.describe('rangoHorario', () => {
     expect(hasta - desde).toBeGreaterThanOrEqual(HORAS_MINIMAS_AGENDA)
     expect(desde).toBeGreaterThanOrEqual(0)
     expect(hasta).toBeLessThanOrEqual(24)
+  })
+})
+
+// La semana del móvil se ve a columnas enteras: tres a 390 px, ajustadas al ancho que deja el canal.
+test.describe('columnasALaVista', () => {
+  test('a 390 px caben tres columnas, y se reparten el ancho para no dejar un pico de la cuarta', () => {
+    // 388 de la tarjeta (con su borde) menos los 56 del canal.
+    const { cuantas, ancho } = columnasALaVista(332, 7, 110)
+    expect(cuantas).toBe(3)
+    expect(ancho).toBeCloseTo(110.667, 2)
+    expect(ancho! * cuantas).toBeCloseTo(332, 5)
+  })
+
+  test('en un móvil más ancho las columnas crecen en vez de asomar otra a medias', () => {
+    // 412 px: 354 de ancho útil. Siguen siendo tres, de 118 px.
+    expect(columnasALaVista(354, 7, 110)).toEqual({ cuantas: 3, ancho: 118 })
+  })
+
+  test('si caben todas, no hay ancho fijo: se reparten el sitio', () => {
+    expect(columnasALaVista(965, 7, 110)).toEqual({ cuantas: 7, ancho: null })
+    // La vista Día: una columna, siempre entera.
+    expect(columnasALaVista(332, 1, 110)).toEqual({ cuantas: 1, ancho: null })
+  })
+
+  test('más estrecho que una columna, se ve una, y sin medir manda el CSS', () => {
+    expect(columnasALaVista(90, 7, 110)).toEqual({ cuantas: 1, ancho: 90 })
+    expect(columnasALaVista(0, 7, 110)).toEqual({ cuantas: 7, ancho: null })
+  })
+})
+
+test.describe('primeraALaVista', () => {
+  test('cuenta columnas enteras desde el desplazamiento, redondeando a medio gesto', () => {
+    expect(primeraALaVista(0, 110, 7, 3)).toBe(0)
+    expect(primeraALaVista(221, 110.5, 7, 3)).toBe(2)
+    expect(primeraALaVista(160, 110, 7, 3)).toBe(1)
+  })
+
+  test('no pasa de la que deja ver las tres últimas, que es hasta donde llega el eje', () => {
+    expect(primeraALaVista(5000, 110, 7, 3)).toBe(4)
+    expect(primeraALaVista(-20, 110, 7, 3)).toBe(0)
+    expect(primeraALaVista(100, 0, 7, 3)).toBe(0)
   })
 })

@@ -142,6 +142,29 @@ export function eventColor(
 }
 
 /**
+ * **De qué color va la etiqueta de un plan, y si hace falta una marca aparte con el suyo** (27-12-2026).
+ *
+ * La etiqueta dice **de quién** es, así que su color es el de la persona y no cambia de un plan a otro: antes se
+ * pintaba con `eventColor`, y un plan de Cris con color propio sacaba a «Cris» en otro tono. **Lo que no es de nadie
+ * dice «Familia» sobre un fondo neutro** (`etiqueta: null`), el mismo en todos: el amarillo, el verde o el melocotón
+ * de cada plan de la casa hacían de «Familia» tres etiquetas distintas.
+ *
+ * El color propio del plan no se pierde: va en `marca`, un punto aparte junto al título, **solo cuando dice algo** que
+ * la etiqueta no dice ya —un plan de la familia con su color, o uno de una persona con un color que no es el suyo—.
+ * Con el color de la persona sería el mismo color dos veces.
+ */
+export function coloresDelPlan(
+  evento: { kind?: EventKind; color: string | null; child_id: string | null; member_id: string | null },
+  members: FamilyMember[],
+  kids: Child[],
+): { etiqueta: string | null; marca: string | null } {
+  const persona = resolveAssignee(evento, members, kids)
+  const delPlan = eventColor(evento, members, kids)
+  const etiqueta = persona?.color ?? null
+  return { etiqueta, marca: delPlan.toLowerCase() === etiqueta?.toLowerCase() ? null : delPlan }
+}
+
+/**
  * Con qué color se escribe encima de un color de persona.
  *
  * Iba en blanco a pelo, y encima de la mitad de la paleta no se leía: el

@@ -93,7 +93,7 @@ export function ListsView() {
   // último hijo: cualquier cosa añadida detrás lo rompía sin tocarlo.
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-4 lg:max-w-5xl lg:px-6">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6 lg:max-w-5xl lg:px-6 lg:pt-6 lg:space-y-4">
         <ViewHeader
           buscador={puedeBuscar ? {
             value: s.busqueda,

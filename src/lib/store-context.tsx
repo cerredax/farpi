@@ -13,6 +13,9 @@ import { porcionesDeLaPantalla } from './refresco'
 import { CargandoFarpi, ErrorDeArranque } from '@/components/layout/CargandoFarpi'
 import { useT } from './i18n/contexto'
 import { textosDelNavegador } from './i18n'
+import { localeDeFechas } from './i18n/fechas'
+import { idiomaDelNavegador } from './i18n/idiomas'
+import { queHizoMarcar, textoAlMarcar, type ResultadoDeMarcar } from './marcar-tarea'
 import { getLocalDateString } from './date-utils'
 import { isYearlySeries } from './recurrence'
 import { selectPendingItems, selectPendingTasks, selectTodayMeals } from './selectors'
@@ -682,11 +685,21 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       },
       // Se guarda cómo estaba antes para poder devolverla: marcar es lo más fácil de
       // hacer sin querer.
+      //
+      // El aviso cuenta lo que ha pasado de verdad (27-12-2026): con una que se repite,
+      // «Hecho» a secas no decía que la tarea seguía ahí, para mañana. La fecha es la que
+      // devuelve el repositorio, no una calculada en la pantalla.
       toggleTask: async (id: string) => {
         const previo = tasks.find(t => t.id === id)
-        const hecho = await runMutation(() => repos.tasks.toggleTask(id), ['tasks'])
-        if (hecho && previo) setUndoAction({ label: mensajes().hecho, run: () => restauraciones.tarea(previo) })
-        return hecho
+        const resultado = await runMutationWith<ResultadoDeMarcar | null>(
+          () => repos.tasks.toggleTask(id), null, mensajes().noSeGuardo, ['tasks'],
+        )
+        if (resultado && previo) {
+          const m = mensajes()
+          const label = textoAlMarcar(queHizoMarcar(previo, resultado), getLocalDateString(), { hecho: m.hecho, ...m.alMarcar }, localeDeFechas(idiomaDelNavegador()))
+          setUndoAction({ label, run: () => restauraciones.tarea(previo) })
+        }
+        return resultado !== null
       },
       createList: (draft: ListDraft) => runMutation(() => repos.lists.createList(familyId, draft), ['lists']),
       updateList: (id: string, draft: ListDraft) => runMutation(() => repos.lists.updateList(id, draft), ['lists']),
@@ -706,13 +719,16 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
         return hecho
       },
       // El gesto más repetido de la app (el súper, con el móvil en una mano): con
-      // «Hecho · Deshacer», como una tarea, porque se toca sin querer.
+      // «Deshacer», como una tarea, porque se toca sin querer; y el aviso dice qué producto.
       toggleListItem: async (id: string) => {
         const previo = allListItems.find(i => i.id === id)
         const hecho = await runMutationWith<boolean>(
           async () => { await repos.listItems.toggleListItem(id); return true }, false, mensajes().noSeGuardo, ['listItems'],
         )
-        if (hecho && previo) setUndoAction({ label: mensajes().hecho, run: () => restauraciones.marcaDeItem(previo) })
+        if (hecho && previo) {
+          const m = mensajes()
+          setUndoAction({ label: previo.completed ? m.vuelveAFaltar(previo.text) : m.yaLoTeneis(previo.text), run: () => restauraciones.marcaDeItem(previo) })
+        }
         return hecho
       },
       reabrirItemDeLista: (id: string, listaId: string) =>

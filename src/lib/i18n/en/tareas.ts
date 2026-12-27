@@ -7,6 +7,7 @@ export const tareas: typeof es = {
   filtrarPorPersona: 'Filter by person',
   todas: 'All',
   mias: 'Mine',
+  compartidas: 'Shared',
   pendientes: 'To do',
   completadas: 'Completed',
   sinCoincidencias: 'No matches',
@@ -17,8 +18,6 @@ export const tareas: typeof es = {
   tarjeta: {
     hoy: 'Today',
     formatoVencimiento: 'd MMM',
-    marcarPendiente: 'Mark as pending',
-    marcarCompletada: 'Mark as completed',
     hechaPor: (nombre: string) => `Done by ${nombre}`,
     eliminar: 'Delete',
     eliminarLaTarea: (titulo: string) => `Delete the task ${titulo}`,
@@ -45,7 +44,7 @@ export const tareas: typeof es = {
 
   fueraDeDia: {
     titulo: 'Confirm task',
-    formatoFecha: 'd MMMM',
+    formatoFecha: 'EEEE d MMMM',
     siMarcar: 'Yes, mark as done',
     cancelar: 'Cancel',
     repiteAntes: 'This task is ',

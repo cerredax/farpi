@@ -4,7 +4,6 @@ import { useMemo } from 'react'
 import { format } from 'date-fns'
 import { ChevronDown } from 'lucide-react'
 import { BottomSheet } from '@/components/ui/BottomSheet'
-import { Button } from '@/components/ui/Button'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { Field } from '@/components/ui/Field'
 import { SelectChip } from '@/components/ui/SelectChip'
@@ -150,6 +149,24 @@ export function ExpenseSheet({ open, initial, empezado, fechaPorDefecto, budgets
     >
       <form id="expense-form" onSubmit={handleSubmit} className="px-5 pt-1 pb-2">
         <fieldset disabled={guardando} className="min-w-0 space-y-5">
+          {/* Gasto o ingreso, lo primero y a la vista (ver `queEs` en el diccionario). Cambiar suelta la
+              partida, que solo tienen los gastos; el importe y el concepto se quedan. */}
+          <div role="group" aria-label={textos.queEs} className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
+            {(['gasto', 'ingreso'] as const).map(tipo => (
+              <button
+                key={tipo}
+                type="button"
+                aria-pressed={draft.kind === tipo}
+                onClick={() => { if (draft.kind !== tipo) patch({ kind: tipo, budget_id: null }) }}
+                className={`min-h-11 rounded-xl text-sm font-bold transition-colors ${
+                  draft.kind === tipo ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {tipo === 'gasto' ? textos.unGasto : textos.unIngreso}
+              </button>
+            ))}
+          </div>
+
           <Field label={textos.cuanto} htmlFor="expense-amount">
             <input
               id="expense-amount"
@@ -244,9 +261,6 @@ export function ExpenseSheet({ open, initial, empezado, fechaPorDefecto, budgets
               </div>
             </div>
           </details>
-          <Button type="button" variant="ghost" size="sm" fullWidth onClick={() => patch({ kind: esIngreso ? 'gasto' : 'ingreso', budget_id: null })}>
-            {esIngreso ? textos.volverAGastos : textos.cambiarAIngreso}
-          </Button>
         </fieldset>
       </form>
     </BottomSheet>

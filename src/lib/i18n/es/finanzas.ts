@@ -22,8 +22,14 @@ export const finanzas = {
     cuando: 'Cuándo',
     quienIngreso: 'Quién lo ha traído. Con «Familia» queda como algo que entra a la cuenta común. Los ingresos no cuentan en el reparto de abajo, que es solo de gastos.',
     quienGasto: 'Quién puso el dinero. Con «Familia» queda como gasto de la cuenta común. Farpi no lleva cuentas de quién debe qué a quién: solo enseña el reparto.',
-    cambiarAIngreso: 'Apuntar un ingreso',
-    volverAGastos: 'Volver a gastos',
+    /**
+     * Gasto o ingreso, **elegido arriba y a la vista** (27-12-2026). Era un botón al pie del formulario,
+     * «Apuntar un ingreso», debajo de los detalles plegados: quien venía a apuntar un ingreso escribía el
+     * importe y el concepto creyendo que era eso, y lo guardaba como gasto.
+     */
+    queEs: 'Qué es',
+    unGasto: 'Un gasto',
+    unIngreso: 'Un ingreso',
   },
   fijo: {
     editar: 'Editar fijo',
@@ -211,6 +217,15 @@ export const finanzas = {
     quedariaEseMes: 'quedaría ese mes',
     deMasEsteMes: 'de más este mes',
     quedaEsteMes: 'queda este mes',
+    /** Un mes que ya terminó habla en pasado: «queda este mes» mirando mayo desde junio no es verdad. */
+    gastadoEseMes: 'gastado ese mes',
+    quedoEseMes: 'quedó ese mes',
+    /** El mes de hoy cerrado a mano: sigue en presente (se sigue apuntando), pero dice que está cerrado. */
+    gastadoEsteMesCerrado: 'gastado este mes, ya cerrado',
+    quedaEsteMesCerrado: 'queda este mes, ya cerrado',
+    deMasEsteMesCerrado: 'de más este mes, ya cerrado',
+    /** La pastilla bajo el nombre del mes: en qué estado está el que se mira. */
+    estado: { enCurso: 'En curso', cerrado: 'Cerrado' },
     copiaVacia: 'De este mes no se guardó ningún fijo ni ninguna partida.',
     mesCerrado: 'Mes cerrado: los fijos y las partidas son los que había entonces.',
     previsionAbierta: 'Es lo que quedaría si nada cambia.',

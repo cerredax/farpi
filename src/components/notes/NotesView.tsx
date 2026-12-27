@@ -37,7 +37,7 @@ export function NotesView() {
   // último hijo: cualquier cosa añadida detrás lo rompía sin tocarlo.
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-5 lg:max-w-6xl lg:px-6">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6 lg:max-w-6xl lg:px-6 lg:pt-6 lg:space-y-5">
         <ViewHeader
           buscador={{
             value: s.busqueda,

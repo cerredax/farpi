@@ -9,6 +9,16 @@ export const notas: typeof es = {
   ningunaCoincideCon: (busqueda: string) => `Nothing matches “${busqueda}”`,
 
   fijada: 'Pinned',
+  tarjeta: {
+    copiar: 'Copy',
+    copiada: 'Copied',
+    noSePudoCopiar: 'Could not copy',
+    editar: 'Edit',
+    verEntera: 'Show all',
+    verMenos: 'Show less',
+    copiarLaNota: (titulo: string) => `Copy the note “${titulo}”`,
+    editarLaNota: (titulo: string) => `Edit the note “${titulo}”`,
+  },
 
   sheet: {
     nueva: 'New note',

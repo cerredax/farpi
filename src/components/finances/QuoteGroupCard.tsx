@@ -49,7 +49,7 @@ export function QuoteGroupCard({ grupo, hoy, onEdit, onStatus, onApuntar }: Quot
   return (
     <section
       aria-label={grupo.titulo}
-      className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm"
+      className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
     >
       <header className="flex items-baseline justify-between gap-2 border-b border-hairline px-4 py-3">
         <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{grupo.titulo}</h3>

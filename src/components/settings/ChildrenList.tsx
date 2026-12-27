@@ -31,7 +31,7 @@ export function ChildrenList({ kids, kind, onEdit, onAdd }: ChildrenListProps) {
   const textos = p[kind]
 
   return (
-    <div className="bg-white rounded-2xl border border-surface shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl border border-line shadow-sm overflow-hidden">
       {kids.length === 0 && (
         <div className="px-4 py-5 text-center">
           <p className="text-sm text-muted">{textos.vacio}</p>

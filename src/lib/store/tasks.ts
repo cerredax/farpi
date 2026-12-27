@@ -1,5 +1,6 @@
 import type { Task, TaskDraft } from '@/types'
 import { getNextOccurrence } from '../recurrence'
+import type { ResultadoDeMarcar } from '../marcar-tarea'
 import { db } from './db'
 
 export function getTasks(familyId: string): Task[] {
@@ -49,7 +50,7 @@ export function deleteTask(id: string): void {
   db.tasks = db.tasks.filter(t => t.id !== id)
 }
 
-export function toggleTask(id: string): void {
+export function toggleTask(id: string): ResultadoDeMarcar {
   const now = new Date().toISOString()
   db.tasks = db.tasks.map(t => {
     if (t.id !== id) return t
@@ -72,4 +73,6 @@ export function toggleTask(id: string): void {
     }
     return { ...t, due_date: next, updated_at: now }
   })
+  const marcada = db.tasks.find(t => t.id === id)
+  return { completed: marcada?.completed ?? false, due_date: marcada?.due_date ?? null }
 }

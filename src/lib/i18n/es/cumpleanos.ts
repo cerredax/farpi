@@ -18,4 +18,11 @@ export const cumpleanos = {
   nadieCon: (busqueda: string) => `Nadie con «${busqueda}» en el nombre`,
   editarElDe: (nombre: string) => `Editar el cumpleaños de ${nombre}`,
   cambiarFechaDe: (nombre: string) => `Cambiar la fecha de nacimiento de ${nombre} en Ajustes`,
+  /**
+   * Lo que hace tocar la fila, escrito al final de ella (27-12-2026): un cumpleaños apuntado se edita aquí
+   * mismo, y el de alguien de la casa se corrige en su ficha de Ajustes, de donde sale. Las dos filas eran
+   * iguales y llevaban a sitios distintos sin avisar.
+   */
+  accionEditar: 'Editar',
+  accionEnSuFicha: 'En su ficha',
 }

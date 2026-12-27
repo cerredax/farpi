@@ -12,6 +12,11 @@ export const tareas = {
   filtrarPorPersona: 'Filtrar por persona',
   todas: 'Todas',
   mias: 'Mías',
+  /**
+   * El filtro de las que no son de nadie en concreto (27-12-2026). Se llamaba «Familia», y al
+   * lado de «Todas» no se sabía cuál era cuál: las dos sonaban a «las de toda la casa».
+   */
+  compartidas: 'Compartidas',
   pendientes: 'Pendientes',
   completadas: 'Completadas',
   sinCoincidencias: 'Sin coincidencias',
@@ -23,8 +28,6 @@ export const tareas = {
     hoy: 'Hoy',
     /** El vencimiento de una tarea que no es de hoy: "15 ago". */
     formatoVencimiento: 'd MMM',
-    marcarPendiente: 'Marcar como pendiente',
-    marcarCompletada: 'Marcar como completada',
     hechaPor: (nombre: string) => `Hecha por ${nombre}`,
     eliminar: 'Eliminar',
     eliminarLaTarea: (titulo: string) => `Eliminar la tarea ${titulo}`,
@@ -52,8 +55,8 @@ export const tareas = {
   /** Marcar hecha una tarea cuyo vencimiento no es hoy. */
   fueraDeDia: {
     titulo: 'Confirmar tarea',
-    /** La fecha dentro de la frase: "15 de agosto". */
-    formatoFecha: "d 'de' MMMM",
+    /** La fecha dentro de la frase, con el día de la semana: "jueves 18 de junio". */
+    formatoFecha: "EEEE d 'de' MMMM",
     siMarcar: 'Sí, marcar como hecha',
     cancelar: 'Cancelar',
     /**

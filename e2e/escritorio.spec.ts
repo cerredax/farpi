@@ -64,7 +64,7 @@ async function columnasDeSeccion(page: import('@playwright/test').Page, titulo: 
 async function columnasDeTarjetas(page: import('@playwright/test').Page) {
   return page.evaluate(() => {
     const caja = [...document.querySelectorAll('div')].find(
-      el => el.className.toString().includes('space-y-3') && el.querySelectorAll(':scope > button').length >= 2
+      el => el.className.toString().includes('space-y-3') && el.querySelectorAll(':scope > button, :scope > article').length >= 2
     )
     if (!caja) return -1
     const cols = getComputedStyle(caja).gridTemplateColumns
@@ -255,9 +255,13 @@ test.describe('escritorio a 1440 px', () => {
     await expect(lista.getByRole('heading', { level: 3 })).toHaveCount(7)
     // Hoy tiene comidas en la demo: salen con su franja y el plato entero, y los días sin nada dicen «Sin menú».
     await expect(lista.getByRole('heading', { level: 3 }).first()).toContainText('Miércoles 17')
-    // El nombre del día es `NombreDelDia`, el mismo de la semana del móvil: hoy lleva «Hoy» detrás y en verde; los demás, no.
+    // El nombre del día es `NombreDelDia`, el mismo de la semana del móvil: hoy lleva «Hoy» detrás y en salmón (`hoy-strong`); los demás, no.
     await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveText(/^Miércoles 17\s*Hoy$/)
-    await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveCSS('color', 'rgb(89, 118, 86)')
+    await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveCSS('color', 'rgb(138, 74, 55)')
+    // Y la cabecera de hoy, sobre el fondo salmón de la rejilla y de la semana del móvil (`bg-hoy`), no sobre el verde
+    // de lo que se pulsa, que es lo que llevaba hasta el 27-12-2026.
+    await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveCSS('background-color', 'rgb(243, 226, 219)')
+    await expect(lista.getByRole('heading', { level: 3 }).nth(1)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(lista.getByRole('heading', { level: 3 }).nth(1)).toHaveText('Jueves 18')
     await expect(lista.getByText('Pollo al horno con patatas')).toBeVisible()
     await expect(lista.getByText('Sin menú').first()).toBeVisible()
@@ -341,8 +345,9 @@ test.describe('escritorio a 1440 px', () => {
     await page.locator('#event-date').fill('2026-08-11')
     await page.locator('#event-end-date').fill('2026-08-12')
     // `exact`: la pastilla del filtro de personas se llama "Esconder lo de
-    // María" y sin él el nombre casa con las dos.
-    await page.getByRole('button', { name: 'María', exact: true }).click()
+    // María" y sin él el nombre casa con las dos. Dentro del sheet: el de las tareas,
+    // cerrado, también lleva a María.
+    await page.getByRole('dialog', { name: 'Apuntar en el calendario' }).getByRole('button', { name: 'María', exact: true }).click()
     await page.locator(GUARDAR_EVENTO).click()
     await page.waitForTimeout(700)
 

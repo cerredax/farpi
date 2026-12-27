@@ -40,6 +40,7 @@ export function MealsView() {
         open={s.copySheetOpen}
         sourceDate={s.copySourceDate}
         sourceMeals={s.copySourceMeals}
+        comidas={s.meals}
         onClose={() => s.setCopySheetOpen(false)}
         onCopy={s.copyMealDay}
       />
@@ -49,7 +50,7 @@ export function MealsView() {
   return (
     <>
       {/* ── Mobile layout ───────────────────────────────────────────── */}
-      <div className="lg:hidden max-w-lg mx-auto px-4 py-6 space-y-5">
+      <div className="lg:hidden max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6">
         {/* Sin buscador: el menú es de esta semana y cabe entero en la
             pantalla, así que no hay nada que buscar. La fila es la misma que la
             de Listas, Tareas y Documentos. */}

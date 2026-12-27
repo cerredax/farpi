@@ -78,11 +78,19 @@ export function tramoDelEvento(event: Event, dia: string): { inicio: number; fin
  * Se agrupan en racimos —tramos seguidos donde cada evento toca al anterior— y
  * el ancho se decide por racimo, no por todo el día: dos citas solapadas por la
  * mañana no tienen por qué estrechar la de la tarde.
+ *
+ * `minutosMinimos` es lo que **ocupa en pantalla** una cita muy corta: en el móvil
+ * ningún bloque baja de 44 px (media hora del eje), así que una de quince minutos
+ * se dibuja como de treinta y, si otra empieza justo al acabar, la taparía y se
+ * llevaría sus toques. Con él, las dos se reparten el ancho como cualquier pareja
+ * que se pisa. Solo cuenta para repartir: el bloque conserva su inicio y su fin.
  */
-export function repartirSolapados(events: Event[], dia: string): BloqueDia[] {
+export function repartirSolapados(events: Event[], dia: string, minutosMinimos = 0): BloqueDia[] {
   const tramos = events
     .map(event => ({ event, ...tramoDelEvento(event, dia) }))
     .sort((a, b) => a.inicio - b.inicio || a.fin - b.fin)
+  // Hasta dónde llega lo que se dibuja, que puede ser más que la cita.
+  const ocupaHasta = (t: { inicio: number; fin: number }) => Math.max(t.fin, t.inicio + minutosMinimos)
 
   const bloques: BloqueDia[] = []
   let racimo: BloqueDia[] = []
@@ -99,14 +107,14 @@ export function repartirSolapados(events: Event[], dia: string): BloqueDia[] {
     if (tramo.inicio >= finDelRacimo && racimo.length > 0) cerrarRacimo()
 
     // Primera columna que haya quedado libre a esa hora; si no hay, una nueva.
-    const ocupadas = new Set(racimo.filter(b => b.fin > tramo.inicio).map(b => b.columna))
+    const ocupadas = new Set(racimo.filter(b => ocupaHasta(b) > tramo.inicio).map(b => b.columna))
     let columna = 0
     while (ocupadas.has(columna)) columna++
 
     const bloque: BloqueDia = { ...tramo, columna, columnas: 1 }
     racimo.push(bloque)
     bloques.push(bloque)
-    finDelRacimo = Math.max(finDelRacimo, tramo.fin)
+    finDelRacimo = Math.max(finDelRacimo, ocupaHasta(tramo))
   }
   cerrarRacimo()
 
@@ -140,4 +148,30 @@ export function rangoHorario(bloques: { inicio: number; fin: number }[], ahora?:
   }
 
   return { desde, hasta }
+}
+
+/**
+ * Cuántas columnas de día se ven **enteras** en el ancho que deja el canal de las horas, y cuánto
+ * tiene que medir cada una para llenarlo justo. Con un ancho fijo de 110 px, a 390 px se veían tres
+ * columnas y un pico de la cuarta, y al deslizar la primera quedaba a medias bajo el canal: repartir
+ * el ancho entre las que caben deja el borde de cada día en su sitio, y el eje se ajusta a ellos.
+ *
+ * `ancho` es `null` cuando caben todas: entonces se reparten el sitio (`1fr`) y no hay nada que
+ * deslizar. También sin medir todavía (ancho de cero o menos, en el servidor): ahí manda el CSS.
+ */
+export function columnasALaVista(anchoUtil: number, dias: number, minimo: number): { cuantas: number; ancho: number | null } {
+  if (anchoUtil <= 0 || dias <= 0) return { cuantas: dias, ancho: null }
+  const caben = Math.max(1, Math.floor(anchoUtil / minimo))
+  if (caben >= dias) return { cuantas: dias, ancho: null }
+  return { cuantas: caben, ancho: anchoUtil / caben }
+}
+
+/**
+ * La primera columna que se ve, por lo desplazado que está el eje. Redondea porque el desplazamiento
+ * se ajusta a una columna (`scroll-snap`), pero a medio gesto cae entre dos; y nunca pasa de la que
+ * deja ver las últimas, que es hasta donde llega el eje.
+ */
+export function primeraALaVista(desplazado: number, anchoColumna: number, dias: number, cuantas: number): number {
+  if (anchoColumna <= 0) return 0
+  return Math.max(0, Math.min(dias - cuantas, Math.round(desplazado / anchoColumna)))
 }

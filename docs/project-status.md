@@ -26,17 +26,17 @@ recomendado».
 
 ### Pantallas
 
-- **Inicio**: la tarjeta del día (saludo con el tiempo de hoy a su lado, cuál es el siguiente plan y cuánto
+- **Inicio**: la tarjeta del día (saludo con el tiempo de hoy, que dice de qué ciudad es y abre el detalle de hoy; cuál es el siguiente plan y cuánto
   falta, cumpleaños, planes, tareas y menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
   celdas del calendario (tiempo, puntos de quién tiene algo, ausencias) y debajo el detalle del día
-  elegido, que arranca en mañana a cualquier hora, y **el `+` para apuntar un plan, una tarea o algo de la
+  elegido, que arranca en mañana a cualquier hora y lo dice («Mañana · Jueves 18 de junio», «Hoy · …»), y **el `+` para apuntar un plan, una tarea o algo de la
   compra va arriba, a la derecha de la cabecera de la tarjeta de hoy**. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
   tareas al lado y los cumpleaños debajo. La tarjeta de hoy es una superficie blanca con
   el saludo en pequeño. Los planes
   que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
   la hora en verde. Cuando terminan todos los planes con hora, se pliegan en «Ver los planes
   terminados». Los de todo el día siguen visibles. «Tareas de hoy» reúne hasta cuatro tareas
-  en filas compactas en móvil y cada una dice desde cuándo está
+  en filas compactas en móvil, con su dueño, y cada una dice desde cuándo está
   atrasada; lo atrasado se arrastra a hoy. En móvil, si hay más de dos franjas apuntadas, el menú
   adelanta comida y cena cuando las hay y deja desplegar el resto. Tocar
   un plan lo abre en edición. «Listas de casa» enseña **las tres primeras cosas de la cesta
@@ -49,24 +49,43 @@ recomendado».
 - **Calendario**: eventos, series (semanales, anuales y cada dos semanas, con o sin fecha de fin),
   vacaciones y descansos como franja, festivos y cumpleaños. Vistas Mes, Semana, Día y Agenda
   (por días o por persona). **El móvil abre en Semana, que empieza hoy** (siete días seguidos, sin
-  los pasados); el escritorio abre en Mes, y su semana también empieza hoy. Elegir un día del
-  mes enseña qué hay ese día y ofrece apuntar ahí.
+  los pasados); el escritorio abre en Mes, y su semana también empieza hoy. **En la semana del
+  móvil caben columnas enteras** (tres a los 412 px de la suite, encajadas al desplazar) y encima una tira con los
+  siete días marca los que están a la vista y lleva a cualquiera. **Tocar un día —en la tira o en la
+  cabecera de su columna— lo elige**: el `+` propone ese día, el formulario dice a cuál va («Se
+  apunta el martes 23 de junio · Cambiar el día») y Día abre en él. Elegir un día del
+  mes enseña qué hay ese día y ofrece apuntar ahí. **En Día y Semana del móvil, la cabecera del
+  calendario (y en Semana la tira de los días) se queda pegada** al bajar por el eje.
   En móvil se pasa de mes o de día con el dedo y aparece «Hoy» cuando lo mirado no contiene hoy.
   - **Hoy es la celda entera en salmón claro** y el mismo salmón en agenda, panel del día y cabecera
     de Día y Semana; el día elegido lleva un aro verde. Lo que ya ha pasado se ve más apagado
     (`eventoYaPasado`, en `lib/events.ts`); vacaciones, descansos y festivos no se apagan.
   - **En móvil, el mes es un mapa limpio**: una marca por persona y clase (círculo los planes,
-    cuadrado las tareas; de 9 px, con el tiempo de la celda en gris para que mande lo que hay), ausencias como línea fina y debajo solo el panel del día elegido más
+    cuadrado las tareas; de 9 px, con el tiempo de la celda en gris para que mande lo que hay; de las tres
+    marcas que caben, **una se guarda para las tareas** aunque haya más planes, `marcasVisibles`), ausencias como línea fina y debajo solo el panel del día elegido más
     «Ver todo lo que viene». En escritorio el mes se lleva el ancho (con la agenda al lado desde
     1400 px) y la celda dice la hora de cada cosa.
   - «Vacaciones y descansos» va por personas y plegado; «Cumpleaños» también, con número en el
     título. Si no queda nadie disponible, el día lleva una sola franja amarilla.
   - Pulsar un hueco del eje en Día y Semana abre el alta con esa hora; doble clic en el mes o en la
     fecha de la agenda abre el alta de ese día.
-  - Un plan con hora puede pedir **aviso antes** («30 minutos antes», ver Notificaciones).
+  - **En el móvil, el eje de Día y Semana se toca entero**: la hora mide 88 px y ningún plan baja de
+    44×44; los que son cortos o van seguidos y no caben uno debajo de otro se reparten el ancho, y
+    cada plan de todo el día es un botón de 44 px. Tocar un plan lo edita y tocar justo fuera
+    apunta en ese hueco. Desde `lg`, la hora y el suelo de 28 px siguen como estaban.
+  - Un plan con hora puede pedir **aviso antes** («30 minutos antes», ver Notificaciones); el
+    formulario dice siempre si avisa y a quién («Sin aviso» si no).
+  - Las tareas del día salen en el calendario con su casilla: **«N tareas» en Día y Semana abre
+    las de ese día**, y el alta del calendario ofrece **«Una tarea»**, que abre el formulario de la
+    tarea con el día elegido. El buscador de Agenda encuentra también las tareas con fecha
+    pendientes («· Plan» / «· Tarea» junto a cada resultado).
   - En Agenda y en el detalle del día, cada cita tiene un área de toque de al menos 44 px
-    y el título admite hasta dos líneas en móvil. «Por persona» muestra el mes en la
+    y el título admite hasta dos líneas en móvil. En Agenda, la fecha y el tiempo van en una
+    fila encima de lo que pasa ese día. «Por persona» muestra el mes en la
     primera fecha de cada grupo y cada vez que cambia.
+  - Lo que es de «Familia» lleva la etiqueta en neutro —también el rótulo de su grupo en «Por
+    persona»— y el color del plan aparte; una tarea de
+    prioridad alta lleva una bandera (`MarcaPrioridad`) en Inicio, Tareas y el calendario.
   - `lib/agenda.ts` prepara el tramo de Agenda por fechas locales. Incluye
     el último día entero y los planes que empiezan antes del tramo y siguen dentro de él.
   - El alta desde la cabecera usa una fecha del mes visible. Un plan con las horas en
@@ -74,22 +93,38 @@ recomendado».
     mientras se busca en todo el calendario.
   - **El tiempo** de una ciudad por familia (Ajustes → Casa, solo un admin; `families.weather_*`),
     de Open-Meteo y siempre a través de `/api/tiempo`. Chip en Agenda, Semana, Día, el panel del
-    día y **cada celda del mes**, en una línea: abajo del todo con `máx/mín°` en móvil, y a la derecha del número en escritorio con la lluvia desde `xl`. 16 días de
-    previsión: lo demás no lleva nada. **Hora a hora los tres primeros días**: en Día, bajo cada
-    hora del eje con su porcentaje de lluvia; en Semana, el porcentaje del día y `16–19 h`
+    día y **cada celda del mes**, en una línea: abajo del todo con la máxima en móvil, y a la derecha del número en escritorio con la mínima y la lluvia desde `xl`. 16 días de
+    previsión: lo demás no lleva nada. **Hora a hora los tres primeros días**: en Día, plegado bajo
+    «Por horas» (cada hora del eje con su porcentaje de lluvia) y, sin desplegar, las horas de lluvia
+    como bandas azules sobre el eje, **una por tramo** con su rótulo; en Semana, el porcentaje del día y `16–19 h`
     en la cabecera de cada día (el día solo en su fila, el dibujo con las temperaturas en la siguiente y
     la lluvia debajo, solo si la hay: el 0 % no se dice) **y el de
-    cada hora en que llueve (desde el 20 %) dentro de la columna**; en Inicio, una línea a la
-    derecha del saludo, en el móvil y en escritorio (`🌧️ 🌡18°/14° · 💧57 % · 16–19 h`), con la **fecha de hoy en la cabecera de la app**. El móvil de Inicio es compacto: la
+    cada hora en que llueve (desde el 20 %, con su `%`) dentro de la columna**. La lluvia se dice
+    **por tramos** (`tramosDeLluvia`): «de 8 a 9 y de 17 a 19 h», o «intermitente» con más de dos.
+    En Inicio, junto al saludo, «🌧️ Madrid · 18°/14°» y debajo «Lluvia posible de 16 a 19 h · hasta
+    57 %» (el porcentaje es el más alto de esas horas), con la **fecha de hoy en la cabecera de la app**.
+    El detalle del día distingue el 0 % («sin lluvia»), que no haya dato y que aún no haya horas, y el
+    panel de hoy enlaza a Ajustes → Casa, donde se cambia la ciudad. El móvil de Inicio es compacto: la
     cabecera de la tarjeta, una fila por plan y filas de 44 px en la compra y las tareas. Sin ciudad o con el
     proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola (las
     horas también, con una llamada de prueba); sin probar contra Open-Meteo desde la app servida**
     (ver «Para retomar»).
 - **Tareas**: recurrencia, prioridad, dueño (un adulto o un hijo), quién la marcó y filtro por
-  persona. El vencimiento es solo el campo de fecha. Buscar enseña también las completadas. Una
+  persona («Compartidas» son las de nadie en concreto, «Todas» todas). **Una tarea es una casilla
+  cuadrada** (`CasillaTarea`) en Inicio, Tareas y el calendario: vacía si falta, verde con tic si
+  está hecha; la lista de la compra sigue con su círculo y su `+`. Tocar el título edita y tocar la
+  casilla marca, en todas partes. **Marcar una tarea con fecha distinta de hoy pide confirmar**
+  con su nombre y su fecha, desde cualquier sitio (`pideConfirmarAlMarcar`, `useTareaAMano`). Una
+  que se repite dice qué ha pasado con lo que devuelve el repositorio: «Hecha hoy · Próxima vez,
+  mañana», con «Deshacer». La tarjeta se lee en un orden fijo: título y bandera de prioridad alta; de quién, cuándo
+  vence y si se repite; las notas al final. El vencimiento es solo el campo de fecha; «Hoy» va en el
+  salmón de hoy y el rojo queda para lo atrasado. Buscar enseña también las completadas. Una
   tarea que no se guarda no se pierde: el formulario espera y se queda abierto.
 - **Listas**: lo que falta arriba y lo ya comprado debajo como catálogo (se vuelve a pedir con un
-  `+`, no con un tic). Las tarjetas adelantan hasta tres productos pendientes en dos líneas.
+  `+`, no con un tic), cada grupo en una sola tarjeta con filetes entre filas. Las unidades se ven
+  siempre (también el 1) y sumar una es «+1»; marcar dice el producto («“Pan de molde” ya no falta»)
+  con «Deshacer». Las tarjetas del
+  índice adelantan hasta tres productos pendientes en dos líneas.
   Se apunta escribiendo **arriba de la lista** (desde el 24-12-2026), con sugerencias del historial debajo del campo; el sheet sirve
   para editar y para apuntar desde Inicio. La fila solo tiene marcar y unidades; mover y borrar
   están en el sheet. **Compartir** lo pendiente con el diálogo del sistema es un botón de la cabecera de Listas, **de todas las listas a la vez** (un solo mensaje, cada lista bajo su nombre), y no de cada lista.
@@ -119,20 +154,24 @@ recomendado».
   si acaba sin texto, lo dice; en una lista una pausa no corta la grabación. Eso tampoco está probado
   con voz real: `useDictado` expone `fase` a partir de los avisos del navegador (`onaudiostart`, `onspeechstart`…). El micrófono se corta
   si la página pasa a segundo plano y a los 60 s de estar abierto; `/privacidad` lo dice.
-- **Comidas**: día y semana, copiar día, y cinco franjas que se activan por familia en Ajustes
+- **Comidas**: día y semana, copiar día (que avisa antes de qué franjas sustituye, o en cuántos días
+  y cuántos ya tenían menú al repetirlo, `loQueSustituyeLaCopia`), y cinco franjas que se activan por familia en Ajustes
   (apagar una no borra lo apuntado). `Comedor` entra apagado. Comida y comedor llevan primero,
   segundo y postre. En móvil se pasa de semana. En escritorio una semana vacía solo enseña
-  «Añadir» el día de hoy.
-- **Documentos**: subir, abrir, editar y borrar, con aviso de caducidad. Once categorías
+  «Añadir» el día de hoy. Hoy va en salmón en la rejilla, en la semana del móvil y en el menú en lista.
+- **Documentos**: subir, abrir, editar y borrar, con aviso de caducidad. **Tocar la tarjeta abre
+  el archivo**; la ficha se edita con su propio botón, «Ficha». Once categorías
   (`DOC_CATEGORIES`, con su emoji); el filtro solo ofrece las que tienen papeles y enseña cuatro
   más «+N más». El sheet espera a que el archivo haya subido y conserva el borrador si falla. Una
   ficha sin dueño lo dice. El archivo sale con su extensión.
-- **Notas**: título, texto libre, emoji y fijar arriba; se leen enteras en la tarjeta y se copian
-  desde su formulario. No salen en Inicio. Es texto plano protegido solo por la RLS (la
+- **Notas**: título, texto libre, emoji y fijar arriba; se leen en la tarjeta («Ver entera» si es
+  larga) y **se copian desde la tarjeta**, sin abrir el formulario, que se abre con «Editar». No salen en Inicio. Es texto plano protegido solo por la RLS (la
   política de privacidad avisa de que Farpi no es un gestor de contraseñas).
 - **Cumpleaños** (`/birthdays`, en «Más»): los doce meses que vienen, repartidos por meses y con
-  buscador; junta los de casa (de su fecha de nacimiento) y los apuntados. Las filas se tocan y
-  editar una serie anual edita la serie entera.
+  buscador; junta los de casa (de su fecha de nacimiento) y los apuntados. Cada fila dice el nombre
+  entero primero y la fecha y la edad debajo. Las filas se tocan y dicen qué pasará: «Editar» los
+  apuntados, «En su ficha ›» los de casa (su fecha está en Ajustes). Editar una serie anual edita la
+  serie entera.
 - **Finanzas** (`/finances`, en «Más»): cuatro pestañas, **«Este mes», «Estadísticas», «Fijos» y
   «Presupuestos»**, con el dinero en céntimos enteros y siempre positivos (el `kind` separa
   gasto de ingreso). No hay saldos entre adultos ni conexión con ningún banco.
@@ -140,14 +179,16 @@ recomendado».
     queda), las partidas plegadas («quedan 355 €») y el día a día por días, con buscador en todos
     los meses y sugerencias de lo que la casa apunta a menudo. Cada mes enseña lo que valía
     entonces: el mes en curso refleja la plantilla (con el ajuste de ese mes si lo hay) y un mes
-    cerrado enseña su copia congelada. Lo congelado es el plan, no el día a día: en un mes
+    cerrado enseña su copia congelada; una píldora junto a la cuenta dice «En curso» o «Cerrado», y
+    las cifras van en `tabular-nums`. La frase de la cifra sigue a la píldora: el mes en curso
+    cerrado a mano dice «queda este mes, ya cerrado» (`fraseDelSaldo`). Lo congelado es el plan, no el día a día: en un mes
     cerrado se apunta pero no se editan fijos ni partidas. El cierre lo hacen el cron diario y
     la app al arrancar, y se puede adelantar a mano. Un mes pasado se puede poner a cero, y los
     apuntes de un mes se pueden borrar de una vez.
-    El alta empieza por el importe, con los atajos habituales antes del concepto opcional.
+    El alta empieza por **elegir arriba si es «Un gasto» o «Un ingreso»** y luego el importe, con los atajos habituales antes del concepto opcional.
     Partida, fecha y persona se resumen en un bloque plegable; al editar o apuntar en otro
     mes empieza abierto. No se asigna ninguna partida hasta elegirla o tocar un atajo.
-    «Apuntar un ingreso» es una acción secundaria que suelta la partida elegida.
+    Pasar a ingreso suelta la partida elegida.
   - **Estadísticas**: siete bloques (tres del año natural, el ritmo del mes, los meses, el
     desglose y cada 100 € que entran), todo SVG a mano, sin librerías.
   - **Fijos**: la plantilla de lo que entra y sale todos los meses, y las partidas. «Entra» es
@@ -160,12 +201,15 @@ recomendado».
     BBVA, leído en el navegador. Nada entra sin confirmarlo; de la cuenta solo se guardan los
     cuatro últimos dígitos.
 - **Ajustes**: familia (miembros, invitaciones, hijos y adultos sin cuenta, roles, cerrar una
-  familia), casa (franjas de comida), cuenta (contraseña, copia de seguridad, borrar cuenta),
-  sincronización (Drive y avisos) y legal. En móvil es un índice de filas; en escritorio,
-  pestañas de pie. **Solo ofrece lo que puedes hacer**: lo de administrador no se enseña a un
+  familia), casa (franjas de comida y **ciudad del tiempo**), cuenta (los avisos de este dispositivo
+  y **su prueba**, idioma, contraseña, copia de seguridad, borrar cuenta), sincronización (Drive) y
+  legal. En móvil es un índice de filas, cada una con una línea que dice qué hay dentro; en escritorio,
+  pestañas de pie. Sus bloques llevan el rótulo de sección del resto de la app (`CardSection`).
+  **Solo ofrece lo que puedes hacer**: lo de administrador no se enseña a un
   `member`. Cerrar sesión deja en la portada.
 - **Navegación**: `BottomNav` en móvil con «Más» (Cumpleaños, Notas, Finanzas, Documentos,
-  Ajustes y cerrar sesión) y `SideNav` desde `lg:`. El `+` de alta vive en `ViewHeader` en las seis
+  Ajustes y cerrar sesión; la pestaña se marca activa dentro de cualquiera de ellas) y `SideNav`
+  desde `lg:`. El `+` de alta vive en `ViewHeader` en las seis
   pantallas de contenido, y es `BotonAlta`, el mismo que llevan Inicio, el calendario y Comidas en
   escritorio.
 - Guardar confirma («Guardado»), borrar desde una fila pide un segundo toque, cuatro borrados
@@ -261,13 +305,15 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1315 tests con el runner de Playwright** (único runner): **949 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **366 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1409 tests con el runner de Playwright** (único runner): **996 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **413 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `inicio.spec.ts` (la tarjeta del día, la semana,
-  la compra a la vista y el `+`), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
+  la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
+  cabecera pegada, la casilla y su confirmación desde Inicio, Tareas y Agenda, «N tareas», «Una
+  tarea», el buscador con tareas y los arreglos de las demás pantallas), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1315 pruebas correctas y ninguna saltada** (27-12-2026),
+  Validación actual: suite completa con **1409 pruebas correctas y ninguna saltada** (27-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`
@@ -278,7 +324,13 @@ recomendado».
   `e2e/movil.spec.ts`); el suelo duro es 24 px (WCAG 2.5.8). Única excepción: el correo inline del
   texto de Omar.
   La pasada a 390×844 espera la cabecera y las fuentes antes de comprobar el ancho,
-  los sheets cerrados y ambos mínimos de toque en una sola visita por ruta.
+  los sheets cerrados y ambos mínimos de toque en una sola visita por ruta. Se mide la caja, sin
+  área ampliada (`area-de-toque` ya no existe), y donde un control tiene vecinos pegados —los
+  planes del eje, «Copiar menú», el lápiz de una comida, el nombre de un ítem— se mira además a
+  quién llega un toque a un píxel de cada borde.
+- **Espaciado del móvil**: 20 px de la barra de arriba a la primera fila, 16 a los lados y 24 entre
+  secciones; el calendario va de borde a borde por densidad. Lo mide `e2e/movil.spec.ts` en las
+  diez secciones.
 - Foco de teclado propio (`:focus-visible` en `primary-strong`), sheets que atrapan y devuelven el
   foco, regiones de aviso siempre en el DOM, errores de escritura en castellano
   (`src/lib/errores.ts`) y ningún botón de guardar nace apagado por un campo vacío.
@@ -365,6 +417,12 @@ En orden. Lo de abajo explica cada punto.
    y el `check`) ya está aplicado y el arnés de RLS en verde; lo que falta es lo que solo se ve con
    sesión y datos reales. Con `npm run build && npm run start`: elegir una ciudad en Ajustes → Casa
    y mirar que salen los chips (lista en `docs/testing-checklist.md`, «El tiempo»).
+0c. **Probar con datos reales lo de la revisión de usabilidad del 27-12-2026**, que solo se ha visto en
+   modo demo. Sobre todo **marcar una tarea que se repite contra Supabase**: `toggleTask` devuelve
+   ahora `{ completed, due_date }` también en `supabase-repos/tasks.ts`, y de ahí sale «Hecha hoy ·
+   Próxima vez, …»; la suite solo pasa por el mock. Y en un móvil de verdad: la cabecera pegada del
+   calendario en Safari de iOS y en la TWA, copiar una nota desde la tarjeta (el portapapeles pide
+   permiso distinto en iOS) y abrir un documento desde su tarjeta en la TWA.
 1. **Smoke con una cuenta nueva en `www.farpi.app`** (`docs/produccion.md`, §5): registro con un
    correo nuevo, confirmación por email, crear familia, crear un evento, invitar a una segunda
    persona y cerrar sesión. La última pasada entera fue el 15-09-2026. El 19-10-2026 se probó
@@ -415,7 +473,13 @@ En orden. Lo de abajo explica cada punto.
    Ya están subidas a la ficha (comprobado en la ficha pública el 19-10-2026), pero **en otro
    orden**: Inicio, Calendario, Comidas, Finanzas, Documentos, Listas, Notas y Tareas. Reordenarlas
    en Console para que Listas sea la tercera.
-7. Sin prisa: reglas por comercio al importar (quitarían la Beta), el mes fantasma por la app y una
+7. **Tres o más planes a la vez en la semana del móvil.** Cada uno se lleva un tercio de una columna de
+   ~107 px: miden 33 de ancho (medido a 390 px con tres de 15:00 a 16:00), por debajo de 44. Con
+   dos (el caso de las pruebas) miden 51. Falta decidir qué hacer —agruparlos en un «+2» o mandar
+   a la vista Día—; en Día, con la columna entera, miden 107. Tampoco se ha tocado el escritorio: a 1440 px siguen por debajo
+   de 44 las pastillas de vista del calendario (28), las franjas y bloques del eje (28-31, el
+   suelo de escritorio) y los enlaces de `SideNav` (40).
+8. Sin prisa: reglas por comercio al importar (quitarían la Beta), el mes fantasma por la app y una
    sección de ayuda.
 
 ### 1. Hay que tener un aparato delante

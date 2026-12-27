@@ -46,15 +46,19 @@ export function WeekList({ weekDays, slots, mealsByCell, onCreate, onEdit, onCop
         const tieneComidas = hasMealsForDate(dayKey)
 
         return (
-          <Card key={dayKey} padded={false} className={esHoy ? 'ring-1 ring-primary/30' : undefined}>
-            <div className={`flex items-center justify-between px-4 py-2.5 border-b border-hairline ${esHoy ? 'bg-primary-tint' : ''}`}>
+          // Hoy, en el salmón de «hoy» de toda la app (27-12-2026; era el verde, que se queda para lo que se pulsa).
+          <Card key={dayKey} padded={false} className={esHoy ? 'ring-1 ring-accent/40' : undefined}>
+            {/* «Copiar menú» mide 44 px de alto (27-12-2026; eran 25) y la cabecera no crece: el relleno
+                vertical lo pone el botón y no la fila. La fila deja 8 px a la derecha (`pr-2`) y no 16
+                porque el botón ya trae su relleno: así la palabra acaba cerca del lápiz y del `+` de debajo. */}
+            <div className={`flex min-h-11 items-center justify-between pl-4 pr-2 border-b border-hairline ${esHoy ? 'bg-hoy' : ''}`}>
               <NombreDelDia day={day} esHoy={esHoy} />
               <button
                 type="button"
                 onClick={() => onCopyDay(dayKey)}
                 disabled={!tieneComidas}
                 aria-label={t.copiarMenuDel(format(day, formatos.diaCorto, { locale }))}
-                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                className={`flex min-h-11 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
                   tieneComidas ? 'text-primary-strong hover:bg-primary-tint' : 'text-faint cursor-not-allowed'
                 }`}
               >

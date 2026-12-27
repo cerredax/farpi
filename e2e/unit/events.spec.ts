@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { initDraft } from '@/components/calendar/useEventSheet'
 import { antelacionDelAviso, borradorDeEvento, daysBetween, eventoYaPasado, eventCoversDay, eventTitleOr, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, isAbsence, isHoliday, isPersonAvailableOnDay, isPersonOffOnDay, isPlan, isRangeKind, isRestDay, isVacation, planYaPasado, siguientePlan, topeDeFranjas, vacationEdges, vacationLength } from '@/lib/events'
-import { marcasDelDia } from '@/components/calendar/DayActivity'
+import { marcasDelDia, marcasVisibles } from '@/components/calendar/DayActivity'
 import type { FamilyMember } from '@/types'
 import { event } from './fixtures'
 
@@ -588,5 +588,29 @@ test.describe('borradorDeEvento', () => {
   test('es lo mismo que abre el formulario de edición', () => {
     const e = event({ start_at: '2026-08-10T09:00:00', remind_before_minutes: 60 })
     expect(initDraft('edit', e, undefined)).toEqual(borradorDeEvento(e))
+  })
+})
+
+// Tres planes de tres personas y una tarea: la tarea no puede caerse de la celda.
+test.describe('marcasVisibles', () => {
+  const plan = (color: string) => ({ color, tarea: false, pasado: false })
+  const tarea = (color: string) => ({ color, tarea: true, pasado: false })
+
+  test('con tres planes y una tarea, la tarea se queda y sale un plan', () => {
+    const r = marcasVisibles([plan('a'), plan('b'), plan('c'), tarea('d')])
+    expect(r).toHaveLength(3)
+    expect(r.map(m => m.tarea)).toEqual([false, false, true])
+  })
+
+  test('con sitio de sobra no se quita nada', () => {
+    expect(marcasVisibles([plan('a'), tarea('b'), tarea('c')]).map(m => m.color)).toEqual(['a', 'b', 'c'])
+  })
+
+  test('sin tareas son los tres primeros planes, como antes', () => {
+    expect(marcasVisibles([plan('a'), plan('b'), plan('c'), plan('d')]).map(m => m.color)).toEqual(['a', 'b', 'c'])
+  })
+
+  test('solo tareas: hasta tres', () => {
+    expect(marcasVisibles([tarea('a'), tarea('b'), tarea('c'), tarea('d')])).toHaveLength(3)
   })
 })

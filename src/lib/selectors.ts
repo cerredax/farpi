@@ -481,6 +481,37 @@ export function selectEventMatches(events: Event[], query: string): Event[] {
 }
 
 /**
+ * Las tareas que se pintan en un día del calendario: las que vencen ese día y, en hoy,
+ * también las atrasadas (lo atrasado se arrastra a hoy). Fechas en yyyy-MM-dd.
+ */
+export function selectTareasDelDia(tasks: Task[], dia: string, hoy: string): Task[] {
+  return tasks.filter(t => t.due_date && (t.due_date < hoy ? dia === hoy : t.due_date === dia))
+}
+
+/** Un resultado del buscador de la agenda: un plan o una tarea, con la fecha por la que se ordena. */
+export type CoincidenciaDeAgenda =
+  | { tipo: 'plan'; fecha: string; event: Event }
+  | { tipo: 'tarea'; fecha: string; task: Task }
+
+/**
+ * Lo que encuentra el buscador del calendario: **los planes y las tareas pendientes con
+ * fecha** (27-12-2026), juntos y por fecha. Buscando «seguro» salía la cita del seguro y
+ * no «Renovar el seguro del coche», que vence el mismo mes y está en el mismo calendario:
+ * la agenda pinta las tareas en su día, y el buscador era lo único que no las veía. Las
+ * hechas y las sin fecha no: el calendario tampoco las pinta. A igual día, el plan
+ * primero, como en la fila del día.
+ */
+export function selectAgendaMatches(events: Event[], tasks: Task[], query: string): CoincidenciaDeAgenda[] {
+  if (!normalizaParaBuscar(query.trim())) return []
+  const planes: CoincidenciaDeAgenda[] = selectEventMatches(events, query)
+    .map(event => ({ tipo: 'plan', fecha: event.start_at.slice(0, 10), event }))
+  const tareas: CoincidenciaDeAgenda[] = selectTaskMatches(tasks.filter(t => !t.completed && !!t.due_date), query)
+    .map(task => ({ tipo: 'tarea', fecha: task.due_date!, task }))
+  return [...planes, ...tareas].sort((a, b) =>
+    a.fecha.localeCompare(b.fecha) || (a.tipo === b.tipo ? 0 : a.tipo === 'plan' ? -1 : 1))
+}
+
+/**
  * Qué hay dentro de una familia, dicho en palabras: "3 personas, 12 eventos y 2
  * documentos", para el aviso de cerrarla. Devuelve `null` si no hay nada.
  */

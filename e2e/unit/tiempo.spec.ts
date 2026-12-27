@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import {
   ciudadesDeDemo,
+  cuandoLlueve,
   consultaDeCiudad,
   coordenadasDeLaPeticion,
   DIAS_CON_HORAS,
@@ -18,7 +19,8 @@ import {
   redondearCoordenada,
   tiempoPorDia,
   tiempoPorHora,
-  ventanaDeLluvia,
+  tramosDeLluvia,
+  resumenDeLluvia,
   type EstadoDelTiempo,
   type TiempoDeLaHora,
 } from '@/lib/tiempo'
@@ -267,32 +269,62 @@ test.describe('leer el tiempo hora a hora', () => {
 })
 
 test.describe('cuándo llueve', () => {
-  test('de la primera hora lluviosa a la última, con la hora en que acaba', () => {
-    expect(ventanaDeLluvia([hora(15, 10), hora(16, 60), hora(17, 80), hora(18, 50), hora(19, 5)])).toEqual({ desde: 16, hasta: 19 })
+  test('un tramo de horas seguidas, con la hora en que acaba', () => {
+    expect(tramosDeLluvia([hora(15, 10), hora(16, 60), hora(17, 80), hora(18, 50), hora(19, 5)])).toEqual([{ desde: 16, hasta: 19 }])
     // Una sola hora: de 17 a 18.
-    expect(ventanaDeLluvia([hora(17, 90)])).toEqual({ desde: 17, hasta: 18 })
+    expect(tramosDeLluvia([hora(17, 90)])).toEqual([{ desde: 17, hasta: 18 }])
   })
 
-  test('sin horas, o sin ninguna lluviosa, no hay ventana', () => {
-    expect(ventanaDeLluvia(undefined)).toBeNull()
-    expect(ventanaDeLluvia([])).toBeNull()
-    expect(ventanaDeLluvia([hora(16, 5), hora(17, 39), hora(18, null)])).toBeNull()
+  test('sin horas, o sin ninguna lluviosa, no hay tramos', () => {
+    expect(tramosDeLluvia(undefined)).toEqual([])
+    expect(tramosDeLluvia([])).toEqual([])
+    expect(tramosDeLluvia([hora(16, 5), hora(17, 39), hora(18, null)])).toEqual([])
+    expect(resumenDeLluvia([hora(16, 5)])).toBeNull()
   })
 
   test(`el umbral es ${LLUVIA_POR_HORAS} %: justo en él ya cuenta, un punto por debajo no`, () => {
-    expect(ventanaDeLluvia([hora(12, LLUVIA_POR_HORAS)])).toEqual({ desde: 12, hasta: 13 })
-    expect(ventanaDeLluvia([hora(12, LLUVIA_POR_HORAS - 1)])).toBeNull()
+    expect(tramosDeLluvia([hora(12, LLUVIA_POR_HORAS)])).toEqual([{ desde: 12, hasta: 13 }])
+    expect(tramosDeLluvia([hora(12, LLUVIA_POR_HORAS - 1)])).toEqual([])
   })
 
   test('la madrugada y la noche cerrada no cuentan: llueve a las 3 y nadie cambia un plan por eso', () => {
-    expect(ventanaDeLluvia([hora(3, 90), hora(4, 90), hora(23, 90)])).toBeNull()
+    expect(tramosDeLluvia([hora(3, 90), hora(4, 90), hora(23, 90)])).toEqual([])
     // Las 7:00 es la primera que cuenta y las 21:00 la última (acaba a las 22).
-    expect(ventanaDeLluvia([hora(6, 90), hora(7, 90)])).toEqual({ desde: 7, hasta: 8 })
-    expect(ventanaDeLluvia([hora(21, 90), hora(22, 90)])).toEqual({ desde: 21, hasta: 22 })
+    expect(tramosDeLluvia([hora(6, 90), hora(7, 90)])).toEqual([{ desde: 7, hasta: 8 }])
+    expect(tramosDeLluvia([hora(21, 90), hora(22, 90)])).toEqual([{ desde: 21, hasta: 22 }])
   })
 
-  test('si llueve en dos momentos sale de la primera a la última: más largo que la verdad, pero nunca dice que no llueve cuando llueve', () => {
-    expect(ventanaDeLluvia([hora(8, 70), hora(9, 70), hora(13, 5), hora(18, 70)])).toEqual({ desde: 8, hasta: 19 })
+  // 27-12-2026: era una sola ventana de la primera a la última («de 8 a 19») y se comía el mediodía seco.
+  test('si llueve de 8 a 9 y de 17 a 19, son dos tramos y el mediodía queda seco', () => {
+    const horas = [hora(8, 70), hora(9, 30), hora(13, 5), hora(17, 55), hora(18, 62)]
+    expect(tramosDeLluvia(horas)).toEqual([{ desde: 8, hasta: 9 }, { desde: 17, hasta: 19 }])
+    // «hasta» es la más alta de las horas con lluvia, no la del día entero.
+    expect(resumenDeLluvia(horas)).toEqual({ tipo: 'tramos', tramos: [{ desde: 8, hasta: 9 }, { desde: 17, hasta: 19 }], maxima: 70 })
+  })
+
+  test('con más de dos tramos es lluvia intermitente', () => {
+    const horas = [hora(8, 50), hora(11, 45), hora(14, 60), hora(19, 41)]
+    const r = resumenDeLluvia(horas)!
+    expect(r.tipo).toBe('intermitente')
+    expect(r.tramos).toHaveLength(4)
+    expect(r.maxima).toBe(60)
+  })
+
+  test('cuándo llueve se dice con palabras: un tramo, dos o intermitente, en los dos idiomas', () => {
+    const uno = resumenDeLluvia([hora(16, 40), hora(17, 57), hora(18, 50)])
+    expect(cuandoLlueve(uno, es.calendario.tiempo)).toBe('de 16 a 19 h')
+    expect(cuandoLlueve(uno, es.calendario.tiempo, true)).toBe('16–19 h')
+    const dos = resumenDeLluvia([hora(8, 70), hora(17, 55), hora(18, 62)])
+    expect(cuandoLlueve(dos, es.calendario.tiempo)).toBe('de 8 a 9 y de 17 a 19 h')
+    expect(cuandoLlueve(dos, es.calendario.tiempo, true)).toBe('8–9 · 17–19 h')
+    expect(cuandoLlueve(dos, en.calendario.tiempo)).toBe('8–9 and 17–19 h')
+    const muchos = resumenDeLluvia([hora(8, 50), hora(11, 45), hora(14, 60), hora(19, 41)])
+    expect(cuandoLlueve(muchos, es.calendario.tiempo)).toBe('intermitente')
+    expect(cuandoLlueve(null, es.calendario.tiempo)).toBeNull()
+  })
+
+  test('las horas repetidas o desordenadas no parten un tramo', () => {
+    expect(tramosDeLluvia([hora(18, 60), hora(16, 60), hora(17, 60), hora(17, 60)])).toEqual([{ desde: 16, hasta: 19 }])
   })
 })
 
@@ -459,7 +491,7 @@ test.describe('el tiempo del modo demo', () => {
       // La lluvia del día es la de su hora más lluviosa, como en Open-Meteo (`..._max`).
       expect(Math.max(...horas.map(h => h.lluvia ?? 0)), dia.fecha).toBe(dia.lluvia ?? 0)
       // Un día de lluvia llueve de 16 a 19; uno seco no tiene ventana.
-      expect(ventanaDeLluvia(horas), dia.fecha).toEqual((dia.lluvia ?? 0) >= LLUVIA_POR_HORAS ? { desde: 16, hasta: 19 } : null)
+      expect(tramosDeLluvia(horas), dia.fecha).toEqual((dia.lluvia ?? 0) >= LLUVIA_POR_HORAS ? [{ desde: 16, hasta: 19 }] : [])
     }
   })
 

@@ -9,7 +9,7 @@ import { Field } from '@/components/ui/Field'
 import { SheetFooter } from '@/components/ui/SheetFooter'
 import { MEAL_SLOT_META } from '@/lib/constants'
 import { getLocalDateString, parseLocalDate } from '@/lib/date-utils'
-import { mealCourses } from '@/lib/meal-slots'
+import { loQueSustituyeLaCopia, mealCourses } from '@/lib/meal-slots'
 import { useSheetForm } from '@/hooks/useSheetForm'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -19,6 +19,8 @@ interface CopyMealSheetProps {
   open: boolean
   sourceDate: string | null
   sourceMeals: MealPlan[]
+  /** Todas las comidas, para decir qué hay ya en los días de destino. */
+  comidas: MealPlan[]
   onClose: () => void
   onCopy: (sourceDate: string, targetDate: string, repeatUntil?: string) => Promise<boolean>
 }
@@ -34,7 +36,7 @@ function formatDateLabel(date: string | null, patron: string, locale: Locale): s
   return format(parseLocalDate(date), patron, { locale })
 }
 
-export function CopyMealSheet({ open, sourceDate, sourceMeals, onClose, onCopy }: CopyMealSheetProps) {
+export function CopyMealSheet({ open, sourceDate, sourceMeals, comidas, onClose, onCopy }: CopyMealSheetProps) {
   const diccionario = useT()
   const t = diccionario.comidas.copiarSheet
   const locale = localeDeFechas(useIdioma())
@@ -55,6 +57,21 @@ export function CopyMealSheet({ open, sourceDate, sourceMeals, onClose, onCopy }
   const invalidRepeatRange = repeatEveryDay && repeatUntil < targetDate
   const disabled = !sourceDate || !targetDate || !hasMeals || invalidRepeatRange
 
+  // Qué se pierde: copiar sustituye el día entero de destino.
+  const sustituye = sourceDate && targetDate && !invalidRepeatRange
+    ? loQueSustituyeLaCopia(comidas, sourceDate, targetDate, repeatEveryDay ? repeatUntil : undefined)
+    : null
+  const franjasEscritas = (franjas: MealPlan['slot'][]) => {
+    const nombres = franjas.map(f => diccionario.comun.franjas[f])
+    return nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} ${t.y} ${nombres.at(-1)}` : nombres[0]
+  }
+  const avisoDeSustitucion = !sustituye ? t.seSustituira
+    : repeatEveryDay ? t.enDias(sustituye.dias, sustituye.ocupados.length)
+    : sustituye.ocupados.length > 0
+      ? t.seSustituyen(formatDateLabel(sustituye.ocupados[0].fecha, t.formatoDia, locale), franjasEscritas(sustituye.ocupados[0].franjas))
+      : t.diaLibre
+  const pierdeAlgo = !!sustituye && sustituye.ocupados.length > 0
+
   const handleSubmit = submitHandler(() => {
     if (disabled || !sourceDate) return false
     return onCopy(sourceDate, targetDate, repeatEveryDay ? repeatUntil : undefined)
@@ -71,7 +88,7 @@ export function CopyMealSheet({ open, sourceDate, sourceMeals, onClose, onCopy }
   return (
     <BottomSheet open={open} title={t.titulo} onClose={onClose} footer={footer}>
       <form id="copy-meal-form" onSubmit={handleSubmit} className="px-5 pt-1 pb-4 space-y-5">
-        <div className="rounded-3xl border border-surface bg-warm p-4">
+        <div className="rounded-2xl border border-line bg-warm p-4">
           <div className="flex items-start gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-primary shadow-sm">
               <Copy size={17} strokeWidth={2.4} />
@@ -117,12 +134,10 @@ export function CopyMealSheet({ open, sourceDate, sourceMeals, onClose, onCopy }
             required
             className="field-input"
           />
-          <p className="text-[11px] text-muted">
-            {t.seSustituira}
-          </p>
-        </Field>
+          </Field>
 
-        <label className="flex items-start gap-3 rounded-2xl border border-surface bg-canvas px-3 py-3">
+
+        <label className="flex items-start gap-3 rounded-2xl border border-line bg-canvas px-3 py-3">
           <input
             type="checkbox"
             checked={repeatEveryDay}
@@ -158,6 +173,11 @@ export function CopyMealSheet({ open, sourceDate, sourceMeals, onClose, onCopy }
             )}
           </Field>
         )}
+        {/* Lo que se va a perder, al final y antes de pulsar (resume el día o el tramo elegido): con algo
+            que se sustituye, en el color de aviso. */}
+        <p data-aviso-de-copia={pierdeAlgo ? 'sustituye' : 'libre'} className={`text-xs ${pierdeAlgo ? 'rounded-xl bg-sand/20 px-3 py-2 font-semibold text-sand-strong' : 'text-muted'}`}>
+          {avisoDeSustitucion}
+        </p>
       </form>
     </BottomSheet>
   )

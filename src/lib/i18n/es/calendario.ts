@@ -63,6 +63,16 @@ export const calendario = {
   apuntarAlgo: 'Apuntar algo',
   apuntarAlgoALas: (fecha: string, hora: string) => `Apuntar algo el ${fecha} a las ${hora}`,
   todoElDia: 'Todo el día',
+  /**
+   * La tira de los siete días encima de la semana, en el móvil: dice qué días se ven
+   * y lleva a cualquiera. Cada botón se lee con la fecha entera (`formatos.celda`).
+   */
+  tiraDeLaSemana: {
+    etiqueta: 'Ir a un día de la semana',
+    aLaVista: (dia: string) => `${dia}, a la vista`,
+  },
+  /** La cabecera de cada columna de la semana: tocarla elige ese día para el `+` y para la vista Día. */
+  elegirDia: (dia: string) => `Elegir ${dia}`,
   festivo: 'Festivo',
   tareas: (n: number) => (n === 1 ? '1 tarea' : `${n} tareas`),
   /** La etiqueta de quien falta, en el panel del día y en la franja de todo el día. */
@@ -96,6 +106,9 @@ export const calendario = {
   panelDelDia: {
     queHay: (fecha: string) => `Qué hay el ${fecha}`,
     nadaApuntado: 'Nada apuntado.',
+    /** Delante del día cuando lo es: «Mañana · Jueves 18 de junio». */
+    hoy: 'Hoy',
+    manana: 'Mañana',
   },
 
   agenda: {
@@ -106,12 +119,17 @@ export const calendario = {
     ejes: { dia: 'Por día', persona: 'Por persona' },
     resultados: (n: number) => (n === 1 ? '1 resultado en todo el calendario' : `${n} resultados en todo el calendario`),
     sinCoincidencias: 'Sin coincidencias',
-    ningunEventoCon: (busqueda: string) => `Ningún evento con «${busqueda}»`,
+    ningunEventoCon: (busqueda: string) => `Ningún plan ni tarea con «${busqueda}»`,
+    /** Qué es cada resultado del buscador, junto a su fecha. */
+    tipoPlan: 'Plan',
+    tipoTarea: 'Tarea',
     sinPlanes: 'Sin planes',
   },
 
+  /** El nombre accesible de «2 tareas» en el eje, que abre las de ese día. */
+  verTareasDelDia: (n: number, dia: string) => (n === 1 ? `Ver la tarea del ${dia}` : `Ver las ${n} tareas del ${dia}`),
+
   tareasDelDia: {
-    marcar: (titulo: string) => `Marcar "${titulo}" como completada`,
     atrasada: 'Atrasada',
     todasAtrasadas: (n: number) => (n === 1 ? '1 tarea atrasada' : `${n} tareas atrasadas`),
     atrasadas: (n: number) => (n === 1 ? '1 atrasada' : `${n} atrasadas`),
@@ -165,7 +183,15 @@ export const calendario = {
       descanso: 'Descanso',
       festivo: 'Festivo',
       cumple: 'Cumpleaños',
+      /** No es un evento: cambia al formulario de Tareas con el día y el título ya puestos. */
+      tarea: 'Una tarea',
     },
+    /** La línea de arriba al apuntar (27-12-2026): para qué día se apunta, antes de escribir nada. */
+    paraElDia: (dia: string) => `Se apunta el ${dia}`,
+    formatoParaElDia: "EEEE d 'de' MMMM",
+    cambiarDia: 'Cambiar el día',
+    /** Debajo de la campana cuando no hay aviso: qué hace y a quién le llega. */
+    sinAvisoExplica: 'Toca la campana para avisar a quien tenga los avisos activados en Ajustes.',
     deQuien: 'De quién',
     tituloOpcional: 'Título (opcional)',
     titulo: 'Título',
@@ -262,16 +288,41 @@ export const calendario = {
       tormenta: 'Tormenta',
     },
     /** Lo que lee un lector de pantalla y lo que sale al dejar el ratón encima: todo dicho con palabras. */
-    etiqueta: (estado: string, max: number, min: number, lluvia: number | null, ventana?: { desde: number; hasta: number } | null) =>
-      `${estado}, máxima ${max}°, mínima ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}${ventana ? `, lluvia de ${ventana.desde} a ${ventana.hasta} h` : ''}`,
+    etiqueta: (estado: string, max: number, min: number, lluvia: number | null, cuando?: string | null) =>
+      `${estado}, máxima ${max}°, mínima ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}${cuando ? `, lluvia ${cuando}` : ''}`,
     /** Al final del detalle del día, cuando la probabilidad merece decirse. */
     lluvia: (porcentaje: number) => `${porcentaje} % de lluvia`,
     /** Las horas en que llueve ese día (de 0 a 23; la segunda es la hora en que acaba), tras el porcentaje: `57 % de lluvia · de 16 a 19 h` en la línea de Día. */
     tramo: (desde: number, hasta: number) => `de ${desde} a ${hasta} h`,
     /** El mismo tramo en corto, para donde no cabe la frase: la cabecera de cada día de la semana y el tiempo de Inicio (`16–19 h`). */
     tramoCorto: (desde: number, hasta: number) => `${desde}–${hasta} h`,
+    /**
+     * Dos tramos (27-12-2026, `tramosDeLluvia`): «de 8 a 9 y de 17 a 19 h». Con uno se usa `tramo`, y
+     * con más es `intermitente`: lo elige `cuandoLlueve` (`src/lib/tiempo.ts`). En corto, «8–9 · 17–19 h».
+     */
+    dosTramos: (desde: number, hasta: number, desde2: number, hasta2: number) => `de ${desde} a ${hasta} y de ${desde2} a ${hasta2} h`,
+    dosTramosCortos: (desde: number, hasta: number, desde2: number, hasta2: number) => `${desde}–${hasta} · ${desde2}–${hasta2} h`,
+    /** Con más de dos tramos: no se enumeran, se dice que va y viene (el detalle, por horas en Día). */
+    intermitente: 'intermitente',
+    lluviaIntermitente: 'Lluvia intermitente',
+    /**
+     * La lluvia de hoy en Inicio, con palabras y sin prometer: «Lluvia posible de 16 a 19 h · hasta 57 %».
+     * El porcentaje es **el más alto de esas horas**, no el del día entero.
+     */
+    lluviaPosible: (cuando: string) => `Lluvia posible ${cuando}`,
+    hasta: (maxima: number) => `hasta ${maxima} %`,
+    /** En el detalle del día: un 0 % no es lo mismo que no saberlo, ni que no haber llegado aún a las horas. */
+    sinLluvia: 'sin lluvia',
+    lluviaSinDato: 'lluvia sin dato',
+    sinHorasAun: 'sin detalle por horas aún',
+    /** De dónde es el tiempo y dónde se cambia: es la ciudad de la casa, no la ubicación del móvil. */
+    deLaCiudad: (ciudad: string) => `El tiempo de ${ciudad}, la ciudad de la casa`,
+    seCambiaEnAjustes: 'Se cambia en Ajustes → Casa',
+    verDetalle: (ciudad: string) => `Ver el tiempo de hoy en ${ciudad} con detalle`,
     /** Lo que lee un lector de pantalla de **una hora** del eje de la vista Día (el dibujo y los números van a la vista, no al lector). */
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
       `A las ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % de probabilidad de lluvia`}`,
+    /** El botón de la línea del día que despliega el tiempo de cada hora en el canal del eje (vista Día). */
+    porHoras: 'Por horas',
   },
 }

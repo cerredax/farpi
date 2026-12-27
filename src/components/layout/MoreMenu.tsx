@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { Settings, LogOut } from 'lucide-react'
+import { ChevronRight, Settings, LogOut } from 'lucide-react'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { useIsClient } from '@/hooks/useIsClient'
 import { IS_DEMO_MODE, signOut } from '@/lib/supabase/client'
@@ -31,7 +31,7 @@ function Fila({ href, label, icon: Icon, separada, onIr }: {
         <Icon size={16} strokeWidth={2} className="flex-shrink-0 text-muted" aria-hidden />
         <span className="min-w-0 truncate">{label}</span>
       </span>
-      <span aria-hidden className="text-muted">›</span>
+      <ChevronRight size={16} strokeWidth={2.4} className="flex-shrink-0 text-muted" aria-hidden />
     </Link>
   )
 }
@@ -50,7 +50,7 @@ function Fila({ href, label, icon: Icon, separada, onIr }: {
  * El botón lo pinta quien lo usa (`children`), que es `BottomNav`: así la
  * pastilla es igual que las de al lado sin que sus clases vivan en dos archivos.
  */
-export function MoreMenu({ className, children }: { className?: string; children: React.ReactNode }) {
+export function MoreMenu({ className, ariaCurrent = false, children }: { className?: string; ariaCurrent?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const enElNavegador = useIsClient()
   const t = useT()
@@ -66,7 +66,7 @@ export function MoreMenu({ className, children }: { className?: string; children
   const sheet = (
     <BottomSheet open={open} title={t.navegacion.mas} onClose={() => setOpen(false)} historial={false}>
       <div className="space-y-4 px-5 pt-1 pb-8">
-        <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           {/* Enlaces y no botones (se abren en otra pestaña). Salen de
               `SECCIONES_EN_MAS` para no apuntar lo mismo en dos sitios. */}
           {SECCIONES_EN_MAS.map(({ href, clave, icon: Icon }, i) => (
@@ -74,13 +74,13 @@ export function MoreMenu({ className, children }: { className?: string; children
           ))}
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <Fila href={ROUTES.settings} label={t.secciones.ajustes} icon={Settings} onIr={() => setOpen(false)} />
         </div>
 
         {/* En demo no hay sesión que cerrar. */}
         {!IS_DEMO_MODE && (
-          <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
             <button
               type="button"
               onClick={cerrarSesion}
@@ -102,6 +102,7 @@ export function MoreMenu({ className, children }: { className?: string; children
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-current={ariaCurrent ? 'true' : undefined}
         className={className}
       >
         {children}

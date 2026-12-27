@@ -17,4 +17,6 @@ export const cumpleanos: typeof es = {
   nadieCon: (busqueda: string) => `Nobody with “${busqueda}” in their name`,
   editarElDe: (nombre: string) => `Edit ${nombre}'s birthday`,
   cambiarFechaDe: (nombre: string) => `Change ${nombre}'s date of birth in Settings`,
+  accionEditar: 'Edit',
+  accionEnSuFicha: 'In their profile',
 }

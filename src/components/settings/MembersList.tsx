@@ -31,7 +31,7 @@ function initials(name: string) {
 export function MembersList({ members, invites, kids, puedeGestionar, miMemberId, onEdit, onInvite, onCancelInvite }: MembersListProps) {
   const m = useT().ajustes.miembros
   return (
-    <div className="bg-white rounded-2xl border border-surface shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl border border-line shadow-sm overflow-hidden">
       {members.map((member, i) => {
         const color = memberColor(members, member.id, kids)
         return (

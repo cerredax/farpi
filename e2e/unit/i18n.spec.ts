@@ -69,7 +69,7 @@ test.describe('los diccionarios', () => {
     // Una traducción a medias se nota en las frases que siguen igual que en
     // castellano. Se permiten las que se escriben igual en los dos idiomas, por
     // su valor: si una palabra vale igual en inglés, vale en cualquier sitio.
-    const igualesEnLosDos = new Set(['Legal', 'Beta', 'Personal', 'Email', 'Agenda', 'Google Drive', '1 plan'])
+    const igualesEnLosDos = new Set(['Legal', 'Beta', 'Personal', 'Email', 'Agenda', 'Google Drive', '1 plan', 'Plan'])
     // Los patrones de fecha (`d MMM yyyy`), las iniciales y las cifras se escriben
     // igual en los dos idiomas: no hay nada que traducir.
     const esPatron = (frase: string) => /^[dDEMyS0-9 ,.\-–]+$/.test(frase)

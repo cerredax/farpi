@@ -53,7 +53,7 @@ function Cabecera({ titulo, total, etiquetaNuevo, onNuevo }: {
 /** El envoltorio de una lista de filas. Las tres del panel se ven igual. */
 function Lista({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm divide-y divide-hairline">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm divide-y divide-hairline">
       {children}
     </div>
   )
@@ -240,7 +240,7 @@ export function CadaMesPanel({
       </section>
 
       {(ingresos.length > 0 || gastos.length > 0) && (
-        <div className="flex items-baseline justify-between gap-3 rounded-2xl border border-surface bg-white px-4 py-3 shadow-sm">
+        <div className="flex items-baseline justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-sm">
           <div className="min-w-0">
             <p className="text-sm font-bold text-ink">{t.cuenta.paraElMes}</p>
             <p className="mt-0.5 text-[13px] text-muted">{t.plantilla.queQueda}</p>

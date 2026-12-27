@@ -1,4 +1,4 @@
-import { Home, Calendar, ClipboardList, CheckSquare, UtensilsCrossed, FolderOpen, StickyNote, Euro, Cake } from 'lucide-react'
+import { Home, Calendar, ClipboardList, ShoppingBasket, UtensilsCrossed, FolderOpen, StickyNote, Euro, Cake } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import type { Diccionario } from '@/lib/i18n'
 
@@ -46,7 +46,7 @@ interface Seccion {
 export const SECCIONES: Seccion[] = [
   { href: ROUTES.home,      clave: 'inicio',     icon: Home },
   { href: ROUTES.calendar,  clave: 'calendario', icon: Calendar },
-  { href: ROUTES.lists,     clave: 'listas',     icon: CheckSquare },
+  { href: ROUTES.lists,     clave: 'listas',     icon: ShoppingBasket },
   { href: ROUTES.tasks,     clave: 'tareas',     icon: ClipboardList },
   { href: ROUTES.meals,     clave: 'comidas',    icon: UtensilsCrossed },
   { href: ROUTES.finances,  clave: 'finanzas',   icon: Euro, enMas: true },

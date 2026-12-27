@@ -7,6 +7,16 @@ export const ajustes = {
     sincronizacion: 'Sincronización',
     legal: 'Legal',
   },
+  /** Lo que hay dentro de cada sección, bajo su nombre en el índice del móvil:
+   * «Casa» no dice que ahí se elige la ciudad del tiempo, ni «Cuenta» que ahí se
+   * prueban los avisos. */
+  pestanasDetalle: {
+    familia: 'Nombre, personas e invitaciones',
+    casa: 'Franjas de comida y ciudad del tiempo',
+    cuenta: 'Avisos y su prueba, idioma y copia',
+    sincronizacion: 'Google Drive para los documentos',
+    legal: 'Privacidad y condiciones',
+  },
   seccionesDeAjustes: 'Secciones de ajustes',
 
   tuFamilia: 'Tu familia',

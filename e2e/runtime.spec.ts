@@ -432,7 +432,8 @@ test('una tarea que se repite, marcada sin querer, se puede deshacer', async ({ 
   await expect(seccionDeManana(page).getByText('Regar las plantas')).toBeVisible()
 
   // El aviso dice las dos cosas: que se ha hecho y cómo volver atrás.
-  await expect(page.getByRole('status')).toContainText('Hecho')
+  // Y no dice «Hecho» a secas: dice que la tarea sigue, y cuándo toca (27-12-2026).
+  await expect(page.getByRole('status')).toContainText('Hecha hoy · Próxima vez, mañana')
   await page.getByRole('button', { name: 'Deshacer' }).click()
   await page.waitForTimeout(600)
 
@@ -518,17 +519,18 @@ test('una nota nueva aparece en el índice, se edita y se borra', async ({ page 
 
   await expect(page.getByText('Alarma de casa')).toBeVisible()
   // El cuerpo se lee desde la tarjeta, sin abrir nada: es la diferencia con un
-  // documento, que hay que abrir para verlo. Se busca dentro del botón de la
-  // tarjeta porque el sheet cerrado sigue en el árbol con su textarea escrito.
-  await expect(page.getByRole('button', { name: /Alarma de casa/ })).toContainText('Código: 4321')
+  // documento, que hay que abrir para verlo. Se busca dentro de la tarjeta
+  // porque el sheet cerrado sigue en el árbol con su textarea escrito.
+  await expect(page.getByRole('article', { name: 'Alarma de casa' })).toContainText('Código: 4321')
 
-  await page.getByRole('button', { name: /Alarma de casa/ }).click()
+  // Editar es un botón con su nombre (27-12-2026): la tarjeta ya no es un botón entero.
+  await page.getByRole('button', { name: 'Editar la nota «Alarma de casa»' }).click()
   const edicion = page.getByRole('dialog', { name: 'Editar nota' })
   await edicion.getByLabel('Título').fill('Alarma de casa y garaje')
   await edicion.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Alarma de casa y garaje')).toBeVisible()
 
-  await page.getByRole('button', { name: /Alarma de casa y garaje/ }).click()
+  await page.getByRole('button', { name: 'Editar la nota «Alarma de casa y garaje»' }).click()
   const borrado = page.getByRole('dialog', { name: 'Editar nota' })
   await borrado.getByRole('button', { name: 'Eliminar nota' }).click()
   await expect(page.getByText('Alarma de casa y garaje')).toHaveCount(0)
@@ -554,7 +556,8 @@ test('un ítem marcado sin querer se puede deshacer', async ({ page }) => {
   await falta.click()
   // Marcado: ya no falta, y el aviso dice cómo volver atrás.
   await expect(falta).toHaveCount(0)
-  await expect(page.getByRole('status')).toContainText('Hecho')
+  // El aviso dice cuál (27-12-2026): con «Hecho» a secas no se sabía qué fila se había tocado.
+  await expect(page.getByRole('status')).toContainText('«Pan de molde» ya no falta')
   await page.getByRole('button', { name: 'Deshacer' }).click()
 
   // Vuelve a faltar, y el aviso se retira.
@@ -641,7 +644,7 @@ test('una nota eliminada se puede recuperar con su contenido', async ({ page }) 
   await page.goto('/notes')
   await page.waitForTimeout(700)
 
-  await page.getByRole('button', { name: /Contador de la luz/ }).click()
+  await page.getByRole('button', { name: 'Editar la nota «Contador de la luz»' }).click()
   const edicion = page.getByRole('dialog', { name: 'Editar nota' })
   const contenido = await edicion.getByLabel(/Contenido/).inputValue()
   expect(contenido.length).toBeGreaterThan(0)
@@ -650,7 +653,7 @@ test('una nota eliminada se puede recuperar con su contenido', async ({ page }) 
   await expect(page.getByRole('status')).toContainText('Nota eliminada')
 
   await page.getByRole('button', { name: 'Deshacer' }).click()
-  await expect(page.getByRole('button', { name: /Contador de la luz/ })).toContainText(contenido.split(String.fromCharCode(10))[0])
+  await expect(page.getByRole('article', { name: 'Contador de la luz' })).toContainText(contenido.split(String.fromCharCode(10))[0])
 })
 
 // Lo que justifica que exista `pinned`: la clave del wifi se consulta todo el año
@@ -660,7 +663,7 @@ test('las notas fijadas salen las primeras', async ({ page }) => {
   await page.goto('/notes')
   await page.waitForTimeout(700)
 
-  const titulos = await page.locator('main button p.font-bold').allInnerTexts()
+  const titulos = await page.locator('main article p.font-bold').allInnerTexts()
   // Las dos fijadas ocupan los dos primeros sitios. Entre ellas manda la fecha
   // —'Teléfonos útiles' se tocó después—, así que no se fija cuál va primera:
   // lo que prueba el test es que ninguna sin fijar se les cuela delante.
@@ -1087,8 +1090,9 @@ test('un descanso marca todos los días de su rango', async ({ page }) => {
 
   await page.locator('#event-date').fill('2026-08-11')
   await page.locator('#event-end-date').fill('2026-08-12')
-  // `exact`: la pastilla del filtro de personas también lleva su nombre.
-  await page.getByRole('button', { name: 'María', exact: true }).click()
+  // `exact`: la pastilla del filtro de personas también lleva su nombre. Dentro del sheet: el de
+  // las tareas, cerrado, también lo lleva.
+  await page.getByRole('dialog', { name: 'Apuntar en el calendario' }).getByRole('button', { name: 'María', exact: true }).click()
   await page.locator('button[type="submit"][form="event-form"]').click()
   await page.waitForTimeout(600)
 
@@ -1324,7 +1328,7 @@ test('los fijos dan la cuenta del mes, y un ingreso no toca las partidas', async
   // Un ingreso no pregunta por partida —el campo no está— y no mueve ninguna,
   // pero sí sube lo que queda del mes.
   await page.getByRole('button', { name: 'Nuevo apunte' }).click()
-  await page.getByRole('button', { name: 'Apuntar un ingreso', exact: true }).click()
+  await page.getByRole('button', { name: 'Un ingreso', exact: true }).click()
   await expect(page.getByText('De qué partida sale')).toHaveCount(0)
   await page.locator('#expense-amount').fill('120')
   await page.locator('#expense-description').fill('Clases particulares')
@@ -1655,6 +1659,9 @@ test('el mes se puede dar por cerrado a mano, y deshacerlo', async ({ page }) =>
   await page.getByRole('button', { name: 'Sí, cerrar el mes' }).click()
   await page.waitForTimeout(500)
   await expect(resumen).toContainText('Mes cerrado')
+  // Y la cifra lo dice también (27-12-2026): decía «queda este mes» bajo la pastilla de «Cerrado».
+  await expect(resumen.locator('[data-estado-del-mes]')).toHaveText('Cerrado')
+  await expect(resumen.locator('[data-frase-del-saldo]')).toHaveText(/^(queda|de más) este mes, ya cerrado$/)
 
   // Y desde aquí, tocar la plantilla ya no mueve este mes.
   await page.getByRole('tab', { name: 'Fijos' }).click()
@@ -1672,6 +1679,8 @@ test('el mes se puede dar por cerrado a mano, y deshacerlo', async ({ page }) =>
   await page.waitForTimeout(500)
   await expect(resumen).not.toContainText('Mes cerrado')
   await expect(resumen).toContainText('−1.055,90 €')
+  await expect(resumen.locator('[data-estado-del-mes]')).toHaveText('En curso')
+  await expect(resumen.locator('[data-frase-del-saldo]')).toHaveText(/^(queda|de más) este mes$/)
 })
 
 // Un mes pasado no se «reabre» —no vuelve a seguir la plantilla— pero sí se

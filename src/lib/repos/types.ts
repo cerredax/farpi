@@ -7,6 +7,7 @@ import type {
   BudgetDraft, ExpenseDraft, FixedEntryDraft, FixedOverrideDraft, QuoteDraft,
 } from '@/types'
 import type { LugarDelTiempo } from '../tiempo'
+import type { ResultadoDeMarcar } from '../marcar-tarea'
 
 // ─── Contratos de repositorios ─────────────────────────────────────────────────
 // Cada repo expone operaciones async. La implementación actual es mock;
@@ -80,7 +81,12 @@ export interface TasksRepo {
   createTask(familyId: string, draft: TaskDraft): Promise<Task>
   updateTask(id: string, draft: TaskDraft): Promise<void>
   deleteTask(id: string): Promise<void>
-  toggleTask(id: string): Promise<void>
+  /**
+   * Marca o desmarca, y devuelve **cómo ha quedado**: una que se repite no se cierra,
+   * se va a su siguiente fecha, y el aviso de «Deshacer» dice cuál a partir de esto
+   * (`lib/marcar-tarea.ts`), no de una cuenta hecha aparte en la pantalla.
+   */
+  toggleTask(id: string): Promise<ResultadoDeMarcar>
 }
 
 export interface ListsRepo {

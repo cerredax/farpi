@@ -80,7 +80,11 @@
   --color-hoy-strong:     #8A4A37;
   --color-sand:           #E9C46A; /* amarillo de marca: avisos suaves */
   --color-sand-hover:     #DDB652; /* hover del botón de aviso */
-  --color-sand-strong:    #9A7D1A; /* texto legible sobre fondo sand */
+  /* Texto sobre el amarillo claro de los avisos (`bg-sand/10` a `bg-sand/30`). Era #9A7D1A y no llegaba: 3,4 a
+     3,8:1 en las píldoras de «caduca pronto» de Inicio, Documentos y las invitaciones de Ajustes, todas a 11-12 px.
+     Este marrón oliva da 6,0 a 6,7:1 en los tres fondos (medido el 27-12-2026) y sigue siendo de la familia del
+     amarillo, no un gris. */
+  --color-sand-strong:    #6E5612;
   --color-warm:           #FFF8EF; /* fondo cálido de tarjeta destacada */
 
   /* El corazón del día sin agenda en Inicio (`TodayEvents`): crema y marrón. Vivía como hex dentro
@@ -89,6 +93,13 @@
      sobre el crema da 3,7:1, por encima del 3:1 que pide un gráfico. */
   --color-calma:          #F1E6D8;
   --color-calma-strong:   #9A6B55;
+
+  /* La lluvia (27-12-2026): la banda de las horas en que llueve en el eje y el porcentaje que se
+     destaca. Iba en el verde de marca, que es también el del día elegido y el de lo que se toca, y
+     una franja verde en la columna se leía como «elegido» o «libre». Azul claro de fondo y azul
+     oscuro de texto: `lluvia-strong` da 6,3:1 sobre blanco y 5,4:1 sobre `lluvia` (calculado). */
+  --color-lluvia:         #E3EEF7;
+  --color-lluvia-strong:  #2F6390;
 
   --color-danger:         #D96C6C;
   /* Sobre `danger-soft` daba 4,40:1 —a una décima— y ahí es donde vive la
@@ -143,33 +154,11 @@
   .field-input {
     @apply w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-ink transition placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary-strong;
   }
-  /* Un botón pequeño con un área de toque de dedo.
-     ---------------------------------------------------------------
-     Los iconos de una fila —la papelera de una tarea, el `+` de las unidades,
-     el lápiz de una comida— miden 28 px, y ese tamaño es el que tienen que
-     medir: son cuatro en el borde derecho de una fila y agrandarlos empuja el
-     texto. Lo que se agranda es **dónde se puede tocar**, con un pseudoelemento
-     que no ocupa sitio en la maqueta: 8 px arriba y abajo, que deja 44 px de
-     alto, el tamaño que recomiendan Apple y Material.
-
-     **Solo a lo alto, y a propósito.** En una fila de la lista hay tres de estos
-     a 2 px unos de otros; ensanchándolos, sus áreas se pisarían y el toque le
-     tocaría al vecino, que es peor que el problema que esto arregla. A lo alto
-     no se pisa nada: cada fila tiene su propio hueco y 8 px caben dentro.
-
-     El mínimo de la WCAG 2.5.8 (24 px) ya se cumplía y lo vigila
-     `e2e/movil.spec.ts`; esto es la diferencia entre cumplirlo y acertar. */
-  .area-de-toque {
-    position: relative;
-  }
-  .area-de-toque::after {
-    content: '';
-    position: absolute;
-    top: -0.5rem;
-    bottom: -0.5rem;
-    left: 0;
-    right: 0;
-  }
+  /* Aquí vivía `.area-de-toque`, que agrandaba un botón de 28 px solo a lo alto
+     con un pseudoelemento. Se quitó el 27-12-2026 con su último uso, el lápiz de
+     una comida: dejaba el ancho en 28, y un botón de 44×44 de verdad con el
+     círculo pequeño dentro (`-my-2` para no estirar la fila) da lo mismo a la
+     vista sin un área que no se ve. */
 
   /* La barra inferior se apoya en el borde de la pantalla: en los móviles con
      barra de gestos hay que dejarle su hueco o el texto queda debajo. La clase
@@ -185,9 +174,10 @@
      lee como "esto está apagado", y en una casa el fin de semana es cuando más
      pasa. La trama dice "otra clase de día" sin apagar nada.
 
-     Una raya de 1 px cada 7, en el borde más suave de la paleta. Va tan
+     Una raya de 1 px cada 10, en el borde más suave de la paleta. Va tan
      separada a propósito: la celda de escritorio escribe títulos a 10 px encima
-     y una trama apretada se los come.
+     y una trama apretada se los come. Era cada 7 hasta el 27-12-2026: en las
+     columnas del eje de horas, que miden casi un metro, pesaba más que los planes.
 
      Es un solo concepto para los tres casos, y por eso una sola clase: lo que
      tienen en común un sábado, un domingo y el 12 de octubre es que no hay
@@ -204,8 +194,8 @@
   .dia-libre {
     background-image: repeating-linear-gradient(
       45deg,
-      transparent 0 6px,
-      var(--color-line) 6px 7px
+      transparent 0 9px,
+      var(--color-line) 9px 10px
     );
   }
 

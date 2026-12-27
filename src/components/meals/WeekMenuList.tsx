@@ -41,12 +41,13 @@ export function WeekMenuList({ weekDays, slots, mealsByCell, onEdit }: WeekMenuL
         })
 
         return (
-          <Card key={dayKey} padded={false} className={esHoy ? 'ring-1 ring-primary/30' : undefined}>
+          // Hoy, en el mismo salmón que la rejilla y la semana del móvil (27-12-2026; era el verde de lo que se pulsa).
+          <Card key={dayKey} padded={false} className={esHoy ? 'ring-1 ring-accent/40' : undefined}>
             <NombreDelDia
               as="h3"
               day={day}
               esHoy={esHoy}
-              className={`border-b border-hairline px-4 py-2 ${esHoy ? 'bg-primary-tint' : ''}`}
+              className={`border-b border-hairline px-4 py-2 ${esHoy ? 'bg-hoy' : ''}`}
             />
             {comidas.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted">{t.sinMenu}</p>

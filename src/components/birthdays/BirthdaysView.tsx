@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { ChevronRight, Pencil } from 'lucide-react'
 import { EventSheet } from '@/components/calendar/EventSheet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ViewHeader } from '@/components/ui/ViewHeader'
@@ -103,9 +104,6 @@ export function BirthdaysView() {
   function fila({ id, nombre, fecha, dias, edad, apuntado }: CumpleEnCasa) {
     const contenido = (
       <>
-        <span className="w-20 flex-shrink-0 text-xs font-bold text-primary-strong">
-          {diaDeCumple(fecha, dias, t, locale)}
-        </span>
         {/**
           * **El nombre en tinta y nada delante** (14-09-2026, segunda vuelta del
           * mismo día).
@@ -128,19 +126,33 @@ export function BirthdaysView() {
           * El color de una persona sigue estando donde sirve, que es donde hay
           * que distinguirla de otras cosas: los planes de Inicio y la agenda del
           * calendario. Aquí lo que se viene a leer es un nombre y un día.
+          *
+          * **El nombre arriba y entero, y el día y la edad debajo** (27-12-2026). En
+          * una fila, la fecha (80 px) y la edad le dejaban al nombre unos 150 px a
+          * 390, y «Cumpleaños de la abuela Marisa» se quedaba en «Cumpleaños de la…»:
+          * se cortaba justo lo que se venía a leer. Ahora puede ocupar dos líneas.
           */}
-        <span translate="no" className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{nombre}</span>
-        {edad !== null && (
-          <span className="flex-shrink-0 pl-2 text-xs font-semibold text-muted">
-            {t.cumpleEdad(edad)}
+        <span className="min-w-0 flex-1">
+          <span translate="no" className="block text-sm font-semibold leading-snug text-ink wrap-anywhere">{nombre}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs font-semibold text-muted">
+            {/* Hoy, en el salmón de «hoy» de toda la app; el resto, en gris de dato. */}
+            <span className={dias === 0 ? 'rounded-full bg-hoy px-1.5 text-hoy-strong' : ''}>
+              {diaDeCumple(fecha, dias, t, locale)}
+            </span>
+            {edad !== null && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{t.cumpleEdad(edad)}</span>
+              </>
+            )}
           </span>
-        )}
+        </span>
       </>
     )
 
-    // `min-h-11` son los 44 px del criterio de la casa: con `py-3` y texto de
-    // 12 px la fila se queda en 40 y no la alcanza el dedo.
-    const clase = 'flex min-h-11 w-full items-baseline gap-2 px-4 py-3 text-left transition-colors hover:bg-surface'
+    // `min-h-11` son los 44 px del criterio de la casa; con dos líneas la fila ya
+    // pasa de ahí, y el suelo queda para un nombre corto sin edad.
+    const clase = 'flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-surface'
 
     return (
       <li key={id}>
@@ -152,6 +164,10 @@ export function BirthdaysView() {
             className={clase}
           >
             {contenido}
+            <span aria-hidden className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-primary-strong">
+              <Pencil size={13} strokeWidth={2.4} />
+              {t.accionEditar}
+            </span>
           </button>
         ) : (
           /* Enlace de verdad y no un botón: lleva a otra pantalla, así que se
@@ -164,6 +180,10 @@ export function BirthdaysView() {
             className={clase}
           >
             {contenido}
+            <span aria-hidden className="inline-flex flex-shrink-0 items-center gap-0.5 text-xs font-semibold text-muted">
+              {t.accionEnSuFicha}
+              <ChevronRight size={14} strokeWidth={2.4} />
+            </span>
           </Link>
         )}
       </li>
@@ -182,7 +202,7 @@ export function BirthdaysView() {
           de filas de una línea, y estirada a 1152 px el nombre se queda pegado a
           la izquierda y la edad a un palmo, al otro lado de la pantalla. Es el
           mismo ancho que usa el detalle de una lista, que es la misma forma. */}
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-5 lg:max-w-3xl lg:px-6">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6 lg:max-w-3xl lg:px-6 lg:pt-6 lg:space-y-5">
         <ViewHeader
           buscador={puedeBuscar ? {
             value: busqueda,
@@ -208,7 +228,7 @@ export function BirthdaysView() {
               {/* El mismo rótulo que los tramos de la agenda: en versalitas y
                   apagado, porque separa y no compite con los nombres. */}
               <h2 className="px-1 text-xs font-bold uppercase tracking-widest text-muted">{mes.titulo}</h2>
-              <ul className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm divide-y divide-hairline">
+              <ul className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm divide-y divide-hairline">
                 {mes.cumples.map(fila)}
               </ul>
             </section>

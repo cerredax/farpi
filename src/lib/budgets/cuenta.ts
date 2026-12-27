@@ -51,6 +51,46 @@ export function cuentaDelMes(
   }
 }
 
+/** La frase que va bajo la cifra grande de la cuenta: una clave de `finanzas.cuenta` del diccionario. */
+export type FraseDelSaldo =
+  | 'aunNoHaEmpezado' | 'apuntadoParaEseMes'
+  | 'gastadoEsteMes' | 'gastadoEsteMesCerrado' | 'gastadoEseMes'
+  | 'quedaEsteMes' | 'quedaEsteMesCerrado' | 'quedoEseMes' | 'quedariaEseMes'
+  | 'deMasEsteMes' | 'deMasEsteMesCerrado' | 'deMasEseMes'
+
+/**
+ * **Qué dice la cifra grande de la cuenta**, según el mes y su estado.
+ *
+ * - Un mes **por venir** habla en condicional («quedaría ese mes»), o dice lo que ya se ha apuntado para él.
+ * - Un mes **que ya terminó** habla en pasado («quedó ese mes»).
+ * - **El mes de hoy cerrado a mano** (27-12-2026) lo dice: «queda este mes, ya cerrado». Sigue en presente porque
+ *   lo cerrado es el plan y no el día a día —se sigue apuntando y la cifra se mueve—, pero ponía «queda este mes»
+ *   bajo la pastilla de «Cerrado», como si no lo estuviera.
+ *
+ * El rojo («de más») va por el signo, no por el estado: un saldo a cero «queda», no se pasa.
+ */
+export function fraseDelSaldo(
+  cuenta: Pick<CuentaDelMes, 'hayFijos' | 'queda' | 'origen' | 'gastosApuntados' | 'ingresosApuntados'>,
+  mes: string,
+  mesActual: string,
+): FraseDelSaldo {
+  const porVenir = cuenta.origen === 'por-venir'
+  // `YYYY-MM` se compara como texto.
+  const pasado = mes < mesActual
+  const cerrado = cuenta.origen === 'copia'
+  const deMas = cuenta.queda < 0
+
+  if (!cuenta.hayFijos) {
+    if (porVenir) return cuenta.gastosApuntados === 0 && cuenta.ingresosApuntados === 0 ? 'aunNoHaEmpezado' : 'apuntadoParaEseMes'
+    if (pasado) return 'gastadoEseMes'
+    return cerrado ? 'gastadoEsteMesCerrado' : 'gastadoEsteMes'
+  }
+  if (porVenir) return deMas ? 'deMasEseMes' : 'quedariaEseMes'
+  if (pasado) return deMas ? 'deMasEseMes' : 'quedoEseMes'
+  if (cerrado) return deMas ? 'deMasEsteMesCerrado' : 'quedaEsteMesCerrado'
+  return deMas ? 'deMasEsteMes' : 'quedaEsteMes'
+}
+
 export interface ResumenPartida {
   partida: PartidaDelMes
   /**

@@ -18,6 +18,7 @@ import {
   selectTaskMatches,
   selectTasksOf,
   selectEventMatches,
+  selectAgendaMatches,
   selectFamilySummary,
   selectExpiryState,
   selectExpiringDocs,
@@ -659,6 +660,27 @@ test.describe('buscadores', () => {
 
   test('sin consulta el calendario no devuelve resultados, que no es lo mismo que devolverlo todo', () => {
     expect(selectEventMatches([event(), event()], '')).toHaveLength(0)
+  })
+
+  // «seguro» encuentra la cita y las dos tareas del seguro, por fecha; las hechas y las
+  // sin fecha no, porque el calendario tampoco las pinta.
+  test('el buscador de la agenda junta planes y tareas pendientes con fecha, por fecha', () => {
+    const eventos = [event({ title: 'Cita con el seguro', start_at: '2026-06-20T10:00:00' })]
+    const tareas = [
+      task({ title: 'Renovar el seguro del coche', due_date: '2026-06-25' }),
+      task({ title: 'Llamar al seguro del coche', due_date: '2026-06-18' }),
+      task({ title: 'Seguro de hogar', due_date: null }),
+      task({ title: 'Pagar el seguro', due_date: '2026-06-19', completed: true }),
+      task({ title: 'Mismo día que la cita', due_date: '2026-06-20', notes: 'seguro' }),
+    ]
+    const r = selectAgendaMatches(eventos, tareas, 'seguro')
+    expect(r.map(c => `${c.tipo}:${c.tipo === 'plan' ? c.event.title : c.task.title}`)).toEqual([
+      'tarea:Llamar al seguro del coche',
+      'plan:Cita con el seguro',
+      'tarea:Mismo día que la cita',
+      'tarea:Renovar el seguro del coche',
+    ])
+    expect(selectAgendaMatches(eventos, tareas, '  ')).toHaveLength(0)
   })
 })
 

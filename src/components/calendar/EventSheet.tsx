@@ -1,6 +1,7 @@
 'use client'
 
-import { Bell } from 'lucide-react'
+import { Bell, CalendarDays } from 'lucide-react'
+import { format } from 'date-fns'
 import { useEffect, useId } from 'react'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
@@ -13,7 +14,9 @@ import { buildAssignees } from '@/lib/assignees'
 import { ANTELACIONES_DE_AVISO } from '@/lib/constants'
 import { entenderEvento } from '@/lib/dictado'
 import { isRangeKind } from '@/lib/events'
-import { useT } from '@/lib/i18n/contexto'
+import { useIdioma, useT } from '@/lib/i18n/contexto'
+import { localeDeFechas } from '@/lib/i18n/fechas'
+import { parseLocalDate } from '@/lib/date-utils'
 import type { Event, Child, EventDraft, FamilyMember } from '@/types'
 import { EventRecurrenceFields } from './EventRecurrenceFields'
 import { EventSeriesDelete } from './EventSeriesDelete'
@@ -41,6 +44,12 @@ interface EventSheetProps {
    * entre cinco tipos, ya ha elegido al entrar ahí.
    */
   defaultKind?: EventDraft['kind']
+  /**
+   * Apuntar **una tarea** desde el calendario (27-12-2026): con él, «Qué es» ofrece «Una tarea», que
+   * cierra este formulario y abre el de Tareas con el día y el título que ya hubiera escritos. Una
+   * tarea no es un evento (vence, no ocurre a una hora), así que no se guarda desde aquí.
+   */
+  onCrearTarea?: (propuesta: { due_date: string; title: string }) => void
 }
 
 /**
@@ -50,7 +59,7 @@ interface EventSheetProps {
  */
 export function EventSheet({
   open, mode, initial, defaultDate, defaultTime, defaultKind, kids, members,
-  onClose, onCreate, onCreateSeries, onCreateYearlySeries, onUpdate, onDelete, onDeleteSeries,
+  onClose, onCreate, onCreateSeries, onCreateYearlySeries, onUpdate, onDelete, onDeleteSeries, onCrearTarea,
 }: EventSheetProps) {
   // El ref sale del objeto: dentro, cualquier `s.loQueSea` se lee como acceder
   // a un ref durante el render y el linter lo para, con razón.
@@ -58,6 +67,7 @@ export function EventSheet({
   const tc = tt.calendario
   const t = tc.evento
   const idAyudaHora = useId()
+  const locale = localeDeFechas(useIdioma())
   const { firstFieldRef, ...s } = useEventSheet({
     open, mode, initial, defaultDate, defaultTime, defaultKind,
     onClose, onCreate, onCreateSeries, onCreateYearlySeries, onUpdate, onDelete,
@@ -130,6 +140,28 @@ export function EventSheet({
     >
       <form id="event-form" onSubmit={s.handleSubmit} className="px-5 pt-1 pb-4 space-y-5">
 
+        {/* **Para qué día se apunta, lo primero** (27-12-2026). El día elegido en el calendario llegaba
+            al campo de la fecha, pero ese campo está debajo del título y la descripción: con el teclado
+            abierto no se veía, y quien había tocado el martes no sabía si iba al martes o a hoy. Tocarlo
+            lleva al campo, que sigue siendo donde se cambia. */}
+        {mode === 'create' && s.draft.date && (
+          <button
+            type="button"
+            data-fecha-destino
+            onClick={() => {
+              const campo = document.getElementById('event-date') as HTMLInputElement | null
+              campo?.focus()
+              campo?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+            }}
+            aria-label={`${t.paraElDia(format(parseLocalDate(s.draft.date), t.formatoParaElDia, { locale }))}. ${t.cambiarDia}`}
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-primary-tint px-3 text-left text-sm font-bold text-primary-strong"
+          >
+            <CalendarDays size={16} strokeWidth={2.4} aria-hidden className="flex-shrink-0" />
+            <span className="min-w-0 flex-1">{t.paraElDia(format(parseLocalDate(s.draft.date), t.formatoParaElDia, { locale }))}</span>
+            <span className="flex-shrink-0 text-xs font-semibold underline">{t.cambiarDia}</span>
+          </button>
+        )}
+
         {s.seriesDeleteOpen && initial?.recurrence_group_id && onDeleteSeries && (
           <EventSeriesDelete
             onDeleteOne={() => { onDelete(initial.id); onClose() }}
@@ -152,6 +184,10 @@ export function EventSheet({
               id="event-kind"
               value={s.draft.kind}
               onChange={e => {
+                if (e.target.value === 'tarea') {
+                  onCrearTarea?.({ due_date: s.draft.date, title: s.draft.title.trim() })
+                  return
+                }
                 const valor = e.target.value as EventDraft['kind']
                 s.patch({
                   kind: valor,
@@ -173,6 +209,7 @@ export function EventSheet({
               <option value="descanso">{t.tipos.descanso}</option>
               <option value="festivo">{t.tipos.festivo}</option>
               <option value="cumple">{t.tipos.cumple}</option>
+              {onCrearTarea && <option value="tarea">{t.tipos.tarea}</option>}
             </select>
           </Field>
         )}
@@ -317,9 +354,15 @@ export function EventSheet({
               )}
             </div>
             {s.guardarSinHora && <p id={idAyudaHora} className="text-xs text-muted">{t.sinHoraEsTodoElDia}</p>}
-            {s.draft.remind_before_minutes !== null && (
-              <p className="text-xs text-muted">
-                <span className="font-bold text-ink">{t.antelaciones[s.draft.remind_before_minutes as keyof typeof t.antelaciones]}</span> · {t.leLlega}
+            {/* Lo que hace la campana, dicho siempre (27-12-2026): sin aviso no se decía nada, y una campana
+                sin texto no explica que se puede tocar ni a quién le llega. */}
+            {conAviso && (
+              <p data-aviso-del-plan className="text-xs text-muted">
+                {s.draft.remind_before_minutes !== null ? (
+                  <><span className="font-bold text-ink">{t.antelaciones[s.draft.remind_before_minutes as keyof typeof t.antelaciones]}</span> · {t.leLlega}</>
+                ) : (
+                  <><span className="font-bold text-ink">{t.sinAviso}</span> · {t.sinAvisoExplica}</>
+                )}
               </p>
             )}
           </div>

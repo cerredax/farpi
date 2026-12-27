@@ -67,14 +67,16 @@ export function WeekGrid({
               return (
                 <div
                   key={dayKey}
+                  // Hoy, en el salmón de «hoy» de toda la app (27-12-2026; era el verde, que se queda
+                  // para lo que se pulsa).
                   className={`px-3 py-3 text-center border-r last:border-r-0 border-surface ${
-                    todayColumn ? 'bg-primary-tint' : 'bg-canvas'
+                    todayColumn ? 'bg-hoy' : 'bg-canvas'
                   }`}
                 >
-                  <p className={`text-[11px] font-bold uppercase tracking-widest ${todayColumn ? 'text-primary-strong' : 'text-muted'}`}>
+                  <p className={`text-[11px] font-bold uppercase tracking-widest ${todayColumn ? 'text-hoy-strong' : 'text-muted'}`}>
                     {capitalize(format(day, formatos.semanaCorta, { locale }))}
                   </p>
-                  <p className="text-sm font-extrabold mt-0.5 text-ink">
+                  <p className={`text-sm font-extrabold mt-0.5 ${todayColumn ? 'text-hoy-strong' : 'text-ink'}`}>
                     {format(day, 'd')}
                   </p>
                   <button
@@ -92,7 +94,7 @@ export function WeekGrid({
                     {t.copiar}
                   </button>
                   {todayColumn && (
-                    <span className="inline-block w-1 h-1 rounded-full bg-primary-strong mt-1" />
+                    <span className="inline-block w-1 h-1 rounded-full bg-hoy-strong mt-1" />
                   )}
                 </div>
               )
@@ -120,32 +122,33 @@ export function WeekGrid({
                     key={cellKey}
                     style={{ minHeight: cellMinHeight }}
                     className={`border-r last:border-r-0 border-surface ${
-                      todayColumn ? 'bg-primary-tint' : 'bg-white'
+                      todayColumn ? 'bg-hoy/40' : 'bg-white'
                     }`}
                   >
                     {meal ? (
                       <button
                         type="button"
                         onClick={() => onEdit(meal)}
-                        className="group h-full w-full p-2 text-left"
+                        className="group h-full w-full p-1.5 text-left"
                       >
-                        <div className="h-full rounded-2xl border border-line bg-white/90 px-3 py-2 shadow-sm transition-colors group-hover:border-primary-strong group-hover:bg-white">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[11px] font-bold uppercase tracking-widest text-primary-strong">
-                              {slot.emoji} {franjas[slot.key]}
-                            </p>
-                            <Pencil size={11} className="text-muted group-hover:text-primary-strong transition-colors flex-shrink-0" />
-                          </div>
-                          <p className="mt-1 text-sm font-semibold text-ink leading-snug">
+                        {/* **Sin el nombre de la franja dentro** (27-12-2026): la fila ya lo dice a la
+                            izquierda, y repetido en cada celda («🍽️ COMIDA» siete veces) se llevaba la
+                            primera línea, que es la del plato. El plato tiene el ancho entero de la celda
+                            (~80 px a 1440): el lápiz sale al pasar el ratón o con el foco, en la esquina. */}
+                        <div className="relative h-full rounded-xl border border-line bg-white/90 px-2 py-1.5 shadow-sm transition-colors group-hover:border-primary-strong group-hover:bg-white">
+                          <Pencil size={12} aria-hidden className="absolute right-2 top-2 text-primary-strong opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                          <p className="text-sm font-semibold text-ink leading-snug break-words hyphens-auto">
+                            {/* Para quien escucha, la franja sigue delante: la fila no se oye. */}
+                            <span className="sr-only">{franjas[slot.key]}: </span>
                             {meal.name}
                           </p>
                           {mealCourses(meal).slice(1).map(plato => (
-                            <p key={plato} className="mt-0.5 text-[11px] text-ink/70 leading-snug">
+                            <p key={plato} className="mt-0.5 text-xs text-ink leading-snug break-words hyphens-auto">
                               {plato}
                             </p>
                           ))}
                           {meal.notes && (
-                            <p className="mt-1 text-[11px] text-muted leading-snug">
+                            <p className="mt-1 text-xs text-muted leading-snug">
                               {meal.notes}
                             </p>
                           )}

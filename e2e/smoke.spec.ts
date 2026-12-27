@@ -168,13 +168,27 @@ test('una nota se puede copiar entera al editarla', async ({ page, context }) =>
   await alta.getByRole('textbox', { name: /Contenido/ }).fill('Red: ALARMA_G\nClave: tortuga-azul-42')
   await alta.getByRole('button', { name: 'Crear nota' }).click()
 
-  await page.getByRole('button', { name: /Alarma del garaje/ }).click()
+  await page.getByRole('button', { name: 'Editar la nota «Alarma del garaje»' }).click()
   const edicion = page.getByRole('dialog', { name: 'Editar nota' })
   await edicion.getByRole('button', { name: 'Copiar contenido' }).click()
   await expect(edicion.getByRole('button', { name: 'Copiado' })).toBeVisible()
   // El portapapeles de Windows guarda los saltos como \r\n: se compara sin esa diferencia del sistema.
   const copiado = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')
   expect(copiado).toBe('Red: ALARMA_G\nClave: tortuga-azul-42')
+})
+
+// Copiar sin entrar a editar (27-12-2026): la tarjeta se lee y se copia tal cual, y no se abre ningún formulario.
+test('una nota se copia desde su tarjeta, sin abrir el formulario', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/notes')
+  const tarjeta = page.getByRole('article', { name: 'Wifi de casa' })
+  await expect(tarjeta).toBeVisible()
+  await tarjeta.getByRole('button', { name: 'Copiar la nota «Wifi de casa»' }).click()
+  await expect(tarjeta.getByText('Copiada')).toBeVisible()
+  // Ningún sheet abierto: copiar no pasa por el formulario.
+  await expect(page.locator('[role="dialog"]:not([inert])')).toHaveCount(0)
+  const copiado = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')
+  expect(copiado).toBe('Red: FARPI_2G\nClave: casa-tranquila-2026')
 })
 
 // Lo que apunta otra persona se ve sin recargar. La otra persona es aquí otra
@@ -303,7 +317,9 @@ test('las tareas se pueden filtrar por persona, y «Mías» es la de quien está
   await expect(page.getByText('Poner una lavadora')).toHaveCount(0)
   await expect(page.getByText('Sacar la basura')).toHaveCount(0) // de nadie: es de la casa
 
-  await filtro.getByRole('button', { name: 'Familia' }).click()
+  // Las de nadie en concreto se llaman «Compartidas», no «Familia»: al lado de «Todas» se leían igual.
+  await expect(filtro.getByRole('button', { name: 'Familia' })).toHaveCount(0)
+  await filtro.getByRole('button', { name: 'Compartidas' }).click()
   await expect(page.getByText('Sacar la basura')).toBeVisible()
   await expect(page.getByText('Llamar al seguro del coche')).toHaveCount(0)
 
@@ -324,7 +340,7 @@ test('una tarea completada dice quién la hizo', async ({ page }) => {
 
   // El botón de marcar se llama igual en todas las filas: se coge el de la de esta tarea.
   const fila = page.getByText('Regar el jardín').locator('xpath=ancestor::div[contains(@class, "rounded-2xl")][1]')
-  await fila.getByRole('button', { name: 'Marcar como completada' }).click()
+  await fila.getByRole('button', { name: 'Marcar "Regar el jardín" como completada' }).click()
   await page.getByRole('button', { name: /^Completadas/ }).click()
   await expect(page.getByText('Hecha por Carlos').first()).toBeVisible()
 })
@@ -391,14 +407,14 @@ test('en el móvil se puede pasar de semana en Comidas y volver a hoy', async ({
 })
 
 // El nombre de cada día de la semana del móvil es `NombreDelDia`, el mismo del listado de escritorio (27-12-2026): hoy
-// lleva «Hoy» detrás y en verde, y los demás días no.
-test('en la semana de Comidas del móvil, hoy lleva «Hoy» detrás de su nombre y en verde', async ({ page }) => {
+// lleva «Hoy» detrás y en el salmón de hoy (`hoy-strong`, como en Inicio, el calendario y Tareas), y los demás días no.
+test('en la semana de Comidas del móvil, hoy lleva «Hoy» detrás de su nombre y en salmón', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
   await page.goto('/meals')
   await page.getByRole('button', { name: 'Esta semana', exact: true }).click()
   const hoy = page.locator('main p').filter({ hasText: /^Miércoles 17/ })
   await expect(hoy).toHaveText(/^Miércoles 17\s*Hoy$/)
-  await expect(hoy).toHaveCSS('color', 'rgb(89, 118, 86)')
+  await expect(hoy).toHaveCSS('color', 'rgb(138, 74, 55)')
   await expect(page.locator('main p').filter({ hasText: /^Jueves 18/ })).toHaveText('Jueves 18')
 })
 
@@ -1340,7 +1356,7 @@ test('vacaciones y descansos: el título y las pastillas miden 44 px y el nombre
     await page.locator('#event-kind').selectOption(kind)
     await page.locator('#event-date').fill(desde)
     await page.locator('#event-end-date').fill(hasta)
-    await page.getByRole('button', { name: 'Carlos', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Apuntar en el calendario' }).getByRole('button', { name: 'Carlos', exact: true }).click()
     await page.waitForTimeout(200)
     await page.locator(GUARDAR_EVENTO).click()
     await page.waitForTimeout(700)

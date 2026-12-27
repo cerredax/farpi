@@ -10,7 +10,9 @@ import {
   normalizeMealSlots,
   toggleMealSlot,
   visibleMealSlots,
+  loQueSustituyeLaCopia,
 } from '@/lib/meal-slots'
+import { meal } from './fixtures'
 import type { MealPlan, MealSlot } from '@/types'
 
 // El orden canónico es el del día, no el alfabético ni el de la base: es el que
@@ -147,4 +149,34 @@ test('los platos salen en orden: primero, segundo y postre', () => {
 test('los platos que no hay no dejan hueco', () => {
   expect(mealCourses({ name: 'Tostadas', second_course: null, dessert: null })).toEqual(['Tostadas'])
   expect(mealCourses({ name: 'Sopa', second_course: '   ', dessert: 'Fruta' })).toEqual(['Sopa', 'Fruta'])
+})
+
+// Copiar un menú sustituye el día entero: el formulario tiene que poder decir qué se pierde.
+test.describe('loQueSustituyeLaCopia', () => {
+  const comidas = [
+    meal({ date: '2026-06-17', slot: 'lunch' }),
+    meal({ date: '2026-06-18', slot: 'dinner' }),
+    meal({ date: '2026-06-18', slot: 'lunch' }),
+    meal({ date: '2026-06-20', slot: 'breakfast' }),
+  ]
+
+  test('un día con comidas dice cuáles, en orden de franja', () => {
+    expect(loQueSustituyeLaCopia(comidas, '2026-06-17', '2026-06-18')).toEqual({
+      dias: 1, ocupados: [{ fecha: '2026-06-18', franjas: ['lunch', 'dinner'] }],
+    })
+  })
+
+  test('un día libre no pierde nada', () => {
+    expect(loQueSustituyeLaCopia(comidas, '2026-06-17', '2026-06-19')).toEqual({ dias: 1, ocupados: [] })
+  })
+
+  test('repitiendo cuenta los días y los que ya tienen menú, saltándose el de origen', () => {
+    const r = loQueSustituyeLaCopia(comidas, '2026-06-17', '2026-06-16', '2026-06-21')
+    expect(r.dias).toBe(5) // del 16 al 21 sin el 17
+    expect(r.ocupados.map(o => o.fecha)).toEqual(['2026-06-18', '2026-06-20'])
+  })
+
+  test('cruza de mes', () => {
+    expect(loQueSustituyeLaCopia([], '2026-06-01', '2026-06-29', '2026-07-02').dias).toBe(4)
+  })
 })

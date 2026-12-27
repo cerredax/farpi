@@ -46,8 +46,9 @@ mostrar el aviso. En un Android real, con el build publicado:
       fue (31-08-2026): están dentro de «Más», con su nombre entero. En la barra lateral
       de escritorio no hay «Más»: salen las nueve secciones seguidas —esas cinco más
       Finanzas, Notas, Cumpleaños y Documentos—, que es la lista entera de `SECCIONES`.
-- [ ] La ruta activa se resalta correctamente. «Más» no se marca activa en /docs ni en
-      /settings: no es una pantalla, es por dónde se llega.
+- [ ] La ruta activa se resalta correctamente. **«Más» se marca activa dentro de las
+      secciones que abre** (Finanzas, Notas, Cumpleaños, Documentos y Ajustes, desde el
+      27-12-2026): sin ella, en esas pantallas la barra no decía dónde estabas.
 - [ ] «Más» abre Finanzas, Notas, Cumpleaños y Documentos —en ese orden—, luego Ajustes
       y, en su propia tarjeta, cerrar sesión. Cumpleaños va **encima** de Documentos a
       propósito: la última fila es el sitio de lo que menos se usa.
@@ -174,10 +175,15 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] Las flechas recorren lo que se está viendo: meses en Mes, semanas en Semana y días
       en Día.
 - [ ] El `+` de la cabecera crea un evento para el día elegido.
-- [ ] **En móvil las franjas del eje (Día y Semana) miden 44 px como mínimo**, así que el día no
-      entra entero y la página se desliza hacia abajo hasta la noche. En escritorio sí entra
-      entero (28 px). Pulsar una franja de otro día apunta en ese día y a esa hora, sin correr
-      la semana.
+- [ ] **En móvil las franjas del eje (Día y Semana) miden 88 px como mínimo** (media hora, 44),
+      así que el día no entra entero y la página se desliza hacia abajo hasta la noche. En
+      escritorio sí entra entero (28 px). Pulsar una franja de otro día apunta en ese día y a esa
+      hora, sin correr la semana.
+- [ ] **En móvil, cada plan del eje se toca entero**: ninguno baja de 44×44, dos que no caben uno
+      debajo de otro se reparten el ancho y los de todo el día son botones de 44 px. Tocar el
+      borde de un plan lo edita; tocar un píxel fuera apunta en ese hueco. *Automatizado en
+      `e2e/movil.spec.ts` (un cuarto de hora, seguidos, a la vez y de todo el día). Sin resolver:
+      tres o más a la vez en la semana quedan por debajo de 44 de ancho.*
 
 ### La rejilla del mes
 
@@ -216,6 +222,13 @@ mostrar el aviso. En un Android real, con el build publicado:
       aparece un descanso de septiembre.
 
 ### Día y Semana (el eje de horas)
+
+- [ ] **Tocar el martes 23 en la Semana lo elige** (aro verde): el `+` propone el 23 y lo dice («Se apunta
+      el martes 23 de junio»), y Día abre en el 23. Automatizado en `e2e/usabilidad.spec.ts`.
+- [ ] **La cabecera del calendario (y en Semana la tira de los días) sigue a la vista** al bajar, a las 09:40
+      y por la tarde. Automatizado en Chromium; **falta en Safari de iOS y en la TWA**, donde `sticky` y
+      la barra del navegador se comportan distinto.
+- [ ] «N tareas» en Día y Semana abre las de ese día; «Una tarea» en el alta abre la tarea con el día elegido.
 
 - [ ] **El día entra entero sin cortarse**: el alto de la hora se calcula para que quepa.
 - [ ] El eje cubre de siete de la mañana a diez de la noche como mínimo, y se estira si
@@ -320,6 +333,13 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] **Prioridad y repetición son dos desplegables en una sola fila** (24-12-2026) en el formulario de la tarea, de
       44 px y sin desbordar a 390 px. Por defecto «Media» y «No se repite»; al elegir una repetición sale «Termina el»,
       y al volver a «No se repite» se va. En un móvil real, que el selector nativo se abre y se cierra bien.
+- [ ] **Una tarea es una casilla cuadrada** en Inicio, Tareas y el calendario (vacía si falta, verde con tic
+      si está hecha); tocar el título edita y tocar la casilla marca. Automatizado en `e2e/usabilidad.spec.ts`.
+- [ ] Marcar una tarea con fecha distinta de hoy (la de mañana) pregunta **con su nombre y su fecha**
+      desde Inicio, Tareas y la agenda; «Cancelar» la deja y confirmar la marca. Automatizado.
+- [ ] Marcar «Dar la vitamina a Cris» (se repite cada día) dice «Hecha hoy · Próxima vez, mañana», y
+      Deshacer devuelve la fecha. Automatizado en demo; **falta con datos reales** (`supabase-repos/tasks.ts`
+      devuelve el resultado desde el 27-12-2026 y la suite no pasa por ahí).
 - [ ] Al marcar una tarea sale el aviso "Hecho · Deshacer" y se va solo a los 6 s.
 - [ ] Deshacer devuelve la tarea: la normal se desmarca y la que se repite recupera su fecha.
 - [ ] Se puede asignar una tarea a un adulto o a un hijo, y el nombre sale en la lista.

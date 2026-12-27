@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { MoreHorizontal } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
-import { SECCIONES_MOVIL } from './secciones'
+import { SECCIONES_EN_MAS, SECCIONES_MOVIL } from './secciones'
+import { ROUTES } from '@/lib/constants'
 import { MoreMenu } from './MoreMenu'
 
 /**
@@ -28,6 +29,9 @@ const CLASE_ICONO = 'flex h-7 w-10 items-center justify-center rounded-full'
 export function BottomNav() {
   const pathname = usePathname()
   const t = useT()
+  const enRuta = (href: string) => pathname === href || pathname.startsWith(href + '/')
+  // Las pantallas a las que se llega por «Más»: sus cuatro secciones y Ajustes.
+  const dentroDeMas = SECCIONES_EN_MAS.some(s => enRuta(s.href)) || enRuta(ROUTES.settings)
 
   // `lg:hidden`: desde ahí manda `SideNav`, la columna de la izquierda. Por
   // debajo de `lg` esto es exactamente lo que era.
@@ -35,7 +39,7 @@ export function BottomNav() {
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-line safe-area-pb lg:hidden">
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
         {SECCIONES_MOVIL.map(({ href, clave, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(href + '/')
+          const active = enRuta(href)
           return (
             <Link key={href} href={href} className={claseItem(active)} aria-current={active ? 'page' : undefined}>
               <span className={`${CLASE_ICONO} ${active ? 'bg-primary-line' : ''}`} aria-hidden>
@@ -46,13 +50,14 @@ export function BottomNav() {
           )
         })}
 
-        {/* La sexta: Finanzas, Notas, Cumpleaños, Documentos, Ajustes y cerrar
-            sesión. No se marca activa en ninguna de esas rutas —no es una
-            pantalla, es por dónde se llega— y marcarla haría creer que la barra
-            tiene una sección llamada "Más". */}
-        <MoreMenu className={claseItem(false)}>
-          <span className={CLASE_ICONO} aria-hidden>
-            <MoreHorizontal size={22} strokeWidth={1.8} />
+        {/* La sexta: Finanzas, Notas, Cumpleaños, Documentos, Ajustes y cerrar sesión. **Se marca activa en
+            esas rutas** (27-12-2026): no hacerlo dejaba la barra sin ninguna pestaña marcada en cinco pantallas, y
+            no había forma de saber desde abajo dónde estabas. Lleva el fondo de las demás pero no
+            `aria-current="page"`, que es de los enlaces: es un botón que abre el menú, y la pantalla que se mira
+            ya la dice el título. Para quien escucha, `aria-current="true"` (está dentro de lo marcado). */}
+        <MoreMenu className={claseItem(dentroDeMas)} ariaCurrent={dentroDeMas}>
+          <span className={`${CLASE_ICONO} ${dentroDeMas ? 'bg-primary-line' : ''}`} aria-hidden>
+            <MoreHorizontal size={22} strokeWidth={dentroDeMas ? 2.5 : 1.8} />
           </span>
           <span className={CLASE_ETIQUETA}>{t.navegacion.mas}</span>
         </MoreMenu>

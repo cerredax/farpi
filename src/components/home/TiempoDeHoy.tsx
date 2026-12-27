@@ -1,7 +1,8 @@
 'use client'
 
 import { memo } from 'react'
-import { ChipTiempo } from '@/components/calendar/ChipTiempo'
+import { ChipTiempo, useEtiquetaDelTiempo } from '@/components/calendar/ChipTiempo'
+import { useT } from '@/lib/i18n/contexto'
 import { useTiempo } from '@/hooks/useTiempo'
 import { getLocalDateString } from '@/lib/date-utils'
 import { useStore } from '@/lib/store-context'
@@ -10,12 +11,14 @@ import { lugarDeLaFamilia } from '@/lib/tiempo'
 interface TiempoDeHoyProps {
   /** El reloj de la tarjeta, o `null` hasta que hidrata: nada de aquí se pinta antes. */
   ahora: Date | null
+  /** Abrir el detalle de hoy (el panel del día de «Esta semana», con la mínima, la lluvia y sus tramos). */
+  onVerDetalle: () => void
 }
 
 /**
- * El tiempo de hoy, **en el renglón que dejó la fecha** bajo el saludo de la tarjeta:
- * `🌧️ 🌡18°/14° · 💧57 % · de 16 a 19 h`. Es lo que se mira de pasada («¿llevo
- * paraguas?») y justo al lado del saludo se lee antes que en una fila aparte.
+ * El tiempo de hoy, **junto al saludo de la tarjeta**: «🌧️ Madrid · 18°/14°» y, debajo,
+ * «Lluvia posible de 16 a 19 h · hasta 57 %». Es lo que se mira de pasada («¿llevo
+ * paraguas?») y junto al saludo se lee antes que en una fila aparte.
  *
  * **Se calla sin ciudad**, que es lo normal hasta que alguien la elige en Ajustes, y si
  * el proveedor no contesta: `useTiempo` devuelve vacío y no hay chip. No es un error de
@@ -28,20 +31,39 @@ interface TiempoDeHoyProps {
  * línea suelta. Sin píldora ni fondo (24-12-2026): ya está sobre la tarjeta blanca de hoy. Desde `lg` es una
  * línea bajo el saludo.
  */
-export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora }: TiempoDeHoyProps) {
+export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora, onVerDetalle }: TiempoDeHoyProps) {
+  const t = useT().calendario.tiempo
   const { family } = useStore()
   const lugar = lugarDeLaFamilia(family)
   const { dias, horas } = useTiempo(lugar)
+  const etiquetaDe = useEtiquetaDelTiempo()
   if (!lugar) return null
 
   const hoy = ahora ? getLocalDateString(ahora) : null
+  const dia = hoy ? dias[hoy] : undefined
+  const horasDeHoy = hoy ? horas[hoy] : undefined
+  // «Madrid» y no «Madrid, Comunidad de Madrid»: es la ciudad de la casa y no hace falta la región.
+  const ciudad = lugar.nombre.split(',')[0]
+  const etiqueta = etiquetaDe(dia, horasDeHoy)
+  /*
+   * **Es un botón** (27-12-2026): abre el detalle de hoy en «Esta semana», que dice la mínima, la
+   * lluvia por tramos y de dónde es el tiempo. Lleva la ciudad delante porque no es la ubicación del
+   * móvil sino la de la casa, elegida en Ajustes → Casa, y en el móvil no se decía en ningún sitio.
+   * Sin previsión (aún no ha llegado o el proveedor no contesta) no hay botón: nada que abrir.
+   */
   return (
     <div className="min-w-0 lg:min-h-5">
-      <ChipTiempo
-        dia={hoy ? dias[hoy] : undefined}
-        horas={hoy ? horas[hoy] : undefined}
-        forma="hoy"
-      />
+      {dia && etiqueta ? (
+        <button
+          type="button"
+          onClick={onVerDetalle}
+          aria-label={`${t.deLaCiudad(ciudad)}: ${etiqueta}. ${t.verDetalle(ciudad)}`}
+          data-ver-tiempo-de-hoy
+          className="-mx-1 flex min-h-11 min-w-0 items-center rounded-xl px-1 text-left transition-colors hover:bg-canvas"
+        >
+          <ChipTiempo dia={dia} horas={horasDeHoy} forma="hoy" ciudad={ciudad} />
+        </button>
+      ) : null}
     </div>
   )
 })

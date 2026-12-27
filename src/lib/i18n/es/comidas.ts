@@ -78,6 +78,16 @@ export const comidas = {
     sinComidas: 'Este día no tiene comidas para copiar.',
     copiarAlDia: 'Copiar al día',
     seSustituira: 'Si ese día ya tenía menú, se sustituirá por este.',
+    /**
+     * Lo que se pierde, dicho antes de copiar (27-12-2026): la copia sustituye el día entero.
+     * `franjas` va ya escrita («Comida y Cena»).
+     */
+    diaLibre: 'Ese día está libre: no se sustituye nada.',
+    seSustituyen: (dia: string, franjas: string) => `El ${dia} ya tiene ${franjas}: se sustituirá por este menú.`,
+    enDias: (dias: number, ocupados: number) =>
+      `Se pone en ${dias === 1 ? '1 día' : `${dias} días`}. ${ocupados === 0 ? 'Ninguno tiene menú todavía.' : ocupados === 1 ? '1 ya tiene menú y se sustituirá.' : `${ocupados} ya tienen menú y se sustituirá.`}`,
+    formatoDia: "EEEE d",
+    y: 'y',
     repetirCadaDia: 'Repetir este menú cada día',
     ideal: 'Pone este mismo menú en todos los días hasta la fecha que elijas, y sustituye lo que hubiera.',
     fechaFin: 'Fecha fin',

@@ -22,6 +22,10 @@ export const documentos: typeof es = {
     caducoEl: (fecha: string) => `Expired ${fecha}`,
     caducaEl: (fecha: string) => `Expires ${fecha}`,
     formatoFecha: 'd MMM yyyy',
+    abrir: (nombre: string) => `Open “${nombre}”`,
+    abriendo: 'Opening…',
+    ficha: 'Details',
+    editarFicha: (nombre: string) => `Edit the details of “${nombre}”`,
   },
 
   sheet: {

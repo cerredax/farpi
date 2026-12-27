@@ -3,7 +3,7 @@
 import { memo } from 'react'
 import Link from 'next/link'
 import { format, type Locale } from 'date-fns'
-import { FileClock } from 'lucide-react'
+import { ChevronRight, FileClock } from 'lucide-react'
 import { parseLocalDate } from '@/lib/date-utils'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -80,7 +80,7 @@ export const ExpiringDocs = memo(function ExpiringDocs({ docs }: ExpiringDocsPro
         <FileClock size={18} strokeWidth={2.2} />
       </span>
       <p className="min-w-0 flex-1 text-sm font-bold leading-snug text-ink">{mensaje(docs, t.inicio.papeles, locale)}</p>
-      <span className="flex-shrink-0 text-xs text-muted" aria-hidden>›</span>
+      <ChevronRight size={16} strokeWidth={2.4} className="flex-shrink-0 text-muted" aria-hidden />
     </Link>
   )
 })

@@ -73,7 +73,7 @@ export function BackupCard() {
         type="button"
         onClick={descargar}
         onBlur={() => setHecho(false)}
-        className="w-full rounded-xl border border-line py-2.5 text-sm font-semibold text-primary-strong transition-colors hover:bg-primary-tint"
+        className="min-h-11 w-full rounded-xl border border-line py-2.5 text-sm font-semibold text-primary-strong transition-colors hover:bg-primary-tint"
       >
         {c.descargar}
       </button>

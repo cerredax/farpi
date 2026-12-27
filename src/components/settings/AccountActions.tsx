@@ -42,7 +42,7 @@ export function AccountActions() {
     // menú de la cuenta (28-08-2026): salir de la app no es un ajuste de la
     // casa, y estaba a cuatro toques dentro de la pantalla a la que menos se
     // entra.
-    <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
       {showPasswordForm ? (
         <form onSubmit={handleChangePassword} className="space-y-3 p-4">
           <label htmlFor="new-password" className="field-label">{c.nueva}</label>

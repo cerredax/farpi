@@ -157,9 +157,10 @@ export function BottomSheet({ open, title, onClose, children, footer, headerActi
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 flex-shrink-0">
-          {/* En verde, como el nombre de la pantalla en la cabecera: es el
-              título de lo que estás haciendo, no una línea de texto más. */}
-          <h3 id={titleId} className="text-base font-extrabold text-primary-strong">{title}</h3>
+          {/* En tinta, como el nombre de la pantalla en la cabecera (los dos iban en verde
+              hasta el 27-12-2026, que se quedó para lo que se pulsa): es el título de lo que
+              estás haciendo, y lo dice el tamaño y el peso, no el color. */}
+          <h3 id={titleId} className="text-base font-extrabold text-ink">{title}</h3>
           <div className="flex items-center gap-2">
             {headerActions}
             <button

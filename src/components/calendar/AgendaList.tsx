@@ -7,8 +7,9 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchField } from '@/components/ui/SearchField'
 import type { Event, Child, FamilyMember, Task } from '@/types'
 import { agruparPorPersona, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
-import { buildAssignees, eventColor, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
-import { getLocalDateString } from '@/lib/date-utils'
+import { buildAssignees, coloresDelPlan, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
+import { getLocalDateString, parseLocalDate } from '@/lib/date-utils'
+import type { CoincidenciaDeAgenda } from '@/lib/selectors'
 import { eventoYaPasado, isHoliday } from '@/lib/events'
 import { capitalize } from '@/lib/text'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
@@ -40,12 +41,14 @@ interface AgendaListProps {
   /** El tiempo de cada día, por fecha. Sin él (o sin ciudad) las filas no llevan chip. */
   tiempo?: TiempoPorDia
   onToggleTask?: (id: string) => void
+  /** Abrir una tarea al tocar su título. */
+  onEditTask?: (task: Task) => void
   /** Buscador de eventos. Sin él, la agenda se comporta como siempre. */
   buscador?: {
     valor: string
     onChange: (valor: string) => void
-    /** Coincidencias en TODO el calendario, no solo en el tramo pintado. */
-    coincidencias: Event[]
+    /** Coincidencias en TODO el calendario, no solo en el tramo pintado: planes y tareas pendientes con fecha. */
+    coincidencias: CoincidenciaDeAgenda[]
   }
   onEdit: (event: Event) => void
   onAdd: (day?: Date) => void
@@ -61,9 +64,12 @@ function idDeDia(day: Date): string {
  * del día de la vista Mes en móvil (`DayPanel`): el mismo evento no puede pintarse de
  * dos maneras a dos dedos de distancia.
  *
- * Lo que no es de nadie dice **"Familia"**, en gris y no en el amarillo de la familia
- * (no tiene contraste como texto; para eso existe `sand-strong`). `mostrarPersona` la
- * apaga cuando la lista va agrupada por persona: el nombre ya está en el rótulo.
+ * Lo que no es de nadie dice **"Familia"** en una etiqueta **neutra**, la misma para todos
+ * los planes de la casa (27-12-2026): pintada con el color de cada plan, «Familia» salía en
+ * amarillo, en verde o en melocotón según el plan. El color propio del plan va en un punto
+ * junto al título, y solo cuando dice algo que la etiqueta no dice (`coloresDelPlan`).
+ * `mostrarPersona` apaga la etiqueta cuando la lista va agrupada por persona: el nombre ya
+ * está en el rótulo.
  */
 export function EventRow({ event, kids, members, onEdit, mostrarPersona = true }: { event: Event; kids: Child[]; members: FamilyMember[]; onEdit: (event: Event) => void; mostrarPersona?: boolean }) {
   const t = useT()
@@ -71,7 +77,7 @@ export function EventRow({ event, kids, members, onEdit, mostrarPersona = true }
   // Un festivo no es de nadie: ni lleva el amarillo de "Familia" —que lo
   // confundiría con algo de toda la casa— ni dice un nombre. Dice lo que es.
   const festivo = isHoliday(event)
-  const color = festivo ? 'var(--color-line)' : eventColor(event, members, kids)
+  const { etiqueta, marca } = festivo ? { etiqueta: null, marca: null } : coloresDelPlan(event, members, kids)
   const hora = event.all_day ? t.calendario.todoElDia : format(parseISO(event.start_at), 'HH:mm')
   const quien = festivo ? t.calendario.festivo : asignado?.name ?? t.comun.familia
   // Lo que ya ha pasado se apaga: color de la persona más suave y título en gris. **No**
@@ -84,21 +90,29 @@ export function EventRow({ event, kids, members, onEdit, mostrarPersona = true }
       onClick={() => onEdit(event)}
       title={`${event.title} · ${quien}`}
       data-pasado={pasado ? 'true' : undefined}
-      className="flex min-h-11 w-full items-baseline gap-2 rounded-lg px-1.5 py-3 text-left transition-colors hover:bg-canvas"
+      className="flex min-h-11 w-full items-baseline gap-2 rounded-lg px-1.5 py-2.5 text-left transition-colors hover:bg-canvas"
     >
-      <span className="text-[11px] font-bold text-muted flex-shrink-0 tabular-nums">{hora}</span>
+      <span className="w-10 flex-shrink-0 text-xs font-bold leading-snug text-muted tabular-nums">{hora}</span>
+      {/* **Hasta dos líneas, también en escritorio** (27-12-2026): el título manda sobre la etiqueta, que es la que
+          cede (`max-w`). En la columna de la agenda de escritorio iba en una línea y «Renovar el seguro del coche»
+          se quedaba en «Renovar el s…». */}
       <span className={`min-w-0 flex-1 ${pasado ? 'text-muted' : 'text-ink'}`}>
-        <span className="block text-sm font-semibold max-lg:line-clamp-2 max-lg:wrap-anywhere lg:truncate">{event.title}</span>
+        <span className="block text-sm font-semibold leading-snug line-clamp-2 wrap-anywhere">
+          {marca && (
+            <span
+              aria-hidden
+              data-marca-plan
+              className={`mr-1.5 inline-block h-2 w-2 rounded-full align-[1px] ${pasado ? 'opacity-50' : ''}`}
+              style={{ backgroundColor: marca }}
+            />
+          )}
+          {event.title}
+        </span>
       </span>
-      {/**
-        * **El color va al fondo del nombre, y el punto se va**, como en la celda del mes.
-        * Al 50 % de fondo el amarillo de "Familia" sí vale como etiqueta, cosa que no
-        * pasaba como color de texto.
-        */}
       {mostrarPersona && (
         <span
-          className="etiqueta-persona max-w-[4.5rem] flex-shrink-0 px-1 py-px text-[11px]"
-          style={{ backgroundColor: pasado ? fondoDePersonaApagado(color) : fondoDePersona(color) }}
+          className={`etiqueta-persona max-w-[4.5rem] flex-shrink-0 px-1 py-px text-[11px] ${etiqueta ? '' : 'bg-surface'}`}
+          style={etiqueta ? { backgroundColor: pasado ? fondoDePersonaApagado(etiqueta) : fondoDePersona(etiqueta) } : undefined}
         >
           {quien}
         </span>
@@ -107,27 +121,24 @@ export function EventRow({ event, kids, members, onEdit, mostrarPersona = true }
   )
 }
 
-const TARJETA = 'overflow-hidden rounded-3xl border border-surface bg-white shadow-sm'
+const TARJETA = 'overflow-hidden rounded-2xl border border-line bg-white shadow-sm'
 const ROTULO = 'px-1 text-xs font-bold uppercase tracking-widest text-muted'
 
 
 /**
- * Un día de la lista: la fecha a la izquierda y lo que hay a la derecha. La usan los
- * **dos ejes** de la agenda (por días, los tramos; por persona, cada persona con lo
- * suyo); solo cambia el rótulo de encima.
+ * Un día de la lista: **la fecha y el tiempo encima, y lo que hay debajo** (27-12-2026). La usan los **dos ejes**
+ * de la agenda (por días, los tramos; por persona, cada persona con lo suyo); solo cambia el rótulo de encima.
+ *
+ * Fue una columna a la izquierda: 44 px sin tiempo y 112 con él (`17 MIÉ ☀️ 18/14°`), que se le quitaban al
+ * título de cada plan y de cada tarea. A 390 px, con ciudad, «Llamar al seguro del coche» se quedaba en «Llamar
+ * al segur…». Encima de su grupo, la fecha no le quita ancho a nadie y los títulos empiezan todos en el mismo sitio.
  */
-function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members, hoyStr, onEdit, onAdd, onToggleTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
+function FilaDia({ day, events, tasks, tiempo, kids, members, hoyStr, onEdit, onAdd, onToggleTask, onEditTask, mostrarPersona = true, mostrarMes = false, ancla = true }: {
   day: Date
   events: Event[]
   tasks: Task[]
   /** El tiempo de ese día, para el chip que va **a la derecha** de la fecha, en su misma fila. */
   tiempo?: TiempoDelDia
-  /**
-   * Si la agenda lleva tiempo (hay ciudad y previsión). Entonces la columna de la fecha tiene un ancho fijo y
-   * **todas** las filas lo comparten (también las de un día sin previsión): si no, los títulos de los eventos
-   * empezarían cada uno en un sitio según la temperatura de su día. Sin tiempo la columna sigue siendo de 44 px.
-   */
-  conTiempo?: boolean
   kids: Child[]
   members: FamilyMember[]
   hoyStr: string
@@ -135,6 +146,7 @@ function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members,
   /** Apuntar algo ese día, con doble clic en la fecha. */
   onAdd?: (day: Date) => void
   onToggleTask?: (id: string) => void
+  onEditTask?: (task: Task) => void
   mostrarPersona?: boolean
   mostrarMes?: boolean
   /**
@@ -147,12 +159,12 @@ function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members,
   const t = useT().calendario
   const locale = localeDeFechas(useIdioma())
   const dayLabel = capitalize(format(day, t.formatos.dia, { locale }))
-  // Hoy se marca en el chip de la fecha y no en el rótulo (que ya dice "Hoy"): es
-  // donde lo marca Google y donde lo busca el ojo.
+  // Hoy se marca en la fecha y no en el rótulo (que ya dice "Hoy"): es donde lo marca
+  // Google y donde lo busca el ojo. Con el salmón de «hoy» de toda la app.
   const hoy = isToday(day)
 
   return (
-    <li id={ancla ? idDeDia(day) : undefined} className="flex items-center gap-2 px-2 py-2">
+    <li id={ancla ? idDeDia(day) : undefined} className="px-2 pb-1.5 pt-2.5">
       {/* La fecha **no es un botón**: en una lista continua no lleva a ninguna parte y
           anunciarse como "Ver 6 de septiembre" prometería un salto. Apunta algo ese día
           con **doble clic**, como la celda del mes; teclado y lector usan el `+` de la
@@ -161,27 +173,21 @@ function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members,
       <time
         dateTime={getLocalDateString(day)}
         onDoubleClick={() => onAdd?.(day)}
-        className={`flex flex-shrink-0 touch-manipulation items-center gap-1 py-1 ${conTiempo ? 'w-28' : 'w-11'} ${hoy ? 'text-hoy-strong' : 'text-ink'}`}
+        className={`flex touch-manipulation items-center gap-2 px-1.5 pb-0.5 ${hoy ? 'text-hoy-strong' : 'text-ink'}`}
       >
-        {/* **El día y el tiempo, en una fila** (24-12-2026): `17 MIÉ ☀️ 18/14°`, y toda la fila **centrada en
-            vertical con la hora y el título** del evento (`li` con `items-center`). Eran dos filas, la fecha y debajo
-            el dibujo y la máxima, y la fecha quedaba arriba del texto en vez de a su altura. La fecha mantiene
-            sus 44 px (`17 MIÉ` se sale ~2 px por lado, en el aire que la rodea) y el tiempo va a su derecha. */}
-        <span className="flex w-11 flex-shrink-0 flex-col items-center">
-          {/* La fecha entera, solo para quien escucha: el chip dice "13 JUE" y a oídas se
-              leía "trece jueves". */}
-          <span className="sr-only">{dayLabel}</span>
-          <div className="flex items-baseline gap-0.5">
-            <span className="text-sm font-black leading-none" aria-hidden>{format(day, 'd')}</span>
-            <span
-              aria-hidden
-              className={`text-[11px] font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
-            >
-              {format(day, 'EEE', { locale })}
-            </span>
-          </div>
+        {/* La fecha entera, solo para quien escucha: a la vista dice "13 JUE" y a oídas se
+            leía "trece jueves". */}
+        <span className="sr-only">{dayLabel}</span>
+        <span className={`flex items-baseline gap-1 rounded-md ${hoy ? 'bg-hoy px-1.5 py-0.5 -mx-1.5' : ''}`}>
+          <span className="text-sm font-black leading-none" aria-hidden>{format(day, 'd')}</span>
+          <span
+            aria-hidden
+            className={`text-xs font-bold uppercase leading-none ${hoy ? 'text-hoy-strong' : 'text-muted'}`}
+          >
+            {format(day, 'EEE', { locale })}
+          </span>
           {mostrarMes && (
-            <span aria-hidden className="mt-0.5 text-[11px] font-bold uppercase leading-none text-muted">
+            <span aria-hidden className="text-xs font-bold uppercase leading-none text-muted">
               {format(day, 'MMM', { locale })}
             </span>
           )}
@@ -191,7 +197,7 @@ function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members,
         <ChipTiempo dia={tiempo} forma="corto" />
       </time>
 
-      <div className="min-w-0 flex-1 self-center">
+      <div className="min-w-0">
         {events.map(event => (
           <EventRow key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={mostrarPersona} />
         ))}
@@ -202,6 +208,7 @@ function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members,
             members={members}
             hoy={hoyStr}
             onToggle={onToggleTask}
+            onEdit={onEditTask}
             mostrarPersona={mostrarPersona}
           />
         )}
@@ -210,7 +217,7 @@ function FilaDia({ day, events, tasks, tiempo, conTiempo = false, kids, members,
   )
 }
 
-export function AgendaList({ desde, focusDay, events, kids, members, tasks = [], tiempo = SIN_TIEMPO, onToggleTask, buscador, onEdit, onAdd }: AgendaListProps) {
+export function AgendaList({ desde, focusDay, events, kids, members, tasks = [], tiempo = SIN_TIEMPO, onToggleTask, onEditTask, buscador, onEdit, onAdd }: AgendaListProps) {
   /**
    * **El eje de la lista**: por días, o por persona ("¿qué hay el jueves?" y "¿qué
    * lleva cada uno?"). Es la misma lista y el mismo tramo de cuarenta y cinco días;
@@ -220,7 +227,6 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
   const t = useT().calendario
   const tc = useT().comun
   const locale = localeDeFechas(useIdioma())
-  const conTiempo = Object.keys(tiempo).length > 0
   const hoy = new Date()
   const hoyStr = getLocalDateString(hoy)
   const dias = diasConAgenda(desde, hoy, events, tasks)
@@ -345,12 +351,19 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
           ) : (
             <div className={TARJETA}>
               <ul className="divide-y divide-hairline">
-                {coincidencias.map(event => (
-                  <li key={event.id} className="px-2 py-1.5">
+                {/* Cada resultado dice **qué es** junto a su fecha: un plan se abre, una tarea se marca
+                    con su casilla o se abre tocando el título, igual que en su día de la agenda. */}
+                {coincidencias.map(c => (
+                  <li key={c.tipo === 'plan' ? c.event.id : c.task.id} data-resultado={c.tipo} className="px-2 py-1.5">
                     <p className="px-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
-                      {capitalize(format(parseISO(event.start_at), t.formatos.resultado, { locale }))}
+                      {capitalize(format(c.tipo === 'plan' ? parseISO(c.event.start_at) : parseLocalDate(c.fecha), t.formatos.resultado, { locale }))}
+                      {' · '}{c.tipo === 'plan' ? t.agenda.tipoPlan : t.agenda.tipoTarea}
                     </p>
-                    <EventRow event={event} kids={kids} members={members} onEdit={onEdit} />
+                    {c.tipo === 'plan' ? (
+                      <EventRow event={c.event} kids={kids} members={members} onEdit={onEdit} />
+                    ) : onToggleTask ? (
+                      <DayTasks tasks={[c.task]} kids={kids} members={members} hoy={hoyStr} onToggle={onToggleTask} onEdit={onEditTask} plegable={false} />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -379,11 +392,16 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
           {gruposPersona.map(grupo => (
             <section key={grupo.persona.key} aria-label={grupo.persona.name} className="space-y-2">
               {/* El nombre sobre su color, como en la fila del evento y en la celda del mes
-                  (un punto al lado volvería a ser dos cosas que mirar para decir una). */}
+                  (un punto al lado volvería a ser dos cosas que mirar para decir una). **«Familia» va
+                  sobre el gris neutro**, el mismo que su etiqueta en «Por día» (27-12-2026): el amarillo
+                  de la familia se confundía con el color de un plan, que va en su marca aparte. */}
               <h2 className="px-1">
                 <span
-                  className="etiqueta-persona inline-block max-w-full px-1.5 py-0.5 text-xs uppercase tracking-wide"
-                  style={{ backgroundColor: fondoDePersona(grupo.persona.color) }}
+                  data-persona={grupo.persona.key}
+                  className={`etiqueta-persona inline-block max-w-full px-1.5 py-0.5 text-xs uppercase tracking-wide ${
+                    grupo.persona.key === 'familia' ? 'bg-surface' : ''
+                  }`}
+                  style={grupo.persona.key === 'familia' ? undefined : { backgroundColor: fondoDePersona(grupo.persona.color) }}
                 >
                   {grupo.persona.name}
                 </span>
@@ -397,13 +415,13 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       events={dia.events}
                       tasks={dia.tasks}
                       tiempo={tiempo[getLocalDateString(dia.day)]}
-                      conTiempo={conTiempo}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}
                       onEdit={onEdit}
                       onAdd={onAdd}
                       onToggleTask={onToggleTask}
+                      onEditTask={onEditTask}
                       mostrarPersona={false}
                       mostrarMes={i === 0 || !isSameMonth(dia.day, grupo.dias[i - 1].day)}
                       ancla={anclaDe.get(getLocalDateString(dia.day)) === grupo.persona.key}
@@ -434,13 +452,13 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
                       events={group.events}
                       tasks={group.tasks}
                       tiempo={tiempo[getLocalDateString(group.day)]}
-                      conTiempo={conTiempo}
                       kids={kids}
                       members={members}
                       hoyStr={hoyStr}
                       onEdit={onEdit}
                       onAdd={onAdd}
                       onToggleTask={onToggleTask}
+                      onEditTask={onEditTask}
                     />
                   ))}
                 </ul>

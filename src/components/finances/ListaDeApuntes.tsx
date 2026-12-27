@@ -57,7 +57,7 @@ export function ListaDeApuntes({ grupos, rotulo, conFecha = true, budgets, membe
             </p>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm divide-y divide-hairline">
+          <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm divide-y divide-hairline">
             {grupo.apuntes.map(apunte => (
               <ExpenseRow
                 key={apunte.id}

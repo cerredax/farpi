@@ -55,7 +55,6 @@ export const inicio = {
 
   tareasDeHoy: {
     titulo: 'Tareas de hoy',
-    marcarCompletada: (titulo: string) => `Marcar "${titulo}" como completada`,
     formatoAtrasada: 'd MMM',
     atrasada: (fecha: string) => `Atrasada · ${fecha}`,
     yMas: (n: number) => (n === 1 ? 'Y una más' : `Y ${n} más`),
@@ -108,7 +107,9 @@ export const inicio = {
   tareas: {
     titulo: 'Lo demás por hacer',
     verTodas: 'Ver todas las tareas',
-    marcarCompletada: 'Marcar como completada',
+    /** Las del día elegido en «Esta semana», que se ven arriba y aquí no se repiten. */
+    formatoDia: "EEEE d",
+    enLaSemana: (n: number, dia: string) => n === 1 ? `Una del ${dia} está arriba, en la semana` : `${n} del ${dia} están arriba, en la semana`,
   },
 
   /** Lo que viene, como una semana (`SemanaDeInicio`). */

@@ -23,7 +23,7 @@ interface FamilyCardProps {
 export function FamilyCard({ family, onEdit }: FamilyCardProps) {
   const t = useT()
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-surface bg-white p-4 shadow-sm">
+    <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm">
       <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-primary-tint">
         <Home size={22} className="text-primary-strong" strokeWidth={1.8} />
       </div>

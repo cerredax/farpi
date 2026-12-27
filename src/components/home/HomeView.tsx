@@ -1,7 +1,7 @@
 'use client'
 
-import { isToday, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
+import { startOfDay } from 'date-fns'
 import { useStore } from '@/lib/store-context'
 import { useT } from '@/lib/i18n/contexto'
 import { useIsClient } from '@/hooks/useIsClient'
@@ -17,6 +17,7 @@ import {
 import { cumplesDeLaCasa, type CumpleEnCasa } from '@/lib/birthdays'
 import { isBirthday } from '@/lib/events'
 import { lugarDeLaFamilia } from '@/lib/tiempo'
+import { diaElegidoDeLaSemana, tareasFueraDelDia } from '@/lib/inicio'
 import { useTiempo } from '@/hooks/useTiempo'
 import { TodayEvents } from './TodayEvents'
 import { TodayBirthdays } from './TodayBirthdays'
@@ -32,27 +33,28 @@ import { MenuDeAlta, type QueApuntar } from './MenuDeAlta'
 import { ResumenDelDia } from './ResumenDelDia'
 import { TiempoDeHoy } from './TiempoDeHoy'
 import { EventSheet } from '@/components/calendar/EventSheet'
-import { OffDayConfirmDialog } from '@/components/tasks/OffDayConfirmDialog'
-import { TaskSheet } from '@/components/tasks/TaskSheet'
+import { useTareaAMano } from '@/components/tasks/useTareaAMano'
 import { ItemSheet } from '@/components/lists/ItemSheet'
 import { AccionesDeDictado, PropuestaDeItems, useDictarItems } from '@/components/lists/useDictarItems'
 import { ChildSheet } from '@/components/settings/ChildSheet'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { BotonAlta } from '@/components/ui/BotonAlta'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
-import type { Child, Event, Task } from '@/types'
+import type { Child, Event } from '@/types'
 
 export function HomeView() {
   const t = useT()
-  const { family, kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleTask, toggleListItem, createListItem, createTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
-  const [confirmTask, setConfirmTask] = useState<Task | null>(null)
+  const { family, kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleListItem, createListItem, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
+  // Marcar, abrir y apuntar tareas: lo mismo que en Tareas y en el calendario.
+  const tareaAMano = useTareaAMano()
   /** Si está abierto el sheet de apuntar algo en la cesta. */
   const [apuntandoEnCesta, setApuntandoEnCesta] = useState(false)
   /** El menú del `+` de la tarjeta (qué apuntar), y los dos formularios que abre además del de la cesta. */
   const [altaAbierta, setAltaAbierta] = useState(false)
   const [creandoPlan, setCreandoPlan] = useState(false)
-  const [creandoTarea, setCreandoTarea] = useState(false)
   const [dictandoCompra, setDictandoCompra] = useState(false)
+  /** El día tocado en «Esta semana» (`null`: mañana). Lo leen la semana y «Lo demás por hacer». */
+  const [diaTocado, setDiaTocado] = useState<Date | null>(null)
   const compra = selectListaDeLaCompra(lists)
   const vozCompra = useDictarItems(compra?.id, () => setDictandoCompra(false))
 
@@ -100,17 +102,17 @@ export function HomeView() {
   function elegirAlta(que: QueApuntar) {
     setAltaAbierta(false)
     if (que === 'plan') setCreandoPlan(true)
-    else if (que === 'tarea') setCreandoTarea(true)
+    else if (que === 'tarea') tareaAMano.crear()
     else setApuntandoEnCesta(true)
   }
 
-  function handleTaskToggle(id: string) {
-    const task = pendingTasks.find(t => t.id === id)
-    if (task && task.due_date && !isToday(parseISO(task.due_date))) {
-      setConfirmTask(task)
-    } else {
-      toggleTask(id)
-    }
+  const handleTaskToggle = tareaAMano.marcar
+
+  /** Tocar el tiempo de hoy lo abre en «Esta semana»: elige hoy y baja hasta su detalle. */
+  function verTiempoDeHoy() {
+    if (!ahora) return
+    setDiaTocado(startOfDay(ahora))
+    requestAnimationFrame(() => document.getElementById('semana-de-inicio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   const todayEvents = useMemo(() => selectTodayEvents(allEvents), [allEvents])
@@ -169,6 +171,12 @@ export function HomeView() {
   // que nada salte.
   const ahora = useIsClient() ? new Date() : null
 
+  // «Lo demás por hacer» no repite lo que el detalle de la semana ya enseña: lo cuenta (27-12-2026).
+  const diaDeLaSemana = ahora ? diaElegidoDeLaSemana(ahora, diaTocado) : null
+  const { resto: tareasDebajo, delDia: tareasArriba } = diaDeLaSemana
+    ? tareasFueraDelDia(tareasResto, diaDeLaSemana)
+    : { resto: tareasResto, delDia: 0 }
+
   return (
     // Los sheets van **fuera** del contenedor de abajo, y no es cosmética: ese
     // div lleva `space-y-6`, que separa a sus hijos con un margen. Un
@@ -198,7 +206,7 @@ export function HomeView() {
           cuando tienen algo, cuántas hay cambia cada día, así que la cuenta la
           hace el CSS y no un `useMemo` que tendría que repetir aquí la regla de
           vacío de cada una. */}
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-6 lg:max-w-5xl lg:px-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start lg:[&>*:last-child:nth-child(even)]:col-span-2">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6 lg:max-w-5xl lg:px-6 lg:pt-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start lg:[&>*:last-child:nth-child(even)]:col-span-2">
         {/* **La tarjeta de hoy es una sola superficie blanca** (24-12-2026): arriba una cabecera corta —el saludo,
             en pequeño, el tiempo y el `+`— y debajo, separados por filetes, los planes, las tareas y las
             comidas de hoy. Era una tarjeta crema con degradado, una casita con sol y un saludo en grande que se
@@ -216,19 +224,16 @@ export function HomeView() {
             <div className="flex items-center gap-x-3 lg:gap-6">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 lg:flex-nowrap lg:items-center lg:gap-4">
                 <div className="min-h-5 lg:min-h-8">
-                  {/* El saludo en el verde de marca (`primary-strong`, que sí se lee) y en negrita, para que llame más
-                      la atención que el resto de la fila; y **la ciudad del tiempo** a su lado desde `sm` (en el móvil
-                      no hay sitio junto al tiempo), que le da algo más que decir. Sin ciudad, no sale. */}
+                  {/* El saludo en tinta y en negrita (27-12-2026: fue verde de marca, que desde la revisión visual se
+                      reserva para lo que se toca). La ciudad del tiempo ya no va aquí sino delante de las
+                      temperaturas, a cualquier ancho (`TiempoDeHoy`). */}
                   {ahora && (
-                    <p className="text-sm font-bold text-primary-strong leading-tight lg:text-xl">
+                    <p className="text-sm font-bold text-ink leading-tight lg:text-xl">
                       {getGreeting(ahora, t.inicio.saludo)}
-                      {family?.weather_city && (
-                        <span className="hidden font-semibold text-muted sm:inline lg:text-base"> · {family.weather_city.split(',')[0]}</span>
-                      )}
                     </p>
                   )}
                 </div>
-                <TiempoDeHoy ahora={ahora} />
+                <TiempoDeHoy ahora={ahora} onVerDetalle={verTiempoDeHoy} />
               </div>
 
               <ResumenDelDia events={todayEvents} ahora={ahora} />
@@ -249,7 +254,7 @@ export function HomeView() {
               apaga el recuadro cuando ningún bloque tiene nada que decir —un día solo con un cumpleaños—. */}
           <div className="divide-y divide-hairline border-t border-hairline empty:hidden lg:grid lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:divide-x lg:divide-y-0">
             <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} onApuntar={() => setCreandoPlan(true)} ahora={ahora} />
-            <TodayTasks tasks={tareasHoy} onToggle={handleTaskToggle} />
+            <TodayTasks tasks={tareasHoy} kids={kids} members={members} onToggle={handleTaskToggle} onEdit={tareaAMano.editar} />
             <TodayMealsRow meals={todayMeals} />
           </div>
         </div>
@@ -262,7 +267,7 @@ export function HomeView() {
             debajo el detalle del día elegido, que arranca en mañana. Sustituye a «Mañana», «Próximos días» y
             «Próxima semana», tres listas que había que leer enteras para saber cómo estaba la semana. */}
         {ahora && (
-          <div className="lg:col-span-2">
+          <div id="semana-de-inicio" className="scroll-mt-16 lg:col-span-2">
             <SemanaDeInicio
               ahora={ahora}
               events={eventosSemana}
@@ -273,6 +278,10 @@ export function HomeView() {
               members={members}
               onOpen={setEventoAbierto}
               onToggleTask={handleTaskToggle}
+              onEditTask={tareaAMano.editar}
+              tocado={diaTocado}
+              onTocar={setDiaTocado}
+              ciudad={family?.weather_city?.split(',')[0]}
             />
           </div>
         )}
@@ -284,7 +293,7 @@ export function HomeView() {
             no qué), y los cumpleaños pegados a la compra. **En escritorio** el orden de siempre —la compra, las
             tareas al lado y los cumpleaños debajo— con `order`; `empty:hidden` apaga el hueco de una sección
             que no pinta nada. */}
-        <div className="empty:hidden lg:order-2"><HomeTasks pendingTasks={tareasResto} onToggle={handleTaskToggle} /></div>
+        <div className="empty:hidden lg:order-2"><HomeTasks pendingTasks={tareasDebajo} enLaSemana={diaDeLaSemana && tareasArriba > 0 ? { dia: diaDeLaSemana, cuantas: tareasArriba } : null} onToggle={handleTaskToggle} onEdit={tareaAMano.editar} /></div>
         <div className="empty:hidden lg:order-1">
           <PendingItems
             items={pendingItems}
@@ -347,16 +356,7 @@ export function HomeView() {
         onElegir={elegirAlta}
         onClose={() => setAltaAbierta(false)}
       />
-      <TaskSheet
-        open={creandoTarea}
-        mode="create"
-        kids={kids}
-        members={members}
-        onClose={() => setCreandoTarea(false)}
-        onCreate={createTask}
-        onUpdate={async () => false}
-        onDelete={() => {}}
-      />
+      {tareaAMano.sheets}
 
       {/* El mismo sheet de la pantalla de listas, en modo crear y con la cesta
           dicha en el título. `onUpdate` y `onDelete` son de mentira porque el
@@ -394,18 +394,6 @@ export function HomeView() {
         </BottomSheet>
       )}
 
-      {/* El mismo diálogo que la pantalla de Tareas. Inicio tenía una copia con
-          los botones escritos a mano —y con el verde flojo, blanco sobre
-          `primary` a 2,6:1— que además **no sabía de tareas que se repiten**: a
-          una tarea diaria le decía "es para el 17 de junio, no para hoy" en vez
-          de "es diaria y toca el 17". La misma pregunta desde dos archivos, y la
-          copia se había quedado atrás. */}
-      <OffDayConfirmDialog
-        open={!!confirmTask}
-        task={confirmTask}
-        onConfirm={() => { if (confirmTask) toggleTask(confirmTask.id); setConfirmTask(null) }}
-        onCancel={() => setConfirmTask(null)}
-      />
     </>
   )
 }

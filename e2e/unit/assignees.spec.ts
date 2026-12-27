@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { assigneeKeyOf, assigneesConTareas, buildAssignees, eventColor, memberColor, resolveAssignee, splitPeople, textColorOn } from '@/lib/assignees'
+import { assigneeKeyOf, assigneesConTareas, buildAssignees, coloresDelPlan, eventColor, memberColor, resolveAssignee, splitPeople, textColorOn } from '@/lib/assignees'
 import { CUMPLE_COLOR, FAMILY_COLOR, PERSON_COLORS } from '@/lib/constants'
 import type { Child, FamilyMember } from '@/types'
 
@@ -195,6 +195,32 @@ test('el color de un evento sale de quien lo lleve, y si no hay nadie es el de l
 // Un cumpleaños de fuera no es de nadie de la casa: ni de una persona ni de la
 // familia. Sin esto salía en el amarillo de "esto es de todos", que es decir que
 // la abuela es de la familia justo después de decidir no darla de alta.
+// La etiqueta de un plan dice de quién es con el color **de la persona**, siempre el mismo, y «Familia» va en
+// neutro; el color propio del plan, si dice algo más, va en una marca aparte (27-12-2026).
+test.describe('coloresDelPlan', () => {
+  const sinNadie = { color: null, child_id: null, member_id: null }
+
+  test('un plan de la familia: etiqueta neutra y la marca en el amarillo de la casa', () => {
+    expect(coloresDelPlan(sinNadie, miembros, hijos)).toEqual({ etiqueta: null, marca: FAMILY_COLOR })
+  })
+
+  test('un plan de la familia con color propio lo lleva en la marca, no en la etiqueta', () => {
+    expect(coloresDelPlan({ ...sinNadie, color: '#8BA888' }, miembros, hijos)).toEqual({ etiqueta: null, marca: '#8BA888' })
+  })
+
+  test('un plan de una persona va en su color y sin marca, que repetiría el mismo color', () => {
+    expect(coloresDelPlan({ ...sinNadie, child_id: 'c1' }, miembros, hijos)).toEqual({ etiqueta: '#123456', marca: null })
+  })
+
+  test('con un color propio distinto, la persona conserva el suyo y el del plan va en la marca', () => {
+    expect(coloresDelPlan({ ...sinNadie, child_id: 'c1', color: '#D8A48F' }, miembros, hijos)).toEqual({ etiqueta: '#123456', marca: '#D8A48F' })
+  })
+
+  test('un cumpleaños lleva el lila en la marca', () => {
+    expect(coloresDelPlan({ ...sinNadie, kind: 'cumple' }, miembros, hijos)).toEqual({ etiqueta: null, marca: CUMPLE_COLOR })
+  })
+})
+
 test('un cumpleaños lleva su propio color, no el de la familia', () => {
   const base = { color: null, child_id: null, member_id: null }
   expect(eventColor({ ...base, kind: 'cumple' as const }, miembros, hijos)).toBe(CUMPLE_COLOR)

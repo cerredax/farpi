@@ -1,13 +1,13 @@
 'use client'
 
-import { useState } from 'react'
-import { addDays, isSameDay, startOfDay } from 'date-fns'
+import { startOfDay } from 'date-fns'
 import { DayPanel } from '@/components/calendar/DayPanel'
 import { MonthGrid } from '@/components/calendar/MonthGrid'
 import { HomeSection } from '@/components/ui/HomeSection'
 import { SectionLink } from '@/components/ui/SectionLink'
 import { useT } from '@/lib/i18n/contexto'
 import { getLocalDateString } from '@/lib/date-utils'
+import { diaElegidoDeLaSemana, diasDeLaSemanaDeInicio } from '@/lib/inicio'
 import { SIN_TIEMPO, type TiempoPorDia } from '@/lib/tiempo'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 
@@ -23,10 +23,16 @@ interface SemanaDeInicioProps {
   members: FamilyMember[]
   onOpen: (event: Event) => void
   onToggleTask: (id: string) => void
+  onEditTask?: (task: Task) => void
+  /**
+   * El día tocado, o `null` si no se ha tocado ninguno (entonces es mañana). Lo guarda `HomeView` y no esta
+   * sección (27-12-2026): «Lo demás por hacer» lo necesita para no repetir las tareas que ya enseña el detalle.
+   */
+  tocado: Date | null
+  onTocar: (dia: Date) => void
+  /** La ciudad del tiempo, para que el detalle de hoy diga de dónde es y dónde se cambia. */
+  ciudad?: string
 }
-
-/** Cuántos días enseña la tira: hoy y los seis siguientes. */
-const DIAS_DE_LA_SEMANA = 7
 
 /**
  * **Lo que viene, como una semana y no como una lista** (24-12-2026).
@@ -46,13 +52,12 @@ const DIAS_DE_LA_SEMANA = 7
  * Son **siete días desde hoy** y no la semana de lunes a domingo: un sábado, esta última enseñaría
  * dos días y cinco ya pasados. Más allá de la semana está el calendario, a un toque.
  */
-export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, kids, members, onOpen, onToggleTask }: SemanaDeInicioProps) {
+export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, kids, members, onOpen, onToggleTask, onEditTask, tocado, onTocar, ciudad }: SemanaDeInicioProps) {
   const t = useT().inicio
   const hoy = startOfDay(ahora)
-  const dias = Array.from({ length: DIAS_DE_LA_SEMANA }, (_, i) => addDays(hoy, i))
-  const [seleccion, setSeleccion] = useState<Date>(() => addDays(hoy, 1))
+  const dias = diasDeLaSemanaDeInicio(ahora)
   // Si la pantalla pasa la medianoche abierta, lo elegido puede salirse de la semana: vuelve a mañana.
-  const elegido = dias.find(d => isSameDay(d, seleccion)) ?? dias[1]
+  const elegido = diaElegidoDeLaSemana(ahora, tocado)
 
   return (
     <HomeSection
@@ -68,7 +73,7 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
         kids={kids}
         members={members}
         tiempo={tiempo}
-        onSelectDay={setSeleccion}
+        onSelectDay={onTocar}
         onOpenEvent={onOpen}
       />
       <DayPanel
@@ -82,6 +87,8 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
         members={members}
         onEdit={onOpen}
         onToggleTask={onToggleTask}
+        onEditTask={onEditTask}
+        ciudad={ciudad}
       />
     </HomeSection>
   )

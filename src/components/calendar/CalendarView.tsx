@@ -19,7 +19,7 @@ import { useStore } from '@/lib/store-context'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import { getLocalDateString } from '@/lib/date-utils'
-import { selectEventMatches, selectPendingTasks, selectVisibleAbsences, selectVisibleBirthdays } from '@/lib/selectors'
+import { selectAgendaMatches, selectPendingTasks, selectTareasDelDia, selectVisibleAbsences, selectVisibleBirthdays } from '@/lib/selectors'
 import { MINIMO_PARA_BUSCAR } from '@/lib/constants'
 import { isBirthday } from '@/lib/events'
 import { CalendarHeader, type VistaCalendario } from './CalendarHeader'
@@ -34,6 +34,9 @@ import { Birthdays } from './Birthdays'
 import { AgendaList } from './AgendaList'
 import { DayPanel } from './DayPanel'
 import { EventSheet } from './EventSheet'
+import { DayTasks } from './DayTasks'
+import { BottomSheet } from '@/components/ui/BottomSheet'
+import { useTareaAMano } from '@/components/tasks/useTareaAMano'
 import { Card } from '@/components/ui/Card'
 import type { Event, EventDraft } from '@/types'
 
@@ -43,9 +46,13 @@ import type { Event, EventDraft } from '@/types'
  * (a partir de 1400 px) o debajo.
  */
 export function CalendarView() {
-  const { family, kids, members, allEvents, tasks, toggleTask, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries } = useStore()
+  const { family, kids, members, allEvents, tasks, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries } = useStore()
   const t = useT().calendario
   const locale = localeDeFechas(useIdioma())
+  // Marcar, abrir y apuntar tareas: lo mismo que en Inicio y en Tareas (`useTareaAMano`).
+  const tareaAMano = useTareaAMano()
+  /** El día cuyas tareas se están mirando, al tocar «2 tareas» en el eje (Día o Semana). */
+  const [tareasDelDiaAbiertas, setTareasDelDiaAbiertas] = useState<Date | null>(null)
 
   const today = new Date()
 
@@ -142,11 +149,23 @@ export function CalendarView() {
 
   /**
    * Cambiar de vista. Al entrar en Semana, la semana arranca en el día elegido (hoy, salvo que se
-   * haya tocado otro en el mes).
+   * haya tocado otro en el mes), **salvo que ya esté entre los siete que se veían** (27-12-2026):
+   * elegir el martes 23 en la semana del 17, ir a Día y volver no puede mover la semana al 23.
    */
   function cambiarVista(nueva: VistaCalendario) {
-    if (nueva === 'semana') setInicioSemana(startOfDay(selectedDay))
+    const dia = startOfDay(selectedDay)
+    if (nueva === 'semana' && (dia < inicioSemana || dia > addDays(inicioSemana, 6))) setInicioSemana(dia)
     setVista(nueva)
+  }
+
+  /**
+   * Elegir un día **en la semana** (la tira o la cabecera de su columna). Es una elección
+   * explícita: el `+`, el cambio a Día y el mes la usan. Deslizar el eje a lo ancho no elige
+   * nada (27-12-2026: con las columnas del 21 al 23 a la vista, el `+` proponía el 17).
+   */
+  function elegirDiaDelEje(day: Date) {
+    setSelectedDay(startOfDay(day))
+    if (!isSameMonth(day, currentMonth)) setCurrentMonth(startOfMonth(day))
   }
 
   function irAnterior() { mover(-1) }
@@ -230,7 +249,7 @@ export function CalendarView() {
   // Con cuatro eventos no hay nada que buscar. El buscador mira todo el
   // calendario, no el tramo pintado: lo que se busca suele estar fuera.
   const buscador = eventos.length >= MINIMO_PARA_BUSCAR
-    ? { valor: busqueda, onChange: setBusqueda, coincidencias: selectEventMatches(eventos, busqueda) }
+    ? { valor: busqueda, onChange: setBusqueda, coincidencias: selectAgendaMatches(eventos, tareasPendientes, busqueda) }
     : undefined
   const buscandoEnAgenda = vista === 'agenda' && !!buscador?.valor.trim()
   const fechaParaApuntar = conEje || isSameMonth(selectedDay, currentMonth) ? selectedDay : desdeAgenda
@@ -301,12 +320,13 @@ export function CalendarView() {
           onHoy={irAHoy}
           fueraDeHoy={fueraDeHoy}
           onAdd={() => openCreate(fechaParaApuntar)}
+          fija={conEje}
         />
 
         {/* Con el eje de horas delante la pantalla es solo el eje: sin lista al lado, que
             le quitaría el ancho que necesita un bloque para decir algo. */}
         {conEje ? (
-          <div className="mt-4">
+          <div className="mt-2 lg:mt-4">
             <Timeline
               days={diasDelEje}
               events={eventos}
@@ -320,6 +340,9 @@ export function CalendarView() {
               onAdd={openCreate}
               onPrev={irAnterior}
               onNext={irSiguiente}
+              seleccionado={selectedDay}
+              onElegirDia={elegirDiaDelEje}
+              onVerTareas={setTareasDelDiaAbiertas}
             />
           </div>
         ) : (
@@ -370,7 +393,8 @@ export function CalendarView() {
                       kids={kids}
                       members={members}
                       onEdit={openEdit}
-                      onToggleTask={toggleTask}
+                      onToggleTask={tareaAMano.marcar}
+                      onEditTask={tareaAMano.editar}
                     />
                   </div>
                   {isSameDay(selectedDay, today) && (
@@ -450,7 +474,8 @@ export function CalendarView() {
                 members={members}
                 tasks={tareasPendientes}
                 tiempo={tiempo}
-                onToggleTask={toggleTask}
+                onToggleTask={tareaAMano.marcar}
+                      onEditTask={tareaAMano.editar}
                 buscador={buscador}
                 onEdit={openEdit}
                 onAdd={openCreate}
@@ -476,7 +501,33 @@ export function CalendarView() {
         onUpdate={updateEvent}
         onDelete={deleteEvent}
         onDeleteSeries={deleteEventSeries}
+        onCrearTarea={propuesta => { setSheetOpen(false); tareaAMano.crear(propuesta) }}
       />
+
+      {/* Las tareas de un día del eje, al tocar «2 tareas» (27-12-2026): en Día y Semana se contaban y
+          no se podían ver ni marcar sin cambiar de vista. Es la misma fila del resto del calendario
+          (`DayTasks`), con las mismas reglas para marcar y abrir. */}
+      <BottomSheet
+        open={!!tareasDelDiaAbiertas}
+        title={tareasDelDiaAbiertas ? capitalize(format(tareasDelDiaAbiertas, t.formatos.dia, { locale })) : ''}
+        onClose={() => setTareasDelDiaAbiertas(null)}
+      >
+        <div className="px-3 pb-6" data-tareas-del-dia>
+          {tareasDelDiaAbiertas && (
+            <DayTasks
+              tasks={selectTareasDelDia(tareasPendientes, getLocalDateString(tareasDelDiaAbiertas), getLocalDateString(today))}
+              kids={kids}
+              members={members}
+              hoy={getLocalDateString(today)}
+              onToggle={tareaAMano.marcar}
+              onEdit={tarea => { setTareasDelDiaAbiertas(null); tareaAMano.editar(tarea) }}
+              plegable={false}
+            />
+          )}
+        </div>
+      </BottomSheet>
+
+      {tareaAMano.sheets}
     </>
   )
 }

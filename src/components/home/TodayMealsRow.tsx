@@ -42,7 +42,8 @@ export const TodayMealsRow = memo(function TodayMealsRow({ meals }: TodayMealsRo
           const plegado = menuResumible && !mostrarTodas && !esComidaOCena(meal)
           return (
             <li key={meal.id} className={`${plegado ? 'hidden lg:flex' : 'flex'} items-center gap-3 border-t border-hairline px-4 py-2.5 lg:py-3`}>
-              <span className="text-xl w-8 text-center flex-shrink-0">{emoji}</span>
+              {/* 48 px, como la hora de los planes y el círculo de las tareas: los títulos de los tres bloques alineados. */}
+              <span className="text-xl w-12 text-center flex-shrink-0" aria-hidden>{emoji}</span>
               <div className="flex-1 min-w-0">
                 <span className="text-xs font-bold text-muted uppercase tracking-wide">{t.comun.franjas[meal.slot]}</span>
                 <p className="font-semibold text-ink text-sm leading-snug">{primero}</p>

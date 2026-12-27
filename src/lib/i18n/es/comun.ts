@@ -15,6 +15,16 @@ export const comun = {
   limpiarBusqueda: 'Limpiar búsqueda',
   marcarComoPendiente: 'Marcar como pendiente',
   marcarComoCompletado: 'Marcar como completado',
+  /**
+   * La casilla de una tarea, con su nombre dentro (27-12-2026): un lector de pantalla
+   * oía «Marcar como completada» cinco veces seguidas sin saber de cuál. Lo usan
+   * Inicio, Tareas y el calendario.
+   */
+  tarea: {
+    marcar: (titulo: string) => `Marcar "${titulo}" como completada`,
+    desmarcar: (titulo: string) => `Marcar "${titulo}" como pendiente`,
+    abrir: (titulo: string) => `Abrir la tarea "${titulo}"`,
+  },
   apuntarQueHaceFalta: 'Apuntar que hace falta',
   beta: 'Beta',
 
@@ -72,6 +82,9 @@ export const comun = {
     low: 'Baja',
   },
 
+  /** La marca de una tarea de prioridad alta (`MarcaPrioridad`), dicha entera para quien no ve la bandera. */
+  prioridadAlta: 'Prioridad alta',
+
   /** El de un presupuesto que te pasan: `nombre` en el selector y `corto` en la tarjeta. */
   estadosDePresupuesto: {
     pedido: { nombre: 'Pedido', corto: 'Decidiendo' },
@@ -94,6 +107,14 @@ export const comun = {
     noSeGuardoDocumento: 'No se pudo guardar el documento',
     /** El «Hecho · Deshacer» de marcar una tarea. */
     hecho: 'Hecho',
+    /** Lo que dice el aviso cuando marcar no es «hecho» sin más (`lib/marcar-tarea.ts`). */
+    alMarcar: {
+      otraVezPendiente: 'Otra vez pendiente',
+      ultimaDeLaSerie: 'Hecha · Era la última de la serie',
+      proximaVez: (cuando: string) => `Hecha hoy · Próxima vez, ${cuando}`,
+      manana: 'mañana',
+      formatoProxima: 'd MMM',
+    },
     /** Los «Eliminada · Deshacer»: lo que se puede devolver a como estaba. */
     tareaEliminada: 'Tarea eliminada',
     eventoEliminado: 'Evento eliminado',
@@ -103,6 +124,12 @@ export const comun = {
     comidaOcupada: 'Ese hueco ya tiene otra comida: no se ha recuperado la anterior',
     notaEliminada: 'Nota eliminada',
     itemEliminado: 'Eliminado',
+    /**
+     * Al marcar algo de una lista, **qué** (27-12-2026): con «Hecho» a secas, quien tocaba la fila de al
+     * lado sin querer no se enteraba de cuál había quitado. Y al devolverlo, que vuelve a faltar.
+     */
+    yaLoTeneis: (producto: string) => `«${producto}» ya no falta`,
+    vuelveAFaltar: (producto: string) => `«${producto}» vuelve a faltar`,
   },
 
   /** Los de los repositorios, antes de llegar al store. */

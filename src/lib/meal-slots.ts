@@ -1,4 +1,5 @@
 import { MEAL_SLOTS, MEAL_SLOTS_CON_PLATOS } from './constants'
+import { getLocalDateString, parseLocalDate } from './date-utils'
 import type { MealPlan, MealSlot } from '@/types'
 
 /**
@@ -112,4 +113,37 @@ export function mealCourses(meal: Pick<MealPlan, 'name' | 'second_course' | 'des
   return [meal.name, meal.second_course, meal.dessert]
     .map(plato => plato?.trim() ?? '')
     .filter(plato => plato.length > 0)
+}
+
+/**
+ * Lo que **se pierde** al copiar un menú (27-12-2026): copiar sustituye el día entero de destino
+ * (`copyMealDay` borra lo que hubiera), y el formulario solo decía «si ese día ya tenía menú, se
+ * sustituirá», sin decir si lo tenía. Devuelve los días del tramo —sin el de origen, que la copia
+ * se salta— y, de esos, los que ya tienen algo, con las franjas que se van, en orden de franja.
+ * Fechas en yyyy-MM-dd.
+ */
+export function loQueSustituyeLaCopia(
+  comidas: MealPlan[],
+  origen: string,
+  destino: string,
+  hasta?: string,
+): { dias: number; ocupados: { fecha: string; franjas: MealSlot[] }[] } {
+  const fin = hasta && hasta >= destino ? hasta : destino
+  const orden = new Map(MEAL_SLOTS.map(s => [s.key, s.order]))
+  let dias = 0
+  const ocupados: { fecha: string; franjas: MealSlot[] }[] = []
+  for (let fecha = destino; fecha <= fin; fecha = diaSiguiente(fecha)) {
+    if (fecha === origen) continue
+    dias++
+    const franjas = [...new Set(comidas.filter(c => c.date === fecha).map(c => c.slot))]
+      .sort((a, b) => (orden.get(a) ?? 0) - (orden.get(b) ?? 0))
+    if (franjas.length > 0) ocupados.push({ fecha, franjas })
+  }
+  return { dias, ocupados }
+}
+
+function diaSiguiente(fecha: string): string {
+  const siguiente = parseLocalDate(fecha)
+  siguiente.setDate(siguiente.getDate() + 1)
+  return getLocalDateString(siguiente)
 }

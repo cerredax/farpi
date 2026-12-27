@@ -30,7 +30,7 @@ function Bloque({ titulo, children }: { titulo: string; children: React.ReactNod
   return (
     <section aria-label={titulo} className="space-y-2">
       <h2 className="px-1 text-xs font-bold uppercase tracking-widest text-muted">{titulo}</h2>
-      <div className="rounded-2xl border border-surface bg-white px-4 py-4 shadow-sm">{children}</div>
+      <div className="rounded-2xl border border-line bg-white px-4 py-4 shadow-sm">{children}</div>
     </section>
   )
 }

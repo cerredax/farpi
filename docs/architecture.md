@@ -516,6 +516,12 @@ El patrón visual de una etiqueta de persona es `.etiqueta-persona` + `fondoDePe
 color va de fondo y el nombre en tinta**, que es para lo que los seis colores de hijo están en
 L\* 71-88.
 
+**«Familia» va siempre sobre el mismo fondo neutro** (`surface`, 27-12-2026), y el color propio de un
+plan, si lo tiene, en una **marca aparte**: un punto delante del título (`data-marca-plan`). Lo calcula
+`coloresDelPlan()`: `etiqueta` es el color de la persona o `null`, y `marca` el del plan cuando no es el
+de la etiqueta. Hasta entonces la etiqueta de «Familia» se pintaba con el color del plan y salía de un
+color distinto en cada fila, como si fueran personas distintas.
+
 ### Ausencias: vacaciones y descansos
 
 Unas vacaciones **no son una entidad aparte**: son un evento de varios días asignado a una
@@ -637,6 +643,11 @@ columna de treinta puntos grises con cuatro de color no dice de quién es cada f
 una decoración. El color de una persona sigue donde sirve, que es donde hay que distinguirla de
 cosas que no son personas: los planes de Inicio y la agenda del calendario.
 
+**El nombre va primero y entero** (27-12-2026), en la lista y en el bloque de Inicio: la fecha
+y la edad bajan a una segunda línea (en Inicio, el día va encima). Iban en la misma fila que el
+nombre, y a 390 px «Cumpleaños de la abuela Marisa» se cortaba justo en lo único que había que
+leer.
+
 **El de hoy y los que vienen se leen distinto.** El de hoy abre la tarjeta de hoy, con la tarta
 y el color de la persona; los siguientes van en su bloque, con catorce días de ventana
 (`DIAS_AVISO_CUMPLE`). Es lo único de Inicio que **caduca el mismo día** —una cita se recupera
@@ -731,6 +742,16 @@ que es para lo que están puestas una debajo de otra. `formatCentsCorto` se qued
 sitios donde el importe no es una cifra que se compare: los rótulos de dentro de los gráficos,
 redondeados al euro porque a 9 px «1.234,56 €» mide más que la columna de un mes, y el tope del
 validador («Como mucho 1.000.000 €»), que es un techo y no dinero de nadie.
+Por lo mismo, **toda la pantalla va en `tabular-nums`** (27-12-2026): con cifras proporcionales,
+un «1» es más estrecho que un «8» y la coma bailaba aunque los decimales fueran los mismos.
+
+**La cuenta del mes dice en qué mes estás.** Una píldora junto al título: «En curso» en el
+salmón de hoy, o «Cerrado» en gris con un candado cuando el mes tiene copia; y en un mes ya
+pasado el saldo habla en pasado («Gastado ese mes», «Quedó ese mes»). **La frase sigue a la
+píldora** (27-12-2026): el mes en curso cerrado a mano decía «Cerrado» arriba y «queda este mes»
+debajo, como si siguiera abierto; ahora dice «queda este mes, ya cerrado». Lo decide
+`fraseDelSaldo` (`lib/budgets/cuenta.ts`), que no toca la cuenta ni el cierre: solo las palabras. Antes, enero y el mes en
+curso se leían igual, y lo que cambia entre los dos es justo si las cifras todavía se mueven.
 
 ### La plantilla y los meses cerrados
 
@@ -1400,6 +1421,16 @@ simplemente está encima.
 `faint`/`muted-soft` menos todavía: los tres son para fondos, decoración y lo que está apagado a
 propósito. Todo lo que hay que leer o pulsar va en su versión `-strong` (`primary-strong` da
 4,81:1, `danger-strong`, `accent-strong`, `sand-strong`) o en `muted`/`ink`.
+`sand-strong` es `#6E5612` desde el 27-12-2026: el ocre anterior daba 3,4-3,8:1 en las
+píldoras de «caduca pronto», y este da 6,0-6,7:1 en los mismos fondos.
+
+**El verde es para lo que se toca, no para nombrar.** Los títulos —el de cada pantalla en
+`TopBar`, la fecha de Inicio incluida, y el de cada sheet— van en tinta y con el mismo peso
+(27-12-2026). Estaban en `primary-strong`, y con el verde también en los enlaces, la selección y
+los botones, un título y un control se parecían; un verde que lo marca todo no marca nada. Los
+bloques de Ajustes llevan `CardSection`, el rótulo de sección de toda la app (12 px, versalitas
+grises), y no el título de 16 px con una rayita verde que tenían hasta el 27-12-2026; sus grupos
+van un escalón por debajo, en gris y sin versalitas.
 
 **El rojo de borrar es `danger-strong` (#B24D4D), no `danger` (#D96C6C).** Todo lo que hay en
 `DeleteButton` es texto pequeño —12 y 14 px, que no entra en la excepción de «texto grande» de
@@ -1663,7 +1694,10 @@ de "2/5" — a nadie le importa haber comprado el 40 % de la compra. En la base 
 - **Lo del catálogo no se tacha ni se atenúa**: no está muerto, está a un toque de volver a hacer
   falta. Entre las dos filas hay **tres diferencias y no una**: la forma (tarjeta blanca con
   sombra contra plano sobre el fondo), el peso del texto y el círculo. Quien no distinga un gris
-  de un blanco tiene las otras dos.
+  de un blanco tiene las otras dos. **La tarjeta es del grupo y no de cada fila** (27-12-2026):
+  lo que hace falta va en una sola tarjeta blanca con un filete entre fila y fila, y el catálogo
+  en un solo bloque plano; con una tarjeta por fila, diez cosas eran diez cajas con diez sombras
+  y el ojo contaba bordes en vez de cosas.
 - **El catálogo se pide con un `+`, no con un tic.** Un tic ahí diría "hecho", que en este modelo
   no significa nada. De ahí que `CircleCheck` y `CirclePlus` sean hermanos con las mismas medidas.
 - **El catálogo entra abierto.** Arrancaba plegado, con el argumento de que crece para siempre y
@@ -1696,14 +1730,35 @@ mismos que "Repetición" (**desde el 24-12-2026 los dos son desplegables nativos
 rejillas de chips que se llevaban dos filas del formulario para dos decisiones que casi siempre son la de por
 defecto). En la lista sí queda señal de color —la banda de 4 px al borde de la
 tarjeta, en `PRIORITY_BORDER`—, y ahí no choca: una banda pegada al canto no se confunde con un
-punto que además lleva el nombre al lado.
+punto que además lleva el nombre al lado. **Y la alta lleva una bandera** (`MarcaPrioridad`, 27-12-2026),
+la misma en Tareas (con la palabra «Alta»), en Inicio y en el calendario (sola, con el nombre para quien
+escucha): la banda solo existía en Tareas, y en Inicio o en la agenda «Llamar al seguro del coche» se leía
+igual que «Poner una lavadora». Es una forma y no un color, así que se lee en blanco y negro. La tarjeta
+de Tareas se lee en un orden fijo: título y bandera; de quién, cuándo vence y si se repite; las notas, en
+su línea al final.
 
 **«¿Qué me toca a mí?» se filtra por persona** (30-09-2026). Sobre la lista hay una fila de
-chips —«Todas», «Mías» para quien está dentro, y cada persona o «Familia» que **tenga alguna
+chips —«Todas», «Mías» para quien está dentro, y cada persona o **«Compartidas»** (las que no son de
+nadie en concreto; se llamaba «Familia» y se confundía con «Todas», 27-12-2026) que **tenga alguna
 tarea**— (`assigneesConTareas`, `selectTasksOf`). Solo sale si hay más de una opción: con las
 tareas todas de la misma persona no separaría nada. No se guarda entre visitas, y si la persona
 elegida se queda sin tareas se vuelve a «Todas». Los chips van en el verde de siempre y no en el
 color de cada persona, por la misma razón que el nombre va en tinta y no pintado.
+**Una tarea es una casilla, y la compra un círculo** (27-12-2026, `CasillaTarea`). Un cuadrado vacío
+es lo que falta y verde con tic lo hecho, igual en Inicio, Tareas y el calendario; la lista de la compra
+conserva su círculo y su `+` porque marca lo que falta, no lo hecho, y no tiene que parecerse. **En
+todas partes, el título edita y la casilla marca**: antes el título de una tarea de Inicio marcaba, y
+el de Tareas editaba. La misma marca cuadrada va en los puntos del mes, y de las tres que caben en una
+celda **una se guarda para las tareas** (`marcasVisibles`): con tres planes la tarea desaparecía.
+
+**Marcar una tarea con fecha distinta de hoy pide confirmar, con su nombre y su fecha**, venga de
+donde venga (`pideConfirmarAlMarcar` en `lib/marcar-tarea.ts`, y `useTareaAMano`, que es el único
+sitio que abre ese diálogo y el formulario de la tarea). Es el error típico de marcar la de mañana
+creyendo que es la de hoy; antes solo lo preguntaban unas pantallas. Y lo que se dice después sale de
+**lo que devuelve el repositorio**, no de suponerlo: `toggleTask` devuelve `{ completed, due_date }` y
+`queHizoMarcar` lo traduce en «Hecha hoy · Próxima vez, mañana», «Hecha · Era la última de la serie» u
+«Otra vez pendiente». Con «Deshacer», que devuelve la fecha de antes.
+
 **Una tarea completada dice quién la hizo** («Hecha por María», desde `completed_by`, que es el
 `user_id` del miembro). Solo las que se completan del todo: una tarea que se repite no se
 completa, le empuja la fecha, y no queda a nombre de nadie.
@@ -1728,6 +1783,11 @@ sobran ~790) y **debajo de ella, en dos columnas, por debajo**. Cada día dice l
 rejilla (`Editar comida del 17 jun`), que en la misma página serían ambiguos. Se descartaron un conmutador
 Rejilla/Lista y el catálogo de todos los platos. El nombre de cada día («Miércoles 17 · Hoy») es `NombreDelDia`, el
 mismo de la semana del móvil (`WeekList`).
+
+**En la rejilla, la franja la dice la fila** (27-12-2026): la celda ya no repite «Desayuno» o
+«Cena» encima del plato —solo la oye un lector de pantalla— y el lápiz de editar aparece al pasar
+o al enfocar, sin ocupar sitio. Con las dos cosas dentro, a 1440 px se partían palabras («Tost
+adas»). **Hoy va en salmón**, como en Inicio, el calendario y Tareas: la cabecera y su columna.
 
 **«Los que más repetís» es un desplegable** (24-12-2026). Salían como chips —primero todo el catálogo con scroll, luego
 seis— y no gustaba verlos varios a la vista. Sin teclear nada, el campo «Plato» lleva debajo un `<select>` con los veinte
@@ -1905,8 +1965,9 @@ cabecera de columnas y en la vista Semana. Se probó **rellenar la celda en crem
 —una masa de color se lee como "esto está apagado", y en una casa el fin de semana es cuando más
 pasa; además el color significa persona, y un fondo que no es de nadie va contra esa regla, cosa
 que una textura no hace—, y se probó **una línea vertical** donde acaba la semana laboral, que a
-tamaño real era una raya más entre las de la rejilla. La trama va **muy separada** —1 px cada 7—
-porque la celda de escritorio escribe títulos a 10 px encima.
+tamaño real era una raya más entre las de la rejilla. La trama va **muy separada** —1 px cada 10
+desde el 27-12-2026; cada 7 antes, y en las columnas del eje, que miden casi un metro, pesaba más que
+los planes— porque la celda de escritorio escribe títulos a 10 px encima.
 
 **Hoy es la celda entera en salmón claro, y el día elegido un aro verde** (30-09-2026; azul hasta el 24-12-2026). Se
 distinguen por la forma —relleno y aro— y no por el tono, así que sobreviven a cualquier
@@ -1924,7 +1985,10 @@ desaparecía— y, en escritorio, los títulos. Hoy no lleva la trama de fin de 
 encima del fondo y lo ensucia). **Es el mismo salmón en todo el calendario**: la fecha de hoy en la
 agenda y el panel del día en `hoy-strong`, y en las vistas Día y Semana el número de la cabecera
 sobre `hoy` y la columna de hoy tintada al 40 %. La raya roja de la hora actual no cambia: dice
-«ahora», no «hoy», y el rojo es su convención.
+«ahora», no «hoy», y el rojo es su convención. **Y fuera del calendario, igual** (27-12-2026): la
+píldora «Hoy» de una tarea va en `hoy`/`hoy-strong` y el rojo queda para la atrasada —llevaban el
+mismo fondo rojizo y se leían igual—, y en Comidas el día de hoy va en salmón en la rejilla, la
+semana del móvil y el menú en lista.
 
 **Lo que ya ha pasado se pinta más apagado, con el mismo color** (30-09-2026).
 `eventoYaPasado` (`lib/events.ts`) decide qué: un plan con hora cuyo fin ya pasó (sin hora de
@@ -2001,10 +2065,19 @@ rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porq
 - **Siete columnas, y no se encogen**: desde el 28-08-2026 cada una mide **al menos 110 px** y la
   semana se recorre con el dedo (a 390 px caben unas tres). Ya no hay que evitar la semana en
   columnas en el móvil: lo que no funcionaba eran siete columnas de ~50 px, con bloques sin texto.
-- **La franja de cada hora es un botón y en el móvil mide 44 px como mínimo** (28 desde `lg`).
+- **Las que se ven, enteras, y una tira dice cuáles son** (27-12-2026). El eje se mide en el navegador
+  y las columnas se reparten el ancho que deja el canal entre las que caben (`columnasALaVista`: tres de
+  110,7 px a 390, tres de 118 a 412), y el desplazamiento **se ajusta a columnas** (`scroll-snap`, con el
+  margen del canal): ningún día queda a medias bajo las horas. Encima, solo cuando no caben todos, la
+  **tira de los siete días** (`data-tira-semana`, `lg:hidden`): una ventana salvia marca los que están a
+  la vista (`primeraALaVista`) y tocar un día lleva a su columna. Cada botón mide 44×~53. A 1023 px caben
+  los siete y no hay tira. La línea de «ahora» se coloca **después** de medir, porque la tira la empujaba.
+- **La franja de cada hora es un botón y en el móvil mide 88 px como mínimo** (28 desde `lg`).
   Mientras abría en Mes nadie las medía y eran de 29; al pasar a ser la vista de partida,
-  `e2e/movil.spec.ts` las cazó. El precio: en un teléfono el día ya no entra entero y la página se
-  desliza hacia abajo, que es lo que hace cualquier calendario del móvil.
+  `e2e/movil.spec.ts` las cazó y se subieron a 44. El 27-12-2026 pasaron a 88 para que **media
+  hora mida 44** (ver el punto de los planes cortos, más abajo). El precio: en un teléfono el día
+  ya no entra entero y la página se desliza hacia abajo, que es lo que hace cualquier calendario
+  del móvil.
 - **Cada hora tiene una raya que se ve, y cruza también el canal** (24-12-2026, «la separación de
   horas es un poco caótica»). Eran `hairline` al 70 % —~1,06:1 sobre blanco, casi invisibles— y solo
   existían en las columnas: en el canal, la etiqueta de cada hora flotaba y, en Día, con el tiempo
@@ -2018,20 +2091,32 @@ rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porq
   de día por franjas con fondo precisamente porque se veían poco; no se probó la aplicación. Vale para Día y Semana, que comparten `Timeline`; `e2e/tiempo.spec.ts` mide que hay
   una por hora, a la misma altura en el canal y en la columna, y que es un color con contraste.
 - **Al abrir el eje con hoy dentro, la página baja hasta la hora actual** (23-12-2026; Semana y
-  Día, solo por debajo de `lg`). Con el eje de ~1.000 px, a las seis de la tarde la raya roja
+  Día, solo por debajo de `lg`). Con el eje de ~1.000 px (hoy ~1.300), a las seis de la tarde la raya roja
   caía justo detrás de `BottomNav` y había que ir a buscarla. Baja hasta dejarla **como mucho al
   55 % de la altura de la pantalla** (`AHORA_COMO_MUCHO_A`) y **nunca sube**: por la mañana ya se
   ve y la página se queda arriba con la cabecera de los días y su tiempo, que es lo que se pierde
-  al bajar (a las 14:00 son ~130 px; a las 18:00 y más tarde, todo el recorrido). Se coloca **una
+  al bajar (con la hora de 88 px, a las 14:00 son ~520 px). Se coloca **una
   vez por tramo y por vista** (depende de `ahoraListo`, no de `ahora`): `ahora` se refresca cada
   minuto y la página no puede volver a la raya mientras alguien la mira
   (`e2e/movil.spec.ts` lo comprueba adelantando el reloj un minuto). Descartado el centro de la
   pantalla (bajaba más y escondía la cabecera) y hacer pegajosa la cabecera de los días (es un
   rediseño; si se echa de menos, es el siguiente paso). Lo que llega después de colocar —el
   tiempo o los eventos— puede empujar la raya unas decenas de píxeles hacia abajo en un
-  navegador sin anclaje de scroll (Safari): sigue a la vista.
-- **Sin resolver a propósito**: un bloque de un evento muy corto conserva su suelo de 28 px (el
-  alto del bloque *es* la duración, y subirlo a 44 haría que dos citas seguidas se pisaran).
+  navegador sin anclaje de scroll (Safari): sigue a la vista. Con la hora de 88 px, la página
+  empieza a bajar poco después de las ocho (a las 9:40, unos 135 px) y la cabecera del calendario
+  se queda arriba, fuera de la vista: se aceptó a cambio de que cada plan se toque entero.
+- **En el móvil, ningún plan del eje baja de 44×44** (27-12-2026). «Pediatra de Cris», 45 minutos,
+  medía 33 px y un toque un píxel por debajo abría el alta en vez de la cita; un cuarto de hora
+  eran 11. Lo que lo había frenado era que subir el suelo hace que dos citas seguidas se pisen. Se
+  resolvió con tres piezas: **la hora a 88 px** (media hora ya son 44, y la posición y la duración
+  siguen leyéndose en el eje), **un suelo de 44 px** para lo más corto (un cuarto de hora) y
+  **`repartirSolapados` con una duración mínima de 30 minutos** al decidir quién se solapa: dos
+  citas que no caben una debajo de otra se reparten el ancho en vez de montarse. El bloque es el
+  botón y su caja es lo que se ve, así que no hay zona invisible que robe el toque a la franja de
+  al lado. Los planes de todo el día son botones de 44 px con su etiqueta dentro. Desde `lg` nada
+  cambia: la hora y el suelo de 28 px de siempre, y `repartirSolapados` sin mínimo.
+  **Sin resolver**: tres o más a la vez en la semana se reparten una columna de ~107 px y quedan
+  por debajo de 44 de ancho (ver `project-status.md`).
 
 **Derogado: el día sobre un eje de horas en el móvil.** Hasta el 24-08-2026 el móvil abría en
 `DayTimeline`, y se retiró entero con el rediseño —componente, `timeline.ts` y sus 19 unitarios—
@@ -2078,6 +2163,20 @@ decididas ahí:
 
 Lo que dice la rejilla no cambia: la raya bajo el día sigue avisando de que alguien no está.
 
+#### El día elegido en Día y Semana (27-12-2026)
+
+**Tocar un día en la Semana lo elige, y el `+` y la vista Día le hacen caso.** Antes el `+` proponía
+el día del tramo y no el que se acababa de mirar: se tocaba el martes 23 y el formulario salía con el
+17. Ahora el día elegido lleva el aro verde (hoy sigue en salmón), se elige tocando la tira de los
+siete días o la cabecera de su columna, y **el formulario dice a qué día va** («Se apunta el martes 23
+de junio · Cambiar el día») para que el error, si lo hay, se vea antes de guardar.
+
+**La cabecera del calendario se queda pegada en Día y Semana del móvil**, y en Semana también la
+tira de los días debajo. El eje mide ~1.300 px y la página baja sola hasta la hora actual, así que a
+media tarde el título con la fecha, las flechas y el `+` se iban de la pantalla y no se sabía qué día
+se miraba. Para que algo se pegue, el `main` de `AppShell` ya no tiene scroll propio por debajo de
+`lg` (`overflow-x-clip`): en el móvil se desliza la ventana. El eje sigue a 88 px por hora.
+
 #### El tiempo (23-12-2026)
 
 El calendario enseña el tiempo de **una ciudad por familia**, elegida en Ajustes → Casa. Las
@@ -2086,11 +2185,11 @@ decisiones, cada una con su porqué:
 - **No es una vista nueva, es un dato más de las que hay.** En móvil el selector de vista
   comparte fila con el título (le quedan unos 150 px) y una quinta pestaña no cabía. Va como chip
   **no pulsable** (`ChipTiempo`): junto a la fecha en Agenda.
-  **En la Agenda el día y el tiempo van en una fila** (24-12-2026): `17 MIÉ ☀️ 18/14°`, con la máxima y la
-  mínima, y toda la fila **centrada en vertical con la hora y el título** del evento. Antes eran dos filas (la
-  fecha y debajo el tiempo, y la fecha quedaba por encima del texto). Cuesta ancho: con ciudad, la columna de la
-  fecha mide 112 px (`w-28`, la misma en todas las filas para que los títulos empiecen en el mismo sitio) en vez
-  de 44; sin ciudad sigue siendo de 44. En el resto de vistas va bajo el número de cada columna en Semana (con la mínima), en su propia
+  **En la Agenda la fecha y su tiempo van en una fila, encima de lo que pasa ese día** (27-12-2026):
+  `17 MIÉ ☀️ 18/14°`, con la máxima y la mínima, y debajo los planes y las tareas con el ancho entero. Del
+  24-12 al 27-12 iban a la izquierda, en una columna de 112 px con ciudad, y a 390 px un título se quedaba en
+  palabra y media; ahora un título ocupa hasta **dos líneas** antes de cortarse, y lo de al lado (la persona)
+  cede antes que él. Es igual en la columna de la agenda de escritorio. En el resto de vistas va bajo el número de cada columna en Semana (con la mínima), en su propia
   línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
   mes sí, desde el 23-12-2026** (ver «El mes y las horas»): hasta entonces no, porque las celdas
   parecían no tener sitio.
@@ -2102,7 +2201,14 @@ decisiones, cada una con su porqué:
     petición** con `daily` y `hourly` y el recorte a 72 horas se hace en el servidor (`leerHoras`);
     entran en la misma entrada de memoria de 30 minutos y `/api/tiempo` contesta `{ dias, horas }`.
     Que no lleguen horas **no es un error**: queda el resumen del día, que es lo que había.
-  - **Día: el tiempo de cada hora en el canal de la izquierda**, a media altura de su franja
+  - **Día: plegado de partida** (27-12-2026, «reduce el peso visual del tiempo por horas»). Diecisiete filas
+    de dibujo, grados y porcentaje pesaban más que los planes y se comían 48 px de la columna. La línea del
+    día lleva un botón **«Por horas»** (`aria-expanded`) que lo despliega como se cuenta aquí debajo;
+    plegado, el canal es el de siempre (56 px) y **la lluvia se dice en la columna**, igual que en la
+    semana: una **banda** en las horas de ≥ 40 % (`data-banda-lluvia`, salvia `primary-line` al 60 %, por
+    debajo de los planes y sin comerse el toque) y el porcentaje en la esquina de las horas desde el 20 %
+    (`data-lluvia-hora`). La banda va también en la semana. Desplegado, la esquina se calla: lo dice el canal.
+  - **Día, desplegado: el tiempo de cada hora en el canal de la izquierda**, a media altura de su franja
     (`data-tiempo-hora`), con el dibujo, la temperatura y **el porcentaje de lluvia de cada hora**
     (también un 3 % o un 14 %: se mira para saber cuándo sí y cuándo no; donde llueve, ≥ 40 %, va en
     negrita y de marca, y el resto apagado), **precedido de una gota** (`Droplet`, relleno): junto a la
@@ -2117,8 +2223,8 @@ decisiones, cada una con su porqué:
     dibujo del suyo) y no como un grupo pegado a la derecha: con `3 %`, `10 %` y `100 %` de anchos
     distintos, las temperaturas y las gotas de una hora a otra no caían en la misma vertical y el
     canal se leía desordenado (24-12-2026, «el diario no lo veo mal, pero analiza si se puede
-    mejorar»). Se descartó teñir de azul las franjas de lluvia: chocaba con el azul de la columna
-    de hoy.
+    mejorar»). Teñir las franjas de lluvia se descartó mientras hoy fue azul (chocaba con la columna
+    de hoy); con hoy en salmón, es la banda de arriba.
     Va en el canal y no en la columna para no
     competir con los bloques de los eventos, y a media altura para que no pise la etiqueta de
     ninguna hora ni con el suelo de 28 px de escritorio (`e2e/tiempo.spec.ts` mide las cajas, y
@@ -2171,7 +2277,8 @@ decisiones, cada una con su porqué:
     estado y mide que sigue dentro).
   - **Mes: el tiempo del día, todo junto en una línea** (24-12-2026, «se ve raro»: eran tres piezas
     sueltas alrededor del número, y la mínima no salía). **Móvil: abajo del todo, bajo los puntos**,
-    el dibujo y `máx/mín°` (`⛅ 18/14°`, con el grado una sola vez: la celda mide ~51 px), en el
+    el dibujo y **la máxima** (`⛅ 18°`; la mínima solo desde `xl`, 27-12-2026: `15/11°` en una celda de
+    ~51 px se salía por el borde en la semana de Inicio, y la previsión entera está en el panel del día), en el
     flujo y centrado, **en gris y un punto más fino** (el dibujo, de 12 px): con las temperaturas en
     tinta y negrita los **puntos de lo que hay ese día**, que son lo importante de la celda, quedaban en
     segundo plano («que se note más», 24-12-2026). Por eso los puntos miden **9 px y no 7** (los de días
@@ -2184,7 +2291,7 @@ decisiones, cada una con su porqué:
     número (se probó abajo a la derecha y **tapaba el tercer punto de actividad**). `reservaTiempo`
     ya no suma relleno arriba sino que deja **la línea reservada abajo** aunque ese día no tenga
     previsión, para que las filas midan igual. `e2e/tiempo.spec.ts` comprueba que en las dieciséis
-    celdas va centrada, bajo el número y los puntos, dentro de la celda y con `máx/mín°`. El nombre
+    celdas va centrada, bajo el número y los puntos, dentro de la celda y con la máxima. El nombre
     del botón lleva el tiempo escrito (**también la lluvia, que la celda ya no pinta en el móvil**):
     dentro de un botón el `aria-label` de un hijo no se lee.
   - **Mes: la lluvia del día, con su gota, si merece decirse** (`LluviaDelDia`, `data-lluvia-dia`;
@@ -2255,9 +2362,21 @@ decisiones, cada una con su porqué:
   `TiempoDeLaHora` y `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
   no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
   en cada petición).
-- **Sale en Inicio** (en la tarjeta del día, en **una línea a la derecha del saludo**, también en el móvil:
-  `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`) y **sigue sin salir en el resumen de las siete**, que sería barato (ya sale del servidor) y no se
-  pidió.
+- **Sale en Inicio**, junto al saludo de la tarjeta del día, **con palabras** (27-12-2026): «🌧️ Madrid ·
+  18°/14°» y debajo «Lluvia posible de 16 a 19 h · hasta 57 %». Era `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`: no
+  decía de dónde era el tiempo —es el de la casa, no el de donde está el móvil— y el 57 % del día parecía
+  el de esas tres horas; ahora el porcentaje es **el más alto de las horas con lluvia**. Tocarlo abre el
+  detalle de hoy en «Esta semana», que enlaza a Ajustes → Casa. **Sigue sin salir en el resumen de las
+  siete**, que sería barato (ya sale del servidor) y no se pidió.
+- **La lluvia se dice por tramos, no como una ventana** (27-12-2026, `tramosDeLluvia` y
+  `resumenDeLluvia` en `lib/tiempo.ts`). La ventana iba de la primera hora con lluvia a la última: si
+  llovía de 8 a 9 y de 17 a 19 decía «de 8 a 19» y se comía justo lo que se quería saber, que a
+  mediodía no llueve. Uno o dos tramos se nombran («de 8 a 9 y de 17 a 19 h»); con más, «lluvia
+  intermitente», y el detalle está hora a hora en Día. En Día cada tramo es una banda azul suave
+  (`--color-lluvia`, con el texto en `--color-lluvia-strong`, 5,4:1 sobre la banda) con un solo
+  rótulo. **Qué frase toca lo decide `cuandoLlueve` y no el diccionario**, que solo recibe números.
+- **«Sin lluvia», «lluvia sin dato» y «sin detalle por horas aún» son tres cosas** en el detalle del
+  día: el 0 %, que el proveedor no dé el dato, y un día de lluvia que aún no entra en las horas.
 
 ### Inicio
 
@@ -2277,9 +2396,9 @@ elemento a una tarjeta que ya lleva cuatro bloques.
 
 **La fecha va en la cabecera de la app, no en la tarjeta** (23-12-2026, a petición de la familia:
 «quedaría sutil»). `TopBar` pone en Inicio, donde las demás pantallas ponen su nombre, «Miércoles,
-17 de junio», **más tenue que un título** (tinta secundaria `muted` y 16 px, no el verde de marca y
-18 px extrabold de los nombres; se pidió «más tenue» el 24-12-2026 tras verla en el verde de
-marca); el encabezado sigue llamándose «Inicio: Miércoles, 17 de junio» para quien escucha
+17 de junio», **con el mismo peso que el título de cualquier otra pantalla** (18 px extrabold en tinta,
+desde el 27-12-2026: del 24-12 al 27-12 fue `muted` a 16 px, y se leía como un subtítulo de nada; los
+títulos de pantalla dejaron a la vez el verde, que se queda para lo que se pulsa); el encabezado sigue llamándose «Inicio: Miércoles, 17 de junio» para quien escucha
 (`sr-only`). Dónde estás ya lo dice la pestaña marcada de la barra de abajo. Solo se pinta tras
 hidratar (el HTML servido llevaría el día del build) y la tarjeta ya no la repite: es la
 reversión **deliberada** de lo que decía el comentario de `TopBar` (el saludo con la fecha debajo en
@@ -2319,7 +2438,9 @@ decidió, y lo que se descartó:
 - **«Siguiente»** usa `siguientePlan` y `cuantoFalta` (`lib/inicio.ts`). **En el móvil ya no es una
   línea de la cabecera: va bajo el título del propio plan resaltado** («Siguiente · en 4 h 30 min»),
   que es de lo que habla; la cabecera gastaba una fila para decir lo que el plan de debajo ya dice.
-  En escritorio sigue siendo la línea entera con título y hora, junto al saludo. Los dos llevan
+  **En escritorio, la línea junto al saludo dice solo cuánto falta** («Siguiente · en 4 h 30 min»,
+  27-12-2026): con el título y la hora, «Reunión de vecinos · 18:30» salía dos veces a un palmo, en
+  la cabecera y en la primera fila de los planes, que ya va resaltada. Los dos llevan
   `data-siguiente` y solo uno se ve a cada ancho (los tests lo leen con `:visible`). Un plan **en
   curso** dice «Ahora»; solo ocurre con plan que tiene hora de fin (sin ella `planYaPasado` lo da
   por pasado al empezar). Tampoco se pinta antes de hidratar, por lo mismo que el resto de la tarjeta.
@@ -2409,6 +2530,11 @@ semana: en una rejilla se ve de un vistazo qué día está cargado y cuál está
 - **Las secciones de Inicio comparten estilo**: `HomeSection` ya no admite icono ni color de acento (un
   filo de color y un icono en burbuja por sección eran cinco colores para decir lo mismo que el rótulo),
   y las filas de «Lo demás por hacer» dicen la fecha como Tareas, «18 jun», no «06/18».
+- **Lo que ya está arriba no se repite debajo** (27-12-2026). Las tareas del día elegido en la semana
+  salen en su detalle y **no** en «Lo demás por hacer»; en su lugar, una línea lo dice («2 del jueves 18
+  están arriba, en la semana», `data-en-la-semana`) y el enlace a Tareas sigue llevando a todas. Al
+  elegir otro día vuelven a su sitio. La cuenta es de `lib/inicio.ts` (`tareasFueraDelDia`,
+  `diaElegidoDeLaSemana`), y por eso el día elegido vive ahora en `HomeView` y no en `SemanaDeInicio`.
 
 **El aviso de los papeles que caducan** es lo único de la casa que se estropea solo y sin avisar:
 el DNI vale hasta que un día no vale. El dato estaba (`selectExpiryState`) y el recordatorio diario
@@ -2448,11 +2574,18 @@ También se descartaron carpetas: una familia tiene veinte notas, y para veinte 
 **La nota se lee desde el índice**, con sus saltos de línea, hasta seis líneas. Es la diferencia
 con `DocCard`, a la que se parece: un documento es un archivo que hay que abrir, una nota **es** su
 contenido, y obligar a tocar para ver el teléfono del pediatra convierte en dos gestos lo que tiene
-que ser cero.
+que ser cero. Por eso el texto va a 14 px y en tinta (27-12-2026), no a 12 en gris como una nota al
+pie: es lo que se viene a leer.
 
 **La tarjeta no lleva fecha.** Llevaba el `updated_at` al pie y no contestaba nada: una nota no
 vence ni llega tarde. Si algún día hace falta decir que una nota está vieja, se dirá cuando lo esté
 —«sin tocar desde junio»— y no en todas.
+
+**Y se copia desde la tarjeta** (27-12-2026): «Copiar» y «Editar» son dos botones al pie, y la
+tarjeta ya no es un botón entero sino un `article` con el texto seleccionable. Copiar la clave del
+wifi pasaba por abrir el formulario, con el riesgo de cambiarla sin querer; leer y copiar es lo que
+se hace con una nota casi siempre, y editar casi nunca. Una nota larga (más de seis líneas o 240
+caracteres) se abre entera con «Ver entera».
 
 **Fijar es lo único que ordena por encima del tiempo.** Ordenar solo por `updated_at` no vale: la
 clave del wifi se consulta todo el año y no se edita nunca, así que cualquier nota escrita ayer la
@@ -2478,6 +2611,11 @@ no querían decir nada —el seguro del coche estaba en «Personal» y la factur
 acabado en «Otros»—: si medio cajón cae en la misma carpeta por descarte, abrirla es como no abrir
 ninguna. La lista viva está en `DOC_CATEGORIES` (`src/lib/constants.ts`) y el `check` de
 `documents.category` en `supabase/schema.sql` la copia: si una crece, la otra crece con ella.
+
+**Tocar la tarjeta abre el archivo** (27-12-2026), que es a lo que se viene; la ficha (nombre,
+carpeta, caducidad) se edita con su propio botón, «Ficha». Antes la tarjeta abría la ficha y el
+archivo estaba un toque más allá, dentro del formulario. El fallo al abrir —en modo demo no hay
+archivos— se dice en la propia tarjeta.
 
 **`personal` es identidad**, no el cajón de lo que sobra: DNI, pasaporte, libro de familia,
 títulos. La clave no se renombró aunque «Identidad» sea más exacto: hay documentos reales en
@@ -2505,6 +2643,9 @@ filtro tiene que decir qué filtra —once carpetas sin nombre obligan a adivina
 cuál Seguros—. En la tarjeta el emoji es `role="img"` con el nombre en `aria-label` y en `title`;
 en la pastilla es `aria-hidden`, porque el nombre ya está escrito al lado. Y de quién es el
 documento pasa por `.etiqueta-persona` + `fondoDePersona`, como en toda la app.
+**El nombre llega a dos líneas y la caducidad va la primera de su fila** (27-12-2026): es lo
+único de la tarjeta que pide hacer algo, y detrás del tamaño del archivo era lo último que se
+leía. La flecha del final es el mismo `ChevronRight` que en «Más» y en los papeles de Inicio.
 
 **La carpeta puesta acota, y el buscador busca dentro** (`selectVisibleDocuments`, 17-09-2026).
 Con «Personal» puesto, buscar «seguro» no saca los papeles de Seguros: dice «Sin coincidencias».
@@ -2582,7 +2723,9 @@ El menú llevó un rato las cinco secciones de Ajustes sueltas, cada una directa
 funcionó: mezcladas con Documentos y con cerrar sesión hacían un menú largo donde no se distinguía
 a simple vista "una pantalla de la app" de "una pestaña dentro de otra pantalla". Ajustes es una
 fila más; cerrar sesión sí se mudó de verdad y va aparte, porque no es un ajuste de la casa, es
-salir de la app.
+salir de la app. **«Más» se marca activa dentro de las secciones que abre** (27-12-2026, con
+`aria-current`): hasta entonces no se marcaba nunca, por ser «por dónde se llega» y no una pantalla, y en
+Finanzas o en Ajustes la barra de abajo se quedaba sin ninguna pestaña encendida.
 
 **Documentos y Notas van en "Más"** porque las cinco pastillas de abajo son las cinco pantallas de
 todos los días. Documentos es la sección a la que menos se entra —el DNI y el libro de familia se

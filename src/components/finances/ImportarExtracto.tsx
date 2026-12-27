@@ -209,7 +209,7 @@ export function ImportarExtracto() {
                 {capitalize(format(parseISO(dia), t.fechas.diaLargo, { locale }))}
               </h3>
 
-              <ul className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm divide-y divide-hairline">
+              <ul className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm divide-y divide-hairline">
                 {delDia.map(fila => (
                   <li key={fila.huella} className="flex items-start gap-3 px-3 py-2.5">
                     <label className="flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center justify-center">

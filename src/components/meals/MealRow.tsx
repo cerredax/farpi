@@ -24,12 +24,17 @@ export function MealRow({ meal, onEdit }: { meal: MealPlan; onEdit: (meal: MealP
         ))}
         {meal.notes && <p className="text-xs text-muted mt-0.5">{meal.notes}</p>}
       </div>
+      {/* 44×44 de verdad (27-12-2026): era un círculo de 28 con el área ampliada solo hacia arriba y
+          hacia abajo, así que de ancho seguía en 28. El círculo que se ve sigue siendo el de 28 (al
+          pasar por encima); `-my-2 -mr-2` hacen que el botón no estire la fila ni mueva el lápiz. */}
       <button
         onClick={() => onEdit(meal)}
         aria-label={t.comidas.fila.editar(meal.name)}
-        className="area-de-toque w-7 h-7 flex items-center justify-center rounded-full text-muted hover:text-ink hover:bg-surface transition-colors flex-shrink-0"
+        className="group -my-2 -mr-2 flex h-11 w-11 flex-shrink-0 items-center justify-center text-muted transition-colors hover:text-ink"
       >
-        <Pencil size={13} strokeWidth={1.8} />
+        <span className="flex h-7 w-7 items-center justify-center rounded-full transition-colors group-hover:bg-surface">
+          <Pencil size={13} strokeWidth={1.8} aria-hidden />
+        </span>
       </button>
     </div>
   )

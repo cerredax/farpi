@@ -123,7 +123,7 @@ export function useMealsState() {
   )
 
   return {
-    todayMeals, sortedTodayMeals, mealsByCell, occupiedSlots, historialPlatos,
+    todayMeals, sortedTodayMeals, mealsByCell, occupiedSlots, historialPlatos, meals,
     slots, mealSlots,
     hasMealsForDate: (date: string) => mealDates.has(date),
     viewMode, setViewMode,

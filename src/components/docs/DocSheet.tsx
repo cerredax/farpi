@@ -9,6 +9,7 @@ import { SheetFooter } from '@/components/ui/SheetFooter'
 import type { Child, Document, DocumentDraft, DocMimeType, FamilyMember, StorageConnection } from '@/types'
 import { CategoryChip } from './CategoryChip'
 import { ConnectStorage } from './ConnectStorage'
+import { useAbrirDocumento } from './useAbrirDocumento'
 import { FileTypeIcon } from './FileTypeIcon'
 import { DOC_CATEGORIES, MAX_DOC_SIZE, VALID_MIME_TYPES } from '@/lib/constants'
 import { etiquetaDeTipo, formatFileSize } from '@/lib/text'
@@ -76,8 +77,7 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
   const [fileName, setFileName] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState('')
-  const [opening, setOpening] = useState(false)
-  const [openError, setOpenError] = useState('')
+  const { abrir, abriendo: opening, error: openError, limpiarError } = useAbrirDocumento(onOpenFile, t.noSeAbrio)
   const [guardando, setGuardando] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -93,7 +93,7 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
       setFileName('')
       setSelectedFile(null)
       setFileError('')
-      setOpenError('')
+      limpiarError()
       // Y lo que se estuviera escribiendo cuando se fue a dar permiso a Google,
       // si es que se fue: `recuperaBorrador` devuelve `null` y se lleva lo
       // guardado, así que un alta normal no nota nada.
@@ -192,23 +192,8 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
     onClose()
   })
 
-  async function handleOpen() {
-    if (!initial || !onOpenFile || opening) return
-    // Abrir la pestaña de forma síncrona evita que el bloqueador de popups
-    // la cancele tras el await de la URL firmada.
-    const win = window.open('', '_blank')
-    setOpening(true)
-    setOpenError('')
-    try {
-      const url = await onOpenFile(initial)
-      if (win) win.location.href = url
-      else window.location.href = url
-    } catch (err) {
-      win?.close()
-      setOpenError(err instanceof Error ? err.message : t.noSeAbrio)
-    } finally {
-      setOpening(false)
-    }
+  function handleOpen() {
+    if (initial) void abrir(initial)
   }
 
   return (

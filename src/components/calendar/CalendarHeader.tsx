@@ -76,7 +76,7 @@ function SelectorDeVista({ vista, vistas, onVista }: {
         <div
           role="menu"
           aria-label={t.cabecera.queEnsena}
-          className="absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-2xl border border-surface bg-white py-1 shadow-lg"
+          className="absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-lg"
         >
           {vistas.map(valor => (
             <button
@@ -116,9 +116,16 @@ interface CalendarHeaderProps {
   /** Si lo que se está mirando **no contiene hoy**: lo sabe `CalendarView`, que conoce la vista. */
   fueraDeHoy: boolean
   onAdd: () => void
+  /**
+   * **Pegada arriba en el móvil** (27-12-2026), en Día y Semana: el eje mide ~1.300 px y, al bajar
+   * —la página baja sola hasta la hora actual—, el título con la fecha, las flechas y el `+` se
+   * iban de la pantalla. `top-9` con `pt-5` deja la fila justo bajo la barra de la app (36 + 20 =
+   * 56 px): el relleno de arriba queda debajo de ella y lo que se ve pegado son 52 px.
+   */
+  fija?: boolean
 }
 
-export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev, onNext, navegacionPausada, onHoy, fueraDeHoy, onAdd }: CalendarHeaderProps) {
+export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev, onNext, navegacionPausada, onHoy, fueraDeHoy, onAdd, fija = false }: CalendarHeaderProps) {
 
   const t = useT().calendario
   // El desplegable de móvil se pinta en la cabecera de la app, no aquí. Se lee con `useSyncExternalStore` y no
@@ -139,7 +146,10 @@ export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev,
   )
 
   return (
-    <div className="px-4 pt-3 lg:px-0 lg:pt-0">
+    <div
+      data-cabecera-calendario
+      className={`px-4 pt-5 lg:px-0 lg:pt-0 ${fija ? 'sticky top-9 z-30 bg-canvas pb-2 lg:static lg:bg-transparent lg:pb-0' : ''}`}
+    >
       {/* Una sola fila para las dos versiones: el título con sus flechas y, a la derecha,
           el selector y el `+`. */}
       {/* El hueco entre grupos es más corto en móvil: a 390 px la fila lleva cinco cosas
@@ -162,13 +172,14 @@ export function CalendarHeader({ titulo, vista, onVista, vistas, unidad, onPrev,
           * **Volver a hoy**: solo aparece cuando sirve de algo (un botón que no hace nada
           * es ruido en una fila que ya va justa a 390 px) y su aparición avisa de que te
           * has ido lejos. Va pegado a las flechas porque es navegación; entra ocupando su
-          * sitio y el título se encoge (`min-w-0 truncate`).
+          * sitio y el título se encoge (`min-w-0 truncate`). Mide 44 de alto, como el resto de
+          * controles del móvil (era de 36 hasta el 27-12-2026).
           */}
         {fueraDeHoy && (
           <button
             type="button"
             onClick={onHoy}
-            className="h-9 flex-shrink-0 rounded-full bg-surface px-3 text-xs font-bold text-ink transition-colors hover:bg-line active:bg-grip"
+            className="h-11 min-w-11 flex-shrink-0 rounded-full bg-surface px-3 text-xs font-bold text-ink transition-colors hover:bg-line active:bg-grip"
           >
             {t.cabecera.hoy}
           </button>

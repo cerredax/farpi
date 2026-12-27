@@ -103,8 +103,9 @@ export function ListDetailView({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-4 pt-4 pb-2">
+      {/* Header. En el móvil arranca a 20 px de la barra de arriba, como la
+          primera fila del resto de pantallas; en escritorio sigue como estaba. */}
+      <div className="flex items-center gap-2 px-4 pt-5 pb-2 lg:pt-4">
         <button onClick={onBack} aria-label={t.volver} className="w-11 h-11 flex items-center justify-center rounded-full text-muted hover:bg-surface transition-colors flex-shrink-0">
           <ArrowLeft size={18} />
         </button>
@@ -222,15 +223,19 @@ export function ListDetailView({
                 {pending.length === 0 ? (
                   <p className="px-1 py-2 text-sm text-muted">{t.noFaltaNada}</p>
                 ) : (
-                  pending.map(item => (
-                    <ListItemRow
-                      key={item.id}
-                      item={item}
-                      onToggle={() => onToggle(item.id)}
-                      onQuantity={q => onQuantity(item.id, q)}
-                      onEdit={() => onOpenEditItem(item)}
-                    />
-                  ))
+                  // Lo que hace falta, en una sola tarjeta blanca con una raya entre fila y fila.
+                  <ul className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm divide-y divide-hairline">
+                    {pending.map(item => (
+                      <li key={item.id}>
+                        <ListItemRow
+                          item={item}
+                          onToggle={() => onToggle(item.id)}
+                          onQuantity={q => onQuantity(item.id, q)}
+                          onEdit={() => onOpenEditItem(item)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </section>
             )}
@@ -245,7 +250,7 @@ export function ListDetailView({
                       type="button"
                       onClick={() => setVerHechos(v => !v)}
                       aria-expanded={verHechos}
-                      className="flex min-h-8 flex-shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
+                      className="flex min-h-11 flex-shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
                     >
                       {verHechos ? t.ocultarLoDeSiempre : t.verLoDeSiempre}
                       <ChevronDown
@@ -256,15 +261,21 @@ export function ListDetailView({
                     </button>
                   )}
                 />
-                {hechosVisibles && completed.map(item => (
-                  <ListItemRow
-                    key={item.id}
-                    item={item}
-                    onToggle={() => onToggle(item.id)}
-                    onQuantity={q => onQuantity(item.id, q)}
-                    onEdit={() => onOpenEditItem(item)}
-                  />
-                ))}
+                {/* Lo de siempre, plano sobre el fondo y sin sombra: el catálogo, no la compra. */}
+                {hechosVisibles && completed.length > 0 && (
+                  <ul className="overflow-hidden rounded-2xl border border-hairline bg-canvas divide-y divide-line">
+                    {completed.map(item => (
+                      <li key={item.id}>
+                        <ListItemRow
+                          item={item}
+                          onToggle={() => onToggle(item.id)}
+                          onQuantity={q => onQuantity(item.id, q)}
+                          onEdit={() => onOpenEditItem(item)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
           </>

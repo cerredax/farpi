@@ -1,11 +1,14 @@
 'use client'
 
-import { format, isToday } from 'date-fns'
+import { format, isToday, isTomorrow } from 'date-fns'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
-import { Cake } from 'lucide-react'
+import Link from 'next/link'
+import { Cake, MapPin } from 'lucide-react'
+import { ROUTES } from '@/lib/constants'
 import { eventColor, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
 import { eventCoversDay, eventoYaPasado, holidayName, isAbsence, isBirthday, isHoliday, isPlan, isVacation } from '@/lib/events'
+import { selectTareasDelDia } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { capitalize } from '@/lib/text'
 import { EventRow } from './AgendaList'
@@ -60,9 +63,16 @@ interface DayPanelProps {
   members: FamilyMember[]
   onEdit: (event: Event) => void
   onToggleTask: (id: string) => void
+  /** Abrir una tarea al tocar su título. */
+  onEditTask?: (task: Task) => void
+  /**
+   * La ciudad del tiempo. Con ella, el panel de hoy dice de dónde es la previsión y lleva a donde se
+   * cambia (Ajustes → Casa): es la ciudad de la casa, no la ubicación del móvil. Solo en Inicio.
+   */
+  ciudad?: string
 }
 
-export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, onEdit, onToggleTask }: DayPanelProps) {
+export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, onEdit, onToggleTask, onEditTask, ciudad }: DayPanelProps) {
   const tt = useT()
   const c = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -79,7 +89,7 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, o
     return a.start_at.localeCompare(b.start_at)
   })
   // Lo atrasado se arrastra a hoy, igual que en la lista y en el eje de horas.
-  const tareasDelDia = tasks.filter(t => t.due_date && (t.due_date < hoyStr ? diaStr === hoyStr : t.due_date === diaStr))
+  const tareasDelDia = selectTareasDelDia(tasks, diaStr, hoyStr)
 
   const vacio = festivos.length === 0 && ausencias.length === 0 && cumplesDelDia.length === 0
     && planes.length === 0 && tareasDelDia.length === 0
@@ -94,11 +104,24 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, o
       {/* Con un filete debajo (24-12-2026): separa el rótulo del día de lo que se toca —los planes y las tareas— y deja claro
           dónde hay que pulsar. Sin él, el día y el primer plan eran un solo bloque. */}
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline px-1 pb-2">
-        <h3 className={`text-xs font-bold uppercase tracking-widest ${isToday(day) ? 'text-hoy-strong' : 'text-muted'}`}>
+        {/* «Hoy ·» o «Mañana ·» delante (27-12-2026): en Inicio el detalle arranca en mañana sin
+            decirlo, y un «Jueves 18 de junio» a secas obligaba a hacer la cuenta. */}
+        <h3 data-dia-del-panel className={`text-xs font-bold uppercase tracking-widest ${isToday(day) ? 'text-hoy-strong' : 'text-muted'}`}>
+          {isToday(day) ? `${c.panelDelDia.hoy} · ` : isTomorrow(day) ? `${c.panelDelDia.manana} · ` : ''}
           {capitalize(format(day, c.formatos.dia, { locale }))}
         </h3>
         <ChipTiempo dia={tiempo} forma="detalle" />
       </div>
+      {ciudad && tiempo && isToday(day) && (
+        <Link
+          href={`${ROUTES.settings}?seccion=casa`}
+          data-ciudad-del-tiempo
+          className="-mt-1 mb-1 flex min-h-11 items-center gap-1.5 px-1 text-xs text-muted hover:text-ink"
+        >
+          <MapPin size={13} strokeWidth={2.4} aria-hidden className="flex-shrink-0" />
+          <span>{tt.calendario.tiempo.deLaCiudad(ciudad)} · <span className="font-semibold text-primary-strong underline underline-offset-2">{tt.calendario.tiempo.seCambiaEnAjustes}</span></span>
+        </Link>
+      )}
 
       {(festivos.length > 0 || ausencias.length > 0 || cumplesDelDia.length > 0) && (
         <div className="mb-1.5 flex flex-wrap gap-1 px-1">
@@ -139,7 +162,7 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, kids, members, o
         <EventRow key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} />
       ))}
 
-      <DayTasks tasks={tareasDelDia} kids={kids} members={members} hoy={hoyStr} onToggle={onToggleTask} />
+      <DayTasks tasks={tareasDelDia} kids={kids} members={members} hoy={hoyStr} onToggle={onToggleTask} onEdit={onEditTask} />
 
       {/* Un día vacío también es una respuesta, y hasta ahora no la daba: elegir
           un día sin nada se leía igual que un fallo.

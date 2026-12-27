@@ -113,7 +113,7 @@ export function SelectorDeMes({ mes, mesActual, meses, onElegir }: SelectorDeMes
             aria-label={t.selector.elegir}
             // `min-w-52` y no menos: «Septiembre 2026» con su «hoy» al lado se
             // partía en dos renglones y la lista dejaba de leerse como una lista.
-            className="absolute left-1/2 top-full z-30 mt-1 max-h-64 min-w-52 -translate-x-1/2 overflow-y-auto rounded-2xl border border-surface bg-white py-1 shadow-lg"
+            className="absolute left-1/2 top-full z-30 mt-1 max-h-64 min-w-52 -translate-x-1/2 overflow-y-auto rounded-2xl border border-line bg-white py-1 shadow-lg"
           >
             {[...meses].reverse().map(m => (
               <button

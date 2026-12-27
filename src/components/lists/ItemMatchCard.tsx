@@ -21,7 +21,7 @@ interface ItemMatchCardProps {
 export function ItemMatchCard({ match, onToggle, onOpenList }: ItemMatchCardProps) {
   const t = useT().listas.fila
   return (
-    <div className="w-full bg-white rounded-2xl border border-surface shadow-sm flex items-center gap-2 pl-2 pr-3 py-2.5">
+    <div className="w-full bg-white rounded-2xl border border-line shadow-sm flex items-center gap-2 pl-2 pr-3 py-2.5">
       {match.completed ? (
         <CirclePlus onClick={onToggle} ariaLabel={t.apuntarQueHaceFalta(match.text)} />
       ) : (

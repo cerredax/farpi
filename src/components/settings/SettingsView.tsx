@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { CardSection } from '@/components/ui/Card'
 import { useStore } from '@/lib/store-context'
 import { memberColor, splitPeople } from '@/lib/assignees'
 import { resetDemoData } from '@/lib/family-config'
@@ -82,33 +83,23 @@ import type { FamilyMember, Child, ChildDraft, Family, PersonKind } from '@/type
 /**
  * Un bloque de Ajustes: el nivel de "¿a qué he entrado?".
  *
- * Con su rayita de color encima, la misma que separa las secciones de la
- * portada. Hasta el 02-09-2026 era un `<h2>` de 14 px sin nada alrededor,
- * flotando sobre unas tarjetas que sí tienen borde y sombra: el título pesaba
- * menos que lo que titulaba y la pantalla se leía como una lista de trozos
- * sueltos. La rayita dice "aquí empieza algo" sin encerrarlo en otra caja —
- * meter cada bloque en un cuadro habría sido cuadros dentro de cuadros— y de
- * paso mete el color de marca en una pantalla que no tenía ninguno.
+ * **Es `CardSection`, el rótulo de sección de toda la app** (27-12-2026): 12 px en
+ * versalitas grises, como «PENDIENTES» en Tareas, el mes en Cumpleaños o las
+ * secciones de Finanzas. Fue un `<h2>` de 16 px en tinta con una rayita verde
+ * encima, y Ajustes era la única pantalla con un rótulo propio: el verde de la
+ * rayita no se podía tocar y competía con el de lo que sí se toca, y el tamaño
+ * hacía que cada bloque pareciera una pantalla nueva.
  */
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <div className="px-1">
-        <span aria-hidden className="mb-2.5 block h-1 w-9 rounded-full bg-primary" />
-        <h2 className="text-base font-extrabold tracking-tight text-ink">{titulo}</h2>
-      </div>
-      {children}
-    </section>
-  )
+  return <CardSection label={titulo}>{children}</CardSection>
 }
 
 /**
  * Un grupo dentro de un bloque, para cuando sus partes necesitan nombre.
  *
  * En gris y a media voz, que es todo lo que tiene que hacer: nombrar la tabla
- * de abajo. Iba en versalitas con `tracking-widest`, y esa letra ancha y
- * espaciada llamaba tanto la atención como el título del bloque —a veces más,
- * porque era más larga—, así que los dos niveles competían en vez de ordenarse.
+ * de abajo. **Un escalón por debajo del bloque**, que ahora lleva las versalitas:
+ * la misma letra de 12 px en negrita, sin mayúsculas ni espaciado.
  */
 function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -240,7 +231,7 @@ export function SettingsView() {
 
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 py-4 pb-10 lg:max-w-5xl lg:px-6 lg:py-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:items-start">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-10 lg:max-w-5xl lg:px-6 lg:py-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:items-start">
         {/* ── Móvil: el índice, o el camino de vuelta a él ──────────────
             Ocupa el mismo sitio de la rejilla que la columna de escritorio, así
             que por debajo de `lg` no hay nada más encima del contenido. Filas de
@@ -251,7 +242,7 @@ export function SettingsView() {
           {enElIndice ? (
             <nav
               aria-label={t.ajustes.seccionesDeAjustes}
-              className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm"
+              className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
             >
               {PESTAÑAS_VISIBLES.map((p, i) => (
                 <Link
@@ -263,7 +254,12 @@ export function SettingsView() {
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <p.icon size={18} strokeWidth={2} className="flex-shrink-0 text-muted" aria-hidden />
-                    <span className="min-w-0 truncate">{t.ajustes.pestanas[p.key]}</span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate">{t.ajustes.pestanas[p.key]}</span>
+                      <span className="text-xs font-medium text-muted" data-detalle-de-seccion>
+                        {t.ajustes.pestanasDetalle[p.key]}
+                      </span>
+                    </span>
                   </span>
                   <ChevronRight size={16} strokeWidth={2.4} className="flex-shrink-0 text-muted" aria-hidden />
                 </Link>
@@ -334,14 +330,14 @@ export function SettingsView() {
             sección— siga viéndose debajo de la lista. */}
         <div className="min-w-0">
           <div className={enElIndice ? 'hidden lg:block' : undefined}>
-            <div id="panel-familia" role="tabpanel" aria-labelledby="tab-familia" hidden={pestañaActiva !== 'familia'} className="space-y-7">
+            <div id="panel-familia" role="tabpanel" aria-labelledby="tab-familia" hidden={pestañaActiva !== 'familia'} className="space-y-6 lg:space-y-7">
               <Bloque titulo={t.ajustes.tuFamilia}>
                 <FamilyCard family={family} onEdit={esAdmin ? () => setFamilySheetOpen(true) : undefined} />
                 {!esAdmin && (
                   <SoloAdmin>{t.ajustes.soloAdminNombre}</SoloAdmin>
                 )}
 
-                <div className="overflow-hidden rounded-2xl border border-surface bg-white shadow-sm">
+                <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
                   {/* Con una sola familia la lista repetía el nombre que ya está en la
                       tarjeta de arriba, y tocarla no hacía nada. Se enseña cuando hay
                       de dónde elegir; crear una nueva se puede siempre. */}
@@ -413,7 +409,7 @@ export function SettingsView() {
               </Bloque>
             </div>
 
-            <div id="panel-casa" role="tabpanel" aria-labelledby="tab-casa" hidden={pestañaActiva !== 'casa'} className="space-y-7">
+            <div id="panel-casa" role="tabpanel" aria-labelledby="tab-casa" hidden={pestañaActiva !== 'casa'} className="space-y-6 lg:space-y-7">
               <Bloque titulo={t.ajustes.preferenciasDeLaCasa}>
                 {/* Solo aparece cuando el navegador ofrece instalar. */}
                 <InstallPWA />
@@ -439,7 +435,7 @@ export function SettingsView() {
               </Bloque>
             </div>
 
-            <div id="panel-cuenta" role="tabpanel" aria-labelledby="tab-cuenta" hidden={pestañaActiva !== 'cuenta'} className="space-y-7">
+            <div id="panel-cuenta" role="tabpanel" aria-labelledby="tab-cuenta" hidden={pestañaActiva !== 'cuenta'} className="space-y-6 lg:space-y-7">
               <Bloque titulo={t.ajustes.pestanas.cuenta}>
                 {!IS_DEMO_MODE && (
                   <Grupo titulo={t.ajustes.notificaciones}>
@@ -477,16 +473,16 @@ export function SettingsView() {
             </div>
 
             {!IS_DEMO_MODE && (
-              <div id="panel-sincronizacion" role="tabpanel" aria-labelledby="tab-sincronizacion" hidden={pestañaActiva !== 'sincronizacion'} className="space-y-7">
+              <div id="panel-sincronizacion" role="tabpanel" aria-labelledby="tab-sincronizacion" hidden={pestañaActiva !== 'sincronizacion'} className="space-y-6 lg:space-y-7">
                 <Bloque titulo={t.ajustes.pestanas.sincronizacion}>
                   <StorageCard />
                 </Bloque>
               </div>
             )}
 
-            <div id="panel-legal" role="tabpanel" aria-labelledby="tab-legal" hidden={pestañaActiva !== 'legal'} className="space-y-7">
+            <div id="panel-legal" role="tabpanel" aria-labelledby="tab-legal" hidden={pestañaActiva !== 'legal'} className="space-y-6 lg:space-y-7">
               <Bloque titulo={t.ajustes.pestanas.legal}>
-                <div className="bg-white rounded-2xl border border-surface shadow-sm overflow-hidden">
+                <div className="bg-white rounded-2xl border border-line shadow-sm overflow-hidden">
                   <Link href="/privacidad" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-ink hover:bg-canvas transition-colors border-b border-surface">
                     {t.ajustes.privacidad} <ChevronRight size={16} strokeWidth={2.4} className="flex-shrink-0 text-muted" />
                   </Link>
@@ -502,9 +498,9 @@ export function SettingsView() {
               pantalla, es un aviso sobre la pantalla entera, así que se queda
               siempre a la vista debajo, pase lo que pase con la pestaña activa. */}
           {IS_DEMO_MODE && (
-            <div className="mt-7">
+            <div className="mt-6 lg:mt-7">
               <Bloque titulo={t.ajustes.modoDemo}>
-                <div className="rounded-2xl border border-surface bg-white px-4 py-4 shadow-sm space-y-3">
+                <div className="rounded-2xl border border-line bg-white px-4 py-4 shadow-sm space-y-3">
                   <p className="text-xs text-muted">{t.ajustes.datosDePrueba}</p>
                   <button
                     onClick={handleReset}

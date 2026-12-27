@@ -46,14 +46,17 @@ export const UpcomingBirthdays = memo(function UpcomingBirthdays({ cumples, onOp
         : <SectionLink href="/settings">{t.inicio.cumples.verLaFamilia}</SectionLink>}
     >
       {/* Un grupo por día (26-10-2026): si cumplen dos el mismo, el día se dice una
-          vez y los nombres van debajo uno de otro. */}
+          vez y los nombres van debajo uno de otro. **El día va encima y el nombre tiene
+          la fila entera** (27-12-2026): con el día en una columna de 80 px y la edad a la
+          derecha, «Cumpleaños de la abuela Marisa» se quedaba en «Cumpleaños de la a…»
+          en un móvil, justo sin lo que se venía a leer. Ahora no se corta: parte. */}
       <ul className="divide-y divide-hairline">
         {agrupaCumplesPorDia(cumples).map(({ fecha, dias, cumples: delDia }) => (
-          <li key={fecha} className="flex items-start gap-2 px-4">
-            <span className="flex min-h-11 w-20 flex-shrink-0 items-center text-xs font-bold text-primary-strong">
+          <li key={fecha} className="px-4 pt-2.5">
+            <p className="text-xs font-bold text-muted">
               {diaDeCumple(fecha, dias, t.cumpleanos, locale)}
-            </span>
-            <ul className="min-w-0 flex-1">
+            </p>
+            <ul>
               {delDia.map(cumple => (
                 <li key={cumple.id}>
                   {/* Se toca para cambiarlo, y `min-h-11` son los 44 px del criterio
@@ -65,13 +68,13 @@ export const UpcomingBirthdays = memo(function UpcomingBirthdays({ cumples, onOp
                     type="button"
                     onClick={() => onOpen(cumple)}
                     aria-label={t.cumpleanos.editarElDe(cumple.nombre)}
-                    className="flex min-h-11 w-full items-center gap-2 text-left"
+                    className="flex min-h-11 w-full items-center gap-2 py-1 text-left"
                   >
-                    <span translate="no" className="min-w-0 truncate text-sm font-semibold text-ink">{cumple.nombre}</span>
+                    <span translate="no" className="min-w-0 flex-1 text-sm font-semibold leading-snug text-ink wrap-anywhere">{cumple.nombre}</span>
                     {/* Sin año de nacimiento no hay edad que decir, y "cumple años" a
                         secas es ruido: la fila ya dice el día y de quién. */}
                     {cumple.edad !== null && (
-                      <span className="ml-auto flex-shrink-0 text-xs font-semibold text-muted">
+                      <span className="flex-shrink-0 text-xs font-semibold text-muted">
                         {t.cumpleanos.cumpleEdad(cumple.edad)}
                       </span>
                     )}

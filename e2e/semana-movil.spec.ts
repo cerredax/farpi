@@ -191,3 +191,75 @@ test('pulsar una franja de otro día no corre la semana, y las franjas miden 44 
   expect((await diasDeLaSemana(page))[0]).toBe('17 de junio')
   await expect(titulo(page)).toHaveText('17 – 23 jun')
 })
+
+// La tira de los siete días (27-12-2026): a 390 px el eje enseña tres columnas **enteras** y la
+// tira dice cuáles son y lleva a cualquiera. Ninguna columna queda a medias bajo el canal.
+const tira = (page: Page) => page.locator('[data-tira-semana]')
+
+/** El borde izquierdo de cada columna visible, contado desde el borde derecho del canal de las horas. */
+async function bordesDeLasColumnas(page: Page) {
+  return page.locator('[data-eje]').evaluate(eje => {
+    const canal = eje.querySelector('.sticky')!.getBoundingClientRect()
+    const caja = eje.getBoundingClientRect()
+    const columnas = [...eje.querySelectorAll<HTMLElement>('.snap-start')].map(c => c.getBoundingClientRect())
+    return {
+      desplazado: eje.scrollLeft,
+      ancho: columnas[0].width,
+      // Las que asoman a la derecha del canal, con cuánto de su ancho se ve.
+      asoman: columnas
+        .filter(c => c.right > canal.right + 0.5 && c.left < caja.right - 0.5)
+        .map(c => ({ izquierda: c.left - canal.right, visible: Math.min(c.right, caja.right) - Math.max(c.left, canal.right) })),
+    }
+  })
+}
+
+test('la tira de la semana marca los tres días a la vista y lleva a cualquiera, sin columnas cortadas', async ({ page }) => {
+  await page.clock.setFixedTime(MIERCOLES)
+  await page.goto('/calendar')
+  await expect(tira(page)).toBeVisible()
+
+  const botones = tira(page).getByRole('button')
+  await expect(botones).toHaveCount(7)
+  for (const caja of await botones.evaluateAll(bs => bs.map(b => b.getBoundingClientRect()))) {
+    expect(caja.height, 'cada día es táctil').toBeGreaterThanOrEqual(44)
+    expect(caja.width, 'cada día es táctil').toBeGreaterThanOrEqual(44)
+  }
+  // Al abrir: del 17 al 19, que son las tres columnas que se ven enteras.
+  const aLaVista = () => tira(page).locator('[data-a-la-vista]').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')))
+  await expect.poll(aLaVista).toEqual(['miércoles, 17 de junio, a la vista', 'jueves, 18 de junio, a la vista', 'viernes, 19 de junio, a la vista'])
+  let m = await bordesDeLasColumnas(page)
+  expect(m.asoman, 'tres columnas, enteras').toHaveLength(3)
+  for (const c of m.asoman) expect(c.visible).toBeCloseTo(m.ancho, 0)
+
+  // Tocar el martes 23 lleva al final: se ven los tres últimos.
+  await tira(page).getByRole('button', { name: /martes, 23 de junio/ }).click()
+  await expect.poll(aLaVista).toEqual(['domingo, 21 de junio, a la vista', 'lunes, 22 de junio, a la vista', 'martes, 23 de junio, a la vista'])
+  m = await bordesDeLasColumnas(page)
+  expect(m.asoman[0].izquierda, 'la primera empieza justo después del canal').toBeCloseTo(0, 0)
+
+  // Soltar el eje a media columna lo ajusta a una entera: ningún día queda a medias bajo las horas.
+  await page.locator('[data-eje]').evaluate(eje => { eje.scrollLeft = 160 })
+  await expect.poll(async () => {
+    const { desplazado, ancho } = await bordesDeLasColumnas(page)
+    return Math.abs(desplazado - Math.round(desplazado / ancho) * ancho) < 1
+  }).toBe(true)
+  m = await bordesDeLasColumnas(page)
+  expect(m.asoman[0].izquierda).toBeCloseTo(0, 0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('la vista Día y una pantalla donde caben los siete días no llevan tira', async ({ page }) => {
+  await page.clock.setFixedTime(MIERCOLES)
+  await page.goto('/calendar')
+  await expect(tira(page)).toBeVisible()
+  await elegirVista(page, 'Día')
+  await expect(page.locator('[data-eje]')).toBeVisible()
+  await expect(tira(page)).toHaveCount(0)
+
+  // A 1023 px, un píxel por debajo de escritorio, caben las siete columnas: no hay nada que recorrer.
+  await page.setViewportSize({ width: 1023, height: 900 })
+  await elegirVista(page, 'Semana')
+  await expect(page.locator('[data-eje] .snap-start')).toHaveCount(7)
+  await expect(tira(page)).toHaveCount(0)
+  expect(await page.locator('[data-eje]').evaluate(eje => eje.scrollWidth <= eje.clientWidth + 1)).toBe(true)
+})

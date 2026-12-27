@@ -2,6 +2,7 @@ import { eachDayOfInterval, endOfMonth, endOfWeek, getDate, getDay, isSameDay, i
 import { DayCell } from './DayCell'
 import type { Child, Event, FamilyMember, Task } from '@/types'
 import { carrilDeAusencias, eventCoversDay, familyAbsenceEdges, familyAbsenceKind, franjasDeAusencia, topeDeFranjas } from '@/lib/events'
+import { selectTareasDelDia } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { useT } from '@/lib/i18n/contexto'
 import { SIN_TIEMPO, type TiempoPorDia } from '@/lib/tiempo'
@@ -187,7 +188,7 @@ export function MonthGrid({ currentMonth, dias, selectedDay, events, tasks, kids
               fueraDeMes={!dias && !isSameMonth(day, currentMonth)}
               isSelected={isSameDay(day, selectedDay)}
               events={delDia}
-              tasks={tasks.filter(t => t.due_date && (t.due_date < hoyStr ? diaStr === hoyStr : t.due_date === diaStr))}
+              tasks={selectTareasDelDia(tasks, diaStr, hoyStr)}
               kids={kids}
               members={members}
               tiempo={tiempo[diaStr]}

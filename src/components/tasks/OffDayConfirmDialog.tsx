@@ -13,7 +13,13 @@ interface OffDayConfirmDialogProps {
   onCancel: () => void
 }
 
-/** Pide confirmación al marcar una tarea cuyo vencimiento no es hoy. */
+/**
+ * Pide confirmación al marcar una tarea cuyo vencimiento no es hoy.
+ *
+ * Dice **cuál** y **para cuándo** (27-12-2026): con solo la frase, al tocar sin querer
+ * la casilla de otra fila no había forma de saber qué tarea estaba a punto de cerrarse.
+ * Lo usan Inicio, Tareas y el calendario por `useTareaAMano`.
+ */
 export function OffDayConfirmDialog({ open, task, onConfirm, onCancel }: OffDayConfirmDialogProps) {
   const tt = useT()
   const t = tt.tareas.fueraDeDia
@@ -45,6 +51,9 @@ export function OffDayConfirmDialog({ open, task, onConfirm, onCancel }: OffDayC
       }
     >
       <div className="px-5 pb-4">
+        {task && (
+          <p data-tarea-a-confirmar className="mb-2 text-base font-bold leading-snug text-ink wrap-anywhere">{task.title}</p>
+        )}
         {isRecurring ? (
           <p className="text-sm text-muted mb-1">
             {t.repiteAntes}<strong>{recLabel.toLowerCase()}</strong>{t.repiteEnMedio}<strong>{dueLabel}</strong>{t.repiteDespues}

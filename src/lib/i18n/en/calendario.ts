@@ -50,6 +50,11 @@ export const calendario: typeof es = {
   apuntarAlgo: 'Add something',
   apuntarAlgoALas: (fecha: string, hora: string) => `Add something on ${fecha} at ${hora}`,
   todoElDia: 'All day',
+  tiraDeLaSemana: {
+    etiqueta: 'Go to a day of the week',
+    aLaVista: (dia: string) => `${dia}, in view`,
+  },
+  elegirDia: (dia: string) => `Choose ${dia}`,
   festivo: 'Bank holiday',
   tareas: (n: number) => (n === 1 ? '1 task' : `${n} tasks`),
   ausencia: {
@@ -79,6 +84,8 @@ export const calendario: typeof es = {
   panelDelDia: {
     queHay: (fecha: string) => `What’s on ${fecha}`,
     nadaApuntado: 'Nothing planned.',
+    hoy: 'Today',
+    manana: 'Tomorrow',
   },
 
   agenda: {
@@ -89,12 +96,15 @@ export const calendario: typeof es = {
     ejes: { dia: 'By day', persona: 'By person' },
     resultados: (n: number) => (n === 1 ? '1 result in the whole calendar' : `${n} results in the whole calendar`),
     sinCoincidencias: 'No matches',
-    ningunEventoCon: (busqueda: string) => `No events with “${busqueda}”`,
+    ningunEventoCon: (busqueda: string) => `No plans or tasks with “${busqueda}”`,
+    tipoPlan: 'Plan',
+    tipoTarea: 'Task',
     sinPlanes: 'No plans',
   },
 
+  verTareasDelDia: (n: number, dia: string) => (n === 1 ? `See the task on ${dia}` : `See the ${n} tasks on ${dia}`),
+
   tareasDelDia: {
-    marcar: (titulo: string) => `Mark "${titulo}" as done`,
     atrasada: 'Overdue',
     todasAtrasadas: (n: number) => (n === 1 ? '1 overdue task' : `${n} overdue tasks`),
     atrasadas: (n: number) => `${n} overdue`,
@@ -143,7 +153,12 @@ export const calendario: typeof es = {
       descanso: 'Day off',
       festivo: 'Bank holiday',
       cumple: 'Birthday',
+      tarea: 'A task',
     },
+    paraElDia: (dia: string) => `Goes on ${dia}`,
+    formatoParaElDia: 'EEEE d MMMM',
+    cambiarDia: 'Change the day',
+    sinAvisoExplica: 'Tap the bell to remind anyone with reminders turned on in Settings.',
     deQuien: 'Whose',
     tituloOpcional: 'Title (optional)',
     titulo: 'Title',
@@ -229,14 +244,27 @@ export const calendario: typeof es = {
       chubascosDeNieve: 'Snow showers',
       tormenta: 'Thunderstorm',
     },
-    etiqueta: (estado: string, max: number, min: number, lluvia: number | null, ventana?: { desde: number; hasta: number } | null) =>
-      `${estado}, high ${max}°, low ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}${ventana ? `, rain from ${ventana.desde} to ${ventana.hasta} h` : ''}`,
+    etiqueta: (estado: string, max: number, min: number, lluvia: number | null, cuando?: string | null) =>
+      `${estado}, high ${max}°, low ${min}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}${cuando ? `, rain ${cuando}` : ''}`,
     lluvia: (porcentaje: number) => `${porcentaje} % rain`,
     tramo: (desde: number, hasta: number) => `${desde}–${hasta} h`,
     // Sin el espacio: en inglés una hora de reloj de 24 h se escribe pegada a la `h` (`16–19h`), y es lo bastante corta
     // para la cabecera de cada día de la semana.
     tramoCorto: (desde: number, hasta: number) => `${desde}–${hasta}h`,
+    dosTramos: (desde: number, hasta: number, desde2: number, hasta2: number) => `${desde}–${hasta} and ${desde2}–${hasta2} h`,
+    dosTramosCortos: (desde: number, hasta: number, desde2: number, hasta2: number) => `${desde}–${hasta} · ${desde2}–${hasta2}h`,
+    intermitente: 'on and off',
+    lluviaIntermitente: 'Rain on and off',
+    lluviaPosible: (cuando: string) => `Rain possible ${cuando}`,
+    hasta: (maxima: number) => `up to ${maxima} %`,
+    sinLluvia: 'no rain',
+    lluviaSinDato: 'rain unknown',
+    sinHorasAun: 'no hourly detail yet',
+    deLaCiudad: (ciudad: string) => `The weather in ${ciudad}, the household's city`,
+    seCambiaEnAjustes: 'Change it in Settings → Household',
+    verDetalle: (ciudad: string) => `See today's weather in ${ciudad} in detail`,
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
       `At ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,
+    porHoras: 'By the hour',
   },
 }

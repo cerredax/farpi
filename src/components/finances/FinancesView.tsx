@@ -100,7 +100,9 @@ export function FinancesView() {
     // Los sheets van fuera del div de la pantalla (que lleva `space-y-5`): ese
     // margen haría asomar el `BottomSheet` cerrado sobre la barra de navegación.
     <>
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-5 lg:max-w-4xl lg:px-6">
+      {/* `tabular-nums` para toda la pantalla (27-12-2026): es una pantalla de importes, y con cifras de
+          ancho fijo los céntimos de una columna caen unos debajo de otros. Se hereda. */}
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6 tabular-nums lg:max-w-4xl lg:px-6 lg:pt-6 lg:space-y-5">
         {/* El resumen cambia con la pestaña porque el `+` también. */}
         <ViewHeader
           resumen={RESUMEN_DE_PESTAÑA[s.pestaña](s, t.vista)}

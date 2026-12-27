@@ -97,7 +97,7 @@ export function BudgetBar({ resumen, members, kids, onEdit, onEditApunte }: Budg
   const [abierta, setAbierta] = useState(false)
   const panelId = useId()
 
-  const clases = 'flex w-full flex-col gap-1.5 overflow-hidden rounded-2xl border border-surface bg-white px-4 py-3 text-left shadow-sm'
+  const clases = 'flex w-full flex-col gap-1.5 overflow-hidden rounded-2xl border border-line bg-white px-4 py-3 text-left shadow-sm'
 
   const resumenDeLaFila = (
     <>

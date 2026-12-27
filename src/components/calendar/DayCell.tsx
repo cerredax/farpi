@@ -22,8 +22,8 @@ import { DayActivity, marcasDelDia, resumenDelDia } from './DayActivity'
  * controles por debajo del mínimo de toque.
  */
 
-/** Cuántos títulos se escriben en la celda antes de pasar a contarlos. Escritorio. */
-const MAX_TITULOS = 3
+/** Cuántos títulos se escriben en la celda antes de pasar a contarlos. Escritorio. Eran tres con la hora delante; con la hora encima, dos ocupan lo mismo. */
+const MAX_TITULOS = 2
 
 /** Cuántos nombres de festivo caben en la celda. Los festivos de un día rara vez pasan de uno. */
 const MAX_FESTIVOS = 2
@@ -328,21 +328,22 @@ export function DayCell({
              * El color de la persona va al fondo del título al 50 %: sobre él
              * todos los colores de la paleta admiten tinta y ninguno texto blanco.
              */
-            className="etiqueta-persona flex min-h-5 w-full min-w-0 items-baseline gap-0.5 px-1 text-left text-[11px] leading-tight transition-shadow hover:shadow-sm"
+            className="etiqueta-persona flex min-h-5 w-full min-w-0 flex-col px-1 py-px text-left text-[11px] leading-tight transition-shadow hover:shadow-sm"
             style={{ backgroundColor: (eventoYaPasado(event, ahora) ? fondoDePersonaApagado : fondoDePersona)(eventColor(event, members, kids)) }}
           >
             {/**
-              * La hora delante del título, sin cero ("9:00"): la celda mide ~81 px
-              * con la agenda al lado. `tabular-nums` para que queden en columna y
-              * sin `flex-shrink`: cede el título (que trunca), no la hora. Los de
-              * todo el día no llevan hora.
+              * **La hora encima del título** (27-12-2026): delante, en una celda de ~110 px, se comía un tercio del
+              * ancho y «10:30 Pediatra de Cris» se quedaba en «10:30 Pediatra d…». Encima, el título tiene la celda
+              * entera y la hora sigue a la vista. Cuesta una línea por plan, y por eso se escriben dos y no tres
+              * (`MAX_TITULOS`): la celda mide lo mismo que antes y el resto sigue contado en «+N más». Sin cero
+              * ("9:00") y `tabular-nums`. Los de todo el día no llevan hora.
               */}
             {!event.all_day && (
-              <span className="flex-shrink-0 font-black tabular-nums opacity-70">
+              <span className="font-black tabular-nums opacity-70">
                 {format(parseISO(event.start_at), 'H:mm')}
               </span>
             )}
-            <span className="min-w-0 flex-1 truncate">{event.title}</span>
+            <span className="block min-w-0 truncate">{event.title}</span>
           </button>
         ))}
         {/* Pulsable: elige el día, que abre `DayPanel` debajo de la rejilla. Con

@@ -104,8 +104,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             velo de un sheet (`z-50` dentro de `main`) la cubre al abrirse. */}
         <SideNav />
         {/* `pb-20` es el hueco de la barra de abajo; en `lg` ya no hay barra
-            abajo, y sí hay una a la izquierda. */}
-        <main className="flex-1 overflow-y-auto pb-20 pt-14 lg:pb-8 lg:pl-56">
+            abajo, y sí hay una a la izquierda. **Por debajo de `lg`, `overflow-x-clip`
+            y no `overflow-y-auto`** (27-12-2026): en el móvil la que se desliza es la
+            ventana, y un `main` con scroll propio (que nunca usaba) hacía que nada
+            pudiera quedarse pegado al bajar —la cabecera del calendario y su tira de
+            días—. `clip` recorta lo que se salga a lo ancho sin crear ese contenedor. */}
+        <main className="flex-1 max-lg:overflow-x-clip lg:overflow-y-auto pb-20 pt-14 lg:pb-8 lg:pl-56">
           {children}
         </main>
         <SaveStatus />

@@ -15,8 +15,8 @@ import { eventoYaPasado, isHoliday } from '@/lib/events'
 import { capitalize } from '@/lib/text'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
-import { SIN_HORAS, SIN_TIEMPO, type TiempoDeLaHora, type TiempoDelDia, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
-import { tramoDeLluviaDelPlan } from '@/lib/timeline'
+import { cuandoLlueve, SIN_HORAS, SIN_TIEMPO, TRAMOS_QUE_SE_DICEN, type TiempoDeLaHora, type TiempoDelDia, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
+import { lluviaDelPlan, type LluviaDelPlan } from '@/lib/timeline'
 import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
 
@@ -75,11 +75,13 @@ function idDeDia(day: Date): string {
  * `mostrarPersona` apaga la etiqueta cuando la lista va agrupada por persona: el nombre ya
  * está en el rótulo.
  *
- * `lluvia` (27-12-2026): el plan cae en un tramo de lluvia del día (`tramoDeLluviaDelPlan`, solo con las horas
+ * `lluvia` (27-12-2026): el plan cae en un tramo de lluvia del día (`lluviaDelPlan`, solo con las horas
  * del día: la probabilidad del día no dice a qué hora llueve). Lo dice **debajo del título**, en pequeño y en
- * el azul de la lluvia, y no a su lado: el título, la hora y de quién es se siguen leyendo enteros.
+ * el azul de la lluvia, y no a su lado: el título, la hora y de quién es se siguen leyendo enteros. Dice
+ * **cuánto y cuándo**: la probabilidad de la hora en que empieza el plan («· 57 % a las 18:30») o, si la lluvia
+ * llega con el plan ya empezado, el trozo que cae en ella («de 17 a 18 h · hasta 57 %»).
  */
-export function EventRow({ event, kids, members, onEdit, mostrarPersona = true, lluvia = false }: { event: Event; kids: Child[]; members: FamilyMember[]; onEdit: (event: Event) => void; mostrarPersona?: boolean; lluvia?: boolean }) {
+export function EventRow({ event, kids, members, onEdit, mostrarPersona = true, lluvia = null }: { event: Event; kids: Child[]; members: FamilyMember[]; onEdit: (event: Event) => void; mostrarPersona?: boolean; lluvia?: LluviaDelPlan | null }) {
   const t = useT()
   const asignado = resolveAssignee(event, members, kids)
   // Un festivo no es de nadie: ni lleva el amarillo de "Familia" —que lo
@@ -119,7 +121,12 @@ export function EventRow({ event, kids, members, onEdit, mostrarPersona = true, 
         {lluvia && (
           <span data-posible-lluvia className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-lluvia-strong">
             <Droplet size={10} strokeWidth={0} aria-hidden className="flex-shrink-0 fill-current" />
-            {t.calendario.tiempo.posibleLluvia}
+            {lluvia.tipo === 'a-la-hora'
+              ? t.calendario.tiempo.lluviaALaHora(lluvia.lluvia, hora)
+              : t.calendario.tiempo.lluviaEnLaFranja(
+                cuandoLlueve({ tipo: lluvia.tramos.length > TRAMOS_QUE_SE_DICEN ? 'intermitente' : 'tramos', tramos: lluvia.tramos, maxima: lluvia.maxima }, t.calendario.tiempo)!,
+                lluvia.maxima,
+              )}
           </span>
         )}
       </span>
@@ -215,7 +222,7 @@ function FilaDia({ day, events, tasks, tiempo, horas, kids, members, hoyStr, onE
 
       <div className="min-w-0">
         {events.map(event => (
-          <EventRow key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={mostrarPersona} lluvia={!!tramoDeLluviaDelPlan(event, getLocalDateString(day), horas)} />
+          <EventRow key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={mostrarPersona} lluvia={lluviaDelPlan(event, getLocalDateString(day), horas)} />
         ))}
         {onToggleTask && (
           <DayTasks

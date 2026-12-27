@@ -42,6 +42,13 @@ const SUFIJO_WNS = '.notify.windows.com'
 const MAX_LARGO_ENDPOINT = 1000
 
 /**
+ * Dispositivos con avisos por cuenta (27-12-2026). Una familia usa dos o tres; diez
+ * deja sitio a navegadores viejos que aún no han caducado, y frena que una sesión
+ * dé de alta cientos de direcciones que el cron visitaría cada día.
+ */
+export const MAX_SUSCRIPCIONES_POR_CUENTA = 10
+
+/**
  * ¿Es esto la dirección de un servidor de push de verdad?
  *
  * Pura y aquí —y no dentro de la ruta API— porque es una regla que hay que poder

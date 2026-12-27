@@ -325,6 +325,15 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
           hint={t.opcional}
         />
 
+        {/* Quién lo ve no es de quién es (27-12-2026). Elegir a Lucía en «De quién
+            es» se leía como «solo lo ve Lucía», y no es así: la RLS de `documents`
+            deja verlo a toda la familia, ficha y archivo. Se dice aquí, junto a lo
+            que se confunde con ello, y no se ofrece nada que no exista. */}
+        <div data-quien-lo-ve>
+          <p className="text-xs font-semibold text-ink">{t.quienLoVe}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t.quienLoVeDetalle}</p>
+        </div>
+
         <Field label={t.descripcion} htmlFor="doc-description" hint={t.opcional}>
           <input
             id="doc-description"

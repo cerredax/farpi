@@ -55,6 +55,9 @@ export const documentos = {
     nombreEjemplo: 'Ej: Cartilla de vacunas',
     categoria: 'Categoría',
     deQuienEs: 'De quién es',
+    quienLoVe: 'Quién puede verlo',
+    quienLoVeDetalle:
+      'Todas las personas con cuenta en esta familia: ven la ficha y pueden abrir el archivo. «De quién es» dice a quién pertenece el papel, no quién lo ve.',
     opcional: '(opcional)',
     descripcion: 'Descripción',
     descripcionEjemplo: 'Ej: Revisión 2026',

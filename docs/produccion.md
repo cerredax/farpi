@@ -298,6 +298,27 @@ El proyecto está vinculado a Vercel y a GitHub (`cerredax/farpi`).
 
 Build local de comprobación: `npm run build`.
 
+**El SQL va antes que el código.** Si un cambio añade una columna o una RPC que el código
+nuevo usa, se aplica en el SQL Editor **antes** del `git push`: al revés, entre el despliegue
+y el SQL, lo que la usa falla (con el refuerzo del 27-12-2026, borrar la cuenta y los dos
+crons de avisos). Lo que el código viejo no conoce no le estorba, así que en ese orden no
+hay ventana rota.
+
+### Ensayar la CSP estricta
+
+La CSP en vigor lleva `'unsafe-inline'` en los scripts. La estricta (nonce por petición y
+`'strict-dynamic'`, `src/lib/csp.ts`) se manda **solo como `Report-Only`** y solo con
+`CSP_ESTRICTA=ensayo`: no bloquea nada, el navegador cuenta en la consola lo que bloquearía.
+Para ensayarla:
+
+1. En local, modo demo: `CSP_ESTRICTA=ensayo npm run build && CSP_ESTRICTA=ensayo npm run start`,
+   y recorrer las rutas escuchando `securitypolicyviolation` (o mirando la consola). Cada
+   violación es un script que Next no ha marcado con el nonce.
+2. Lo mismo con las credenciales reales de `.env.local`, mirando solo (sin crear ni borrar).
+3. En un preview de Vercel con la variable puesta, un par de días de uso.
+4. Si no sale nada, pasar a aplicarla es decisión aparte: la política estricta exige que
+   las páginas se rendericen por petición (el nonce cambia cada vez), y eso tiene coste.
+
 La portada nueva y el enlace de Google Play están publicados en `www.farpi.app` desde el
 19-10-2026 (`0fbb2c0`, despliegue de Vercel correcto). Comprobados públicamente la respuesta
 200, el enlace a la ficha, la imagen inicial, el salto al registro y el formulario real,

@@ -12,7 +12,7 @@ import { capitalize } from '@/lib/text'
 import { useSwipe } from '@/hooks/useSwipe'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { estadoDelTiempo, LLUVIA_POR_HORAS, lluviaDelEje, SIN_HORAS, SIN_TIEMPO, type TiempoPorDia, type TiempoPorHora } from '@/lib/tiempo'
-import { ChipTiempo, LluviaDelDia } from './ChipTiempo'
+import { ChipTiempo } from './ChipTiempo'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { Child, Event, FamilyMember, Task } from '@/types'
@@ -581,10 +581,10 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                           {format(day, 'd')}
                         </span>
                       </span>
+                      {/* «18° · 💧57 %», con el signo (27-12-2026): sin él, el número suelto no se leía como lluvia. */}
                       {tiempoDelDia && (
-                        <span aria-hidden className="flex min-w-0 items-center gap-1 leading-none">
-                          <ChipTiempo dia={tiempoDelDia} horas={tiempoHoras[getLocalDateString(day)]} forma="mes" />
-                          <LluviaDelDia dia={tiempoDelDia} />
+                        <span aria-hidden className="flex min-w-0 items-center leading-none">
+                          <ChipTiempo dia={tiempoDelDia} horas={tiempoHoras[getLocalDateString(day)]} forma="columna" />
                         </span>
                       )}
                     </button>

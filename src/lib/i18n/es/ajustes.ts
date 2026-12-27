@@ -62,7 +62,8 @@ export const ajustes = {
   familia: {
     editar: 'Editar familia',
     eliminar: 'Eliminar familia',
-    confirmarEliminar: 'Sí, borrarla con todo',
+    /** Nombra la familia: la acción y su destino en el mismo botón. */
+    confirmarEliminar: (nombre: string) => `Sí, borrar «${nombre}» con todo`,
     guardar: 'Guardar',
     nombre: 'Nombre',
     nombreEjemplo: 'Ej: Familia de Omar, Sofía y Cris',
@@ -225,6 +226,8 @@ export const ajustes = {
     eventosDetalle: 'Solo los planes en los que se pidió «Avisar».',
     cumples: 'Cumpleaños',
     cumplesDetalle: 'El día antes y el mismo día, en el resumen de la mañana.',
+    ocultar: 'Ocultar lo que dicen',
+    ocultarDetalle: 'En la pantalla de bloqueo solo se leerá «Tienes un recordatorio de Farpi». También en la prueba.',
     noSeGuardo: 'No se pudo guardar el cambio. Inténtalo de nuevo.',
     probar: 'Probar en este dispositivo',
     probando: 'Esperando el aviso…',
@@ -258,9 +261,37 @@ export const ajustes = {
     titulo: 'Copia de seguridad',
     explicacion:
       'Un archivo con todo lo de la familia: personas, calendario, tareas, listas, comidas y las fichas de los documentos.',
-    descargar: 'Descargar una copia de todo',
-    sinCifrar:
-      'Sin cifrar y con datos de la familia dentro: guárdalo donde guardarías los papeles. Los archivos de los documentos no van en la copia; están en Google Drive.',
+    preparar: 'Preparar una copia',
+    cifradaPorDefecto: 'Se cifra con una clave que eliges tú, salvo que pidas lo contrario.',
+    queLleva: 'Qué lleva',
+    siempre: 'La familia, sus personas y las invitaciones van siempre.',
+    categorias: {
+      calendario: 'Calendario',
+      tareas: 'Tareas',
+      listas: 'Listas',
+      comidas: 'Comidas',
+      notas: 'Notas',
+      finanzas: 'Finanzas',
+      documentos: 'Fichas de los documentos',
+    },
+    fichasNoArchivos: 'Van las fichas de los documentos, no los archivos: esos siguen en el Google Drive de quien los subió.',
+    soloPersonas: 'Solo la familia y sus personas.',
+    comoGuardarla: 'Cómo se guarda',
+    cifrada: 'Cifrada con una clave (recomendado)',
+    cifradaDetalle:
+      'Solo se abre con la clave que pongas aquí. No es tu contraseña de Farpi, no se guarda en ningún sitio y no sale de este dispositivo: si la olvidas, nadie puede abrir la copia.',
+    sinCifrarOpcion: 'Sin cifrar',
+    sinCifrarDetalle:
+      'Un archivo legible tal cual. Se guarda en la carpeta de descargas de este dispositivo, y cualquiera que llegue a él, o a la nube donde se sincronice esa carpeta, lee los datos de la familia.',
+    clave: 'Clave de la copia',
+    repetirClave: 'Repite la clave',
+    claveMinimo: (n: number) => `Mínimo ${n} caracteres. Mejor una frase que una palabra.`,
+    claveCorta: (n: number) => `La clave tiene que tener al menos ${n} caracteres.`,
+    claveNoCoincide: 'Las dos claves no coinciden.',
+    apuntala: 'Apúntala donde guardes las contraseñas: hará falta para abrir la copia.',
+    descargarCifrada: 'Descargar la copia cifrada',
+    descargarSinCifrar: 'Descargar sin cifrar',
+    cifrando: 'Cifrando…',
     descargada: 'Copia descargada.',
     noSePreparo: 'No se pudo preparar la copia.',
     /** El recuento de debajo del botón (`resumenDeExportacion`): cada parte, entera. */
@@ -292,9 +323,29 @@ export const ajustes = {
     explicacion:
       'Elimina tu cuenta y tus datos. Las familias donde eres el único miembro se borran por completo. Si eres el único administrador de una familia compartida, tendrás que nombrar a otro administrador antes.',
     borrando: 'Borrando…',
-    confirmar: 'Confirmar borrado definitivo',
+    /** El botón final nombra la cuenta: la acción y a quién afecta, en la misma línea. */
+    confirmar: (cuenta: string) => `Borrar la cuenta ${cuenta}`,
     boton: 'Borrar mi cuenta',
     noSeBorro: 'No se pudo borrar la cuenta.',
+    noEsCerrarSesion: 'Si solo quieres salir de este dispositivo, no es aquí: cierra sesión desde el menú de tu cuenta.',
+    cargando: 'Mirando qué se borra…',
+    noSeCargo: 'No se pudo saber qué se borra. Inténtalo de nuevo.',
+    /** La vista previa parte la frase en dos para poner la cuenta en negrita. */
+    seBorraLaCuenta: 'Se borra la cuenta ',
+    noSePuedeDeshacer: 'No se puede deshacer.',
+    familiaSeBorra: 'Se borra entera, con todo lo suyo: ',
+    familiaVacia: 'Se borra. Está vacía.',
+    familiaSales: (n: number) =>
+      `Sales de ella. ${n === 1 ? 'Se queda 1 persona' : `Se quedan ${n} personas`} y lo que apuntaste para todos.`,
+    familiaBloqueada: 'Eres la única persona administradora. Nombra a otra en Ajustes → Familia antes de borrar la cuenta.',
+    bloqueada: 'Todavía no se puede borrar.',
+    driveConDocumentos: (n: number) =>
+      `${n === 1 ? 'Un documento que subiste tiene' : `${n} documentos que subiste tienen`} el archivo en tu Google Drive: el archivo se queda allí y deja de abrirse desde Farpi.`,
+    driveSinDocumentos: 'Si conectaste Google Drive, la conexión se corta. No se borra ningún archivo de tu Drive.',
+    escribeLaCuenta: 'Para confirmar, escribe el correo de la cuenta',
+    noCoincide: 'Lo escrito no coincide con el correo de la cuenta.',
+    cancelar: 'Cancelar',
+    cuentaPendiente: 'Ya no estás en ninguna familia, pero la cuenta no se ha podido borrar. Vuelve a intentarlo: no se borrará nada más.',
   },
 
   instalar: 'Instalar Farpi en el dispositivo',

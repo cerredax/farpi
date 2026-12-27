@@ -1038,6 +1038,16 @@ async function main() {
   const trasIntento = await api(`/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(endpointA)}&select=notify_daily,notify_events`, { token: tokA })
   comprobar('Tras el intento de B, el dispositivo de A sigue como lo dejó',
     trasIntento.cuerpo?.[0]?.notify_daily === true && trasIntento.cuerpo?.[0]?.notify_events === false)
+  // Ocultar el contenido (27-12-2026): nace apagado y es de cada dispositivo, igual que lo demás.
+  comprobar('El dispositivo de A nace con el contenido de los avisos a la vista', filaPush?.hide_content === false)
+  const ocultaA = await api(`/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(endpointA)}`, {
+    metodo: 'PATCH', token: tokA, cabeceras: REPRESENTACION, datos: { hide_content: true },
+  })
+  comprobar('A oculta el contenido de los avisos en su dispositivo', ocultaA.cuerpo?.[0]?.hide_content === true)
+  const ocultaB = await api(`/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(endpointA)}`, {
+    metodo: 'PATCH', token: tokB, cabeceras: REPRESENTACION, datos: { hide_content: false },
+  })
+  comprobar('B NO puede volver a enseñar el contenido en el dispositivo de A', filas(ocultaB) === 0)
 
   // ── 13. Cerrar una familia (delete_family) ──────────────────────────
   // `families` no tiene policy de `delete`, así que cerrar una casa va por RPC.
@@ -1074,6 +1084,55 @@ async function main() {
     filas(await api(`/rest/v1/tasks?family_id=eq.${famA2}&select=id`)) === 0)
   comprobar('La familia de A sigue intacta',
     filas(await api(`/rest/v1/families?id=eq.${famA}&select=id`, { token: tokA })) === 1)
+
+  // Dos admins que se degradan **a la vez** (27-12-2026). Hasta el cerrojo de
+  // `update_family_member_role`, cada llamada contaba «queda otro admin» antes de
+  // que la otra confirmase, y las dos pasaban: familia sin admin. Se repite unas
+  // vueltas porque una carrera que sale bien una vez no demuestra nada.
+  console.log('\n== 13 bis. El último admin con operaciones simultáneas')
+  const miembroBenA = (await api(`/rest/v1/family_members?family_id=eq.${famA}&user_id=eq.${uidB}&select=id`, { token: tokA })).cuerpo?.[0]?.id
+  const rol = (token, miembro, p_role) =>
+    api('/rest/v1/rpc/update_family_member_role', { metodo: 'POST', token, datos: { p_member_id: miembro, p_role } })
+  const adminsDeA = async () =>
+    (await api(`/rest/v1/family_members?family_id=eq.${famA}&role=eq.admin&select=user_id`)).cuerpo ?? []
+  let siempreQuedaUno = true
+  let nuncaPasanLasDos = true
+  for (let vuelta = 0; vuelta < 5; vuelta++) {
+    await rol(tokA, miembroBenA, 'admin')
+    const [a, b] = await Promise.all([rol(tokA, miembroA, 'member'), rol(tokB, miembroBenA, 'member')])
+    const quedan = await adminsDeA()
+    if (quedan.length < 1) siempreQuedaUno = false
+    if (a.estado < 400 && b.estado < 400) nuncaPasanLasDos = false
+    // Se repone: el que quedó de admin vuelve a hacer admin al otro.
+    if (quedan[0]?.user_id === uidB) await rol(tokB, miembroA, 'admin')
+    else await rol(tokA, miembroBenA, 'admin')
+  }
+  comprobar('Dos admins que se degradan a la vez: la familia nunca se queda sin admin', siempreQuedaUno)
+  comprobar('Dos admins que se degradan a la vez: una de las dos llamadas se rechaza', nuncaPasanLasDos)
+  // B vuelve a ser miembro normal, como lo dejó la §7.
+  await rol(tokA, miembroBenA, 'member')
+
+  // El borrado de cuenta, en una transacción (`delete_account_families`). La llama
+  // solo el cliente de servicio; un usuario no puede, ni para sí mismo.
+  console.log('\n== 13 ter. Borrar una cuenta (delete_account_families)')
+  comprobar('Un usuario NO puede llamar a delete_account_families',
+    (await api('/rest/v1/rpc/delete_account_families', { metodo: 'POST', token: tokA, datos: { p_user_id: uidA } })).estado >= 400)
+  const bloqueado = await api('/rest/v1/rpc/delete_account_families', { metodo: 'POST', datos: { p_user_id: uidA } })
+  comprobar('A, única admin de una familia compartida, queda bloqueada',
+    bloqueado.cuerpo?.ok === false && (bloqueado.cuerpo?.bloqueadas ?? []).includes('Familia Test A'), JSON.stringify(bloqueado.cuerpo))
+  comprobar('Bloqueada no borra nada: A sigue en su familia',
+    filas(await api(`/rest/v1/family_members?family_id=eq.${famA}&user_id=eq.${uidA}&select=id`)) === 1)
+  const deB = await api('/rest/v1/rpc/delete_account_families', { metodo: 'POST', datos: { p_user_id: uidB } })
+  comprobar('B (sola en su familia, miembro en la de A) se borra entera de una vez',
+    deB.cuerpo?.ok === true && deB.cuerpo?.familias_borradas === 1 && deB.cuerpo?.familias_dejadas === 1, JSON.stringify(deB.cuerpo))
+  comprobar('La familia de B, donde estaba sola, ya no existe',
+    filas(await api(`/rest/v1/families?id=eq.${famB}&select=id`)) === 0)
+  comprobar('B ya no está en la familia de A, y la familia de A sigue',
+    filas(await api(`/rest/v1/family_members?family_id=eq.${famA}&user_id=eq.${uidB}&select=id`)) === 0 &&
+    filas(await api(`/rest/v1/families?id=eq.${famA}&select=id`)) === 1)
+  const reintento = await api('/rest/v1/rpc/delete_account_families', { metodo: 'POST', datos: { p_user_id: uidB } })
+  comprobar('Reintentar no se lleva nada más',
+    reintento.cuerpo?.ok === true && reintento.cuerpo?.familias_borradas === 0 && reintento.cuerpo?.familias_dejadas === 0, JSON.stringify(reintento.cuerpo))
 
   console.log('\n== limpieza')
   for (const fam of [famA, famB, famA2]) await api(`/rest/v1/families?id=eq.${fam}`, { metodo: 'DELETE' })

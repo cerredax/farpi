@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { endpointDePushValido } from './push'
+import { cargaDelAviso } from './reminders'
 
 /** Solo consulta una suscripción guardada por la persona que pide la prueba. */
 export async function enviarPruebaDeAviso(
@@ -14,17 +15,19 @@ export async function enviarPruebaDeAviso(
   }
 
   const { data, error } = await supabase.from('push_subscriptions')
-    .select('endpoint, p256dh, auth').eq('user_id', usuario).eq('endpoint', endpoint).maybeSingle()
+    .select('endpoint, p256dh, auth, hide_content').eq('user_id', usuario).eq('endpoint', endpoint).maybeSingle()
   if (error) return { estado: 500, error: 'No se pudo consultar la suscripción' }
   if (!data) return { estado: 404, error: 'Activa los avisos en este dispositivo antes de probarlos' }
 
   try {
-    await enviar({ endpoint: data.endpoint, keys: { p256dh: data.p256dh, auth: data.auth } }, JSON.stringify({
+    // La prueba se ve como se verán los avisos de verdad: con el contenido oculto,
+    // también ella dice solo «Tienes un recordatorio de Farpi».
+    await enviar({ endpoint: data.endpoint, keys: { p256dh: data.p256dh, auth: data.auth } }, JSON.stringify(cargaDelAviso({
       title: 'Prueba de avisos',
       body: 'La prueba ha llegado a este dispositivo.',
       url: '/settings?seccion=cuenta',
       prueba,
-    }))
+    }, data.hide_content === true)))
     // La aceptación del proveedor no demuestra que el móvil lo haya recibido.
     return { estado: 200, aceptada: true }
   } catch (error) {

@@ -208,16 +208,19 @@ export interface PreferenciasDeAvisos {
   resumen: boolean
   eventos: boolean
   cumples: boolean
+  /** No qué avisos, sino cómo se leen: con el contenido oculto, todos dicen lo mismo (`cargaDelAviso`). */
+  ocultar: boolean
 }
 
 /** Lo que había antes de poder elegir, y con lo que nace una suscripción nueva. */
-export const PREFERENCIAS_POR_DEFECTO: PreferenciasDeAvisos = { resumen: true, eventos: true, cumples: true }
+export const PREFERENCIAS_POR_DEFECTO: PreferenciasDeAvisos = { resumen: true, eventos: true, cumples: true, ocultar: false }
 
 /** Las claves de `PreferenciasDeAvisos` y la columna de cada una. */
 export const COLUMNA_DE_PREFERENCIA = {
   resumen: 'notify_daily',
   eventos: 'notify_events',
   cumples: 'notify_birthdays',
+  ocultar: 'hide_content',
 } as const satisfies Record<keyof PreferenciasDeAvisos, string>
 
 /**
@@ -260,6 +263,44 @@ export function datosSegunPreferencias(
     !filtrados.felicitacion && !filtrados.cumplesDeManana && filtrados.planes.length === 0 &&
     filtrados.tareas === 0 && filtrados.documentosVencidos === 0 && filtrados.documentosPorVencer === 0
   return vacio ? null : filtrados
+}
+
+// ─── El contenido del aviso, a la vista o no ─────────────────────────────────
+
+/**
+ * Lo que dice un aviso con el contenido oculto. Sin nombres, planes ni horas: en
+ * una pantalla de bloqueo que ve cualquiera, «Dentista de Lucía a las 17:00» o
+ * «Mañana cumple Carlos» dicen demasiado. Lo mismo para todos los tipos, para que
+ * tampoco se deduzca nada de cuál ha llegado.
+ */
+export const AVISO_SIN_CONTENIDO = { title: 'Farpi', body: 'Tienes un recordatorio de Farpi.' } as const
+
+/** Lo que viaja al service worker (`public/sw.js`, evento `push`). */
+export interface CargaDelAviso {
+  title: string
+  body: string
+  url: string
+  /** El emoji y la imagen del aviso. Con el contenido oculto no va: un 🎂 ya cuenta algo. */
+  tipo?: 'dia' | 'cumple' | 'evento'
+  /** El id de una prueba, para que la ventana confirme que llegó. */
+  prueba?: string
+}
+
+/**
+ * La carga tal y como la quiere un dispositivo. Con `ocultar`, título y cuerpo
+ * genéricos y sin tipo; se conservan la URL —no se ve, es a dónde lleva al
+ * tocarlo— y el id de la prueba, que es lo que confirma que llegó.
+ *
+ * El contenido viaja cifrado de punta a punta en Web Push (el servidor de push
+ * no lo lee); esto es para la pantalla del móvil, no para el camino.
+ */
+export function cargaDelAviso(carga: CargaDelAviso, ocultar: boolean): CargaDelAviso {
+  if (!ocultar) return carga
+  return {
+    ...AVISO_SIN_CONTENIDO,
+    url: carga.url,
+    ...(carga.prueba ? { prueba: carga.prueba } : {}),
+  }
 }
 
 // ─── El aviso de un evento ────────────────────────────────────────────────────

@@ -1,8 +1,25 @@
 import { type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
+import { construirCsp, ensayarCspEstricta, GOOGLE_API, nuevoNonce } from '@/lib/csp'
+import { IS_DEMO_MODE, SUPABASE_URL } from '@/lib/supabase/env'
 
 export async function proxy(request: NextRequest) {
-  return await updateSession(request)
+  if (!ensayarCspEstricta(process.env.CSP_ESTRICTA)) return await updateSession(request)
+
+  // El ensayo de la CSP estricta (ver `src/lib/csp.ts`). La cabecera va en la
+  // petición para que Next lea el nonce y se lo ponga a sus scripts, y en la
+  // respuesta para que el navegador la evalúe. Es `Report-Only`: no bloquea nada,
+  // y la que manda sigue siendo la de `next.config.ts`.
+  const politica = construirCsp({
+    supabase: IS_DEMO_MODE ? null : SUPABASE_URL,
+    googleApi: GOOGLE_API,
+    desarrollo: process.env.NODE_ENV === 'development',
+    nonce: nuevoNonce(),
+  })
+  request.headers.set('content-security-policy-report-only', politica)
+  const respuesta = await updateSession(request)
+  respuesta.headers.set('Content-Security-Policy-Report-Only', politica)
+  return respuesta
 }
 
 export const config = {

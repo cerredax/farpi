@@ -103,10 +103,14 @@ export function NotificationsCard() {
 
   const denied = supported && currentPermission() === 'denied'
 
+  // La última no es otro aviso sino cómo se leen todos (27-12-2026): con ella, la
+  // pantalla de bloqueo dice «Tienes un recordatorio de Farpi» y nada más. Va en la
+  // misma lista y con el mismo interruptor porque se guarda igual, por dispositivo.
   const opciones: { clave: keyof PreferenciasDeAvisos; titulo: string; detalle: string }[] = [
     { clave: 'resumen', titulo: r.resumen, detalle: r.resumenDetalle },
     { clave: 'eventos', titulo: r.eventos, detalle: r.eventosDetalle },
     { clave: 'cumples', titulo: r.cumples, detalle: r.cumplesDetalle },
+    { clave: 'ocultar', titulo: r.ocultar, detalle: r.ocultarDetalle },
   ]
 
   return (

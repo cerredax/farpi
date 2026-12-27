@@ -40,6 +40,8 @@ export const en: Diccionario = {
     secciones: 'Sections',
     mas: 'More',
     cerrarSesion: 'Sign out',
+    cerrandoSesion: 'Signing out…',
+    noSeCerroSesion: 'Could not sign out: no connection with the server. The session is still open on this device. Try again.',
     miCuenta: 'My account',
   },
 

@@ -69,9 +69,9 @@ test.describe('en el móvil (390 px)', () => {
     expect(await sinDesbordar(page)).toBe(true)
   })
 
-  // **Con palabras desde el 27-12-2026**: «Madrid · 18°/14°» y, debajo, «Lluvia posible de 16 a 19 h · hasta 57 %». Eran
-  // cifras y símbolos que no decían de dónde era el tiempo, y el 57 % del día parecía el de esas tres horas. Con dos
-  // renglones ya no cabe junto al saludo a 440 px: baja debajo, y el `+` sigue a la derecha, en la línea del saludo.
+  // **Con palabras desde el 27-12-2026**: «Madrid · Máx. 18° · Mín. 14°» y, debajo, «Lluvia posible de 16 a 19 h · Hasta
+  // 57 %». Eran cifras y símbolos que no decían de dónde era el tiempo, y el 57 % del día parecía el de esas tres horas.
+  // **En su propia fila**, bajo el saludo y el `+`, que sigue a la derecha en la línea del saludo.
   for (const ancho of [440, 390]) {
     test(`a ${ancho} px, el tiempo de hoy dice la ciudad, las temperaturas y cuándo llueve, y el \`+\` cierra la cabecera por la derecha`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: 900 })
@@ -82,7 +82,7 @@ test.describe('en el móvil (390 px)', () => {
       // El de la cabecera es el primero: la semana de más abajo lleva el suyo en cada celda.
       const tiempo = page.locator(`main [data-tiempo="${HOY}"]`).first()
       await expect(tiempo).toBeVisible()
-      await expect(tiempo).toContainText(`Madrid · ${DE_HOY.max}°/${DE_HOY.min}°`)
+      await expect(tiempo).toContainText(`Madrid · Máx. ${DE_HOY.max}° · Mín. ${DE_HOY.min}°`)
       const lluvia = tiempo.locator('[data-lluvia-de-hoy]')
       await expect(lluvia).toHaveText(`${es.calendario.tiempo.lluviaPosible(cuandoLlueve(LLUVIA, es.calendario.tiempo)!)} · ${es.calendario.tiempo.hasta(LLUVIA.maxima)}`)
       // La gota delante de la lluvia; el dibujo del estado es un emoji, no un svg.
@@ -109,7 +109,7 @@ test.describe('en el móvil (390 px)', () => {
       expect(b.width).toBeGreaterThanOrEqual(44)
       expect(b.height).toBeGreaterThanOrEqual(44)
       expect(b.x, 'a la derecha del saludo').toBeGreaterThan(m.saludo.right)
-      expect(b.x, 'a la derecha del tiempo').toBeGreaterThanOrEqual(m.t.right - 1)
+      expect(m.t.top, 'el tiempo, en su fila, bajo el `+`').toBeGreaterThanOrEqual(b.y + b.height - 1)
       expect(b.x + b.width, 'cabe en la tarjeta').toBeLessThanOrEqual(ancho - 16)
       // El dibujo no va solo: el estado se dice con palabras para quien no lo ve, y de qué ciudad es.
       const estado = es.calendario.tiempo.estados[estadoDelTiempo(DE_HOY.codigo)!.estado]
@@ -133,7 +133,7 @@ test.describe('en el móvil (390 px)', () => {
     for (const ancho of [390, 700]) {
       await page.setViewportSize({ width: ancho, height: 900 })
       await expect(ciudad).toBeVisible()
-      await expect(ciudad).toHaveText('Madrid · ')
+      await expect(ciudad).toHaveText('Madrid')
       await expect(saludo).not.toContainText('Madrid')
       expect(await sinDesbordar(page)).toBe(true)
     }
@@ -330,7 +330,7 @@ test.describe('en el móvil (390 px)', () => {
     expect(await sinDesbordar(page)).toBe(true)
   })
 
-  test('la compra se ve sin desplegar, con su pliegue, y lo que se marca se va', async ({ page }) => {
+  test('la compra se ve sin desplegar, con «Ver todo lo que falta» debajo, y lo que se marca se va', async ({ page }) => {
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')
     const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
@@ -343,33 +343,25 @@ test.describe('en el móvil (390 px)', () => {
     }
     await expect(seccion.getByText('Papel de cocina')).toHaveCount(0)
 
-    // El pliegue es un botón «Ver todas las listas» con su chevron (24-12-2026), sin la cuenta ni los nombres.
-    const pliegue = seccion.locator('[aria-expanded]')
-    await expect(pliegue).toHaveText('Ver todas las listas')
-    await expect(pliegue.locator('svg')).toHaveCount(1)
-    await expect(pliegue).not.toContainText('Y 10 más')
-    await expect(pliegue).not.toContainText('Farmacia')
+    // El pliegue se fue (27-12-2026): ahora es un enlace a la vista «Lo que falta» de Listas.
+    await expect(seccion.locator('[aria-expanded]')).toHaveCount(0)
+    const verTodo = seccion.getByRole('link', { name: 'Ver todo lo que falta' })
+    await expect(verTodo).toHaveAttribute('href', '/lists?vista=falta')
 
-    // Marcar sin abrir nada: la fila se va y el pliegue sigue ahí.
+    // Marcar sin abrir nada: la fila se va y el enlace sigue ahí.
     await seccion.getByRole('button', { name: 'Ya tenéis "Detergente", quitar de lo que falta' }).click()
     await expect(seccion.getByText('Detergente')).toHaveCount(0)
-    await expect(pliegue).toHaveText('Ver todas las listas')
-
-    // Abierto, todo está una sola vez: lo de la vista no se repite encima de lo de las listas.
-    await pliegue.click()
-    await expect(seccion.getByText('Papel de cocina')).toBeVisible()
-    await expect(seccion.getByText('Fruta y verdura')).toHaveCount(1)
-    await expect(pliegue).toHaveAttribute('aria-expanded', 'true')
+    await expect(verTodo).toBeVisible()
     expect(await sinDesbordar(page)).toBe(true)
   })
 
-  test('si todo cabe a la vista y no hay otras listas, no hay pliegue', async ({ page }) => {
+  test('con todo a la vista, «Ver todo lo que falta» sigue ahí', async ({ page }) => {
     const pendientes = db.listItems.filter(i => i.list_id === 'l1' && !i.completed).slice(0, 2)
     await sembrarDemo(page, { listItems: pendientes })
     await page.goto('/home')
     const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
     await expect(seccion.getByText(pendientes[0].text)).toBeVisible()
-    await expect(seccion.locator('[aria-expanded]')).toHaveCount(0)
+    await expect(seccion.getByRole('link', { name: 'Ver todo lo que falta' })).toBeVisible()
   })
 
   test.describe('el `+` de la tarjeta', () => {
@@ -424,21 +416,22 @@ test.describe('en el móvil (390 px)', () => {
       expect(tareas.some(t => t.title === 'Llevar el coche al taller')).toBe(true)
     })
 
-    test('algo para la compra va a la cesta de la vista y queda detrás del pliegue', async ({ page }) => {
+    test('algo para la compra va a la cesta de la vista, lo dice, y sale en «Lo que falta»', async ({ page }) => {
       await page.goto('/home')
       const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
-      await expect(seccion.locator('[aria-expanded]')).toHaveText('Ver todas las listas')
 
       const menu = await abrirMenu(page)
       await menu.getByRole('button', { name: 'Algo en Compra' }).click()
       await expect(page.getByRole('dialog', { name: 'Añadir a Compra' })).toBeVisible()
+      // Por qué a esa lista, a la vista y no solo para un lector de pantalla.
+      await expect(page.locator('[data-aviso-destino]')).toHaveText('Va a Compra, la lista con más cosas pendientes. Para elegir otra, «Ver todo lo que falta».')
       await page.locator('#item-text').fill('Pilas AAA')
       await page.locator('button[type="submit"][form="item-form"]').click()
 
-      // Cae al final de la cesta, fuera de las tres de la vista: no se ve hasta abrir el pliegue.
+      // Cae fuera de las tres de la vista: se ve en «Lo que falta», dentro de Compra.
       await expect(seccion.getByText('Pilas AAA')).toHaveCount(0)
-      await seccion.locator('[aria-expanded]').click()
-      await expect(seccion.getByText('Pilas AAA')).toBeVisible()
+      await seccion.getByRole('link', { name: 'Ver todo lo que falta' }).click()
+      await expect(page.locator('[data-grupo-lista="l1"]').getByText('Pilas AAA')).toBeVisible()
       const cosas = await cuantoQuedaGuardado(page, 'listItems') as { text: string; list_id: string }[]
       expect(cosas.find(c => c.text === 'Pilas AAA')?.list_id).toBe('l1')
     })

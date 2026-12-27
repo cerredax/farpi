@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n/contexto'
 import { ItemMatchCard } from './ItemMatchCard'
 import { ListCard } from './ListCard'
 import { ListDetailView } from './ListDetailView'
+import { LoQueFaltaView } from './LoQueFaltaView'
 import { ListSheet } from './ListSheet'
 import { ItemSheet } from './ItemSheet'
 import { MoveItemSheet } from './MoveItemSheet'
@@ -32,6 +33,41 @@ export function ListsView() {
     />
   )
 
+  // El de editar un ítem y el de moverlo, **los mismos en las dos ramas**: dentro de una lista y en «Lo que falta» se
+  // toca el nombre y se abre esto. En «Lo que falta» además apunta (`create`), eligiendo la lista.
+  const itemSheets = (
+    <>
+      <ItemSheet
+        key={s.itemSheetKey}
+        open={s.itemSheetOpen}
+        mode={s.itemMode}
+        initial={s.editingItem}
+        historial={s.historialItems}
+        titulo={s.itemMode === 'create' ? t.apuntarQueFalta : undefined}
+        listaPorDefecto={s.itemMode === 'create' ? s.destino ?? undefined : undefined}
+        destinos={s.itemMode === 'create' ? s.lists : undefined}
+        onDestino={s.setDestino}
+        onMove={s.lists.length > 1 && s.editingItem
+          // Se cierra el de editar antes de abrir el de mover: son dos sheets
+          // hermanos y dos `fixed` a la vez, uno encima del otro, no se leen
+          // como un paso siguiente sino como una avería.
+          ? () => { s.setItemSheetOpen(false); s.openMoveItem(s.editingItem!) }
+          : undefined}
+        onClose={() => s.setItemSheetOpen(false)}
+        onCreate={s.itemMode === 'create' ? s.handleCreateEnDestino : s.handleCreateItem}
+        onUpdate={s.updateListItem}
+        onDelete={s.deleteListItem}
+      />
+      <MoveItemSheet
+        open={s.moveSheetOpen}
+        item={s.movingItem}
+        lists={s.lists}
+        onClose={s.closeMoveItem}
+        onMove={s.handleMoveItem}
+      />
+    </>
+  )
+
   if (s.selectedList) {
     return (
       // Una lista abierta es una columna de ítems: no gana nada por ser más
@@ -50,33 +86,9 @@ export function ListsView() {
           onOpenEditItem={s.openEditItem}
         />
         {listSheet}
-        {/* Solo para editar: apuntar se hace en la barra de arriba de la lista
-            desde el 14-09-2026. `onCreate` va porque el contrato lo pide, pero
-            aquí no hay camino que llegue a él. */}
-        <ItemSheet
-          key={s.itemSheetKey}
-          open={s.itemSheetOpen}
-          mode="edit"
-          initial={s.editingItem}
-          historial={s.historialItems}
-          onMove={s.lists.length > 1 && s.editingItem
-            // Se cierra el de editar antes de abrir el de mover: son dos sheets
-            // hermanos y dos `fixed` a la vez, uno encima del otro, no se leen
-            // como un paso siguiente sino como una avería.
-            ? () => { s.setItemSheetOpen(false); s.openMoveItem(s.editingItem!) }
-            : undefined}
-          onClose={() => s.setItemSheetOpen(false)}
-          onCreate={s.handleCreateItem}
-          onUpdate={s.updateListItem}
-          onDelete={s.deleteListItem}
-        />
-        <MoveItemSheet
-          open={s.moveSheetOpen}
-          item={s.movingItem}
-          lists={s.lists}
-          onClose={s.closeMoveItem}
-          onMove={s.handleMoveItem}
-        />
+        {/* Dentro de una lista el sheet de ítem solo edita: apuntar se hace en la barra de arriba de la lista
+            desde el 14-09-2026. */}
+        {itemSheets}
       </div>
     )
   }
@@ -84,6 +96,7 @@ export function ListsView() {
   // Con cuatro ítems en total no hay nada que buscar: se ven de un vistazo.
   const puedeBuscar = s.allListItems.length >= MINIMO_PARA_BUSCAR
   const buscando = puedeBuscar && s.busqueda.trim().length > 0
+  const enLoQueFalta = s.vista === 'falta'
 
   // El sheet va **fuera** del contenedor con `space-y-*`, como hermano suyo: ahí
   // dentro, `space-y` le pone `margin-bottom` a todos los hijos menos al último,
@@ -95,14 +108,16 @@ export function ListsView() {
     <>
       <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6 lg:max-w-5xl lg:px-6 lg:pt-6 lg:space-y-4">
         <ViewHeader
+          // En «Lo que falta» se busca solo en lo pendiente, y lo dicen el campo y el rótulo de los resultados.
           buscador={puedeBuscar ? {
             value: s.busqueda,
             onChange: s.setBusqueda,
-            placeholder: t.buscarEnTodas,
-            ariaLabel: t.buscarEnTodasAria,
+            placeholder: enLoQueFalta ? t.buscarEnLoQueFalta : t.buscarEnTodas,
+            ariaLabel: enLoQueFalta ? t.buscarEnLoQueFaltaAria : t.buscarEnTodasAria,
           } : null}
-          onAdd={s.openCreateList}
-          addLabel={t.nuevaLista}
+          // El `+` hace lo de su vista: una lista nueva en «Por lista»; algo que falta, eligiendo la lista, en la otra.
+          onAdd={enLoQueFalta ? s.openAddItem : s.openCreateList}
+          addLabel={enLoQueFalta ? t.apuntarQueFalta : t.nuevaLista}
           acciones={s.lists.length > 0 ? (
             <>
               <DictadoDeListas />
@@ -111,7 +126,37 @@ export function ListsView() {
           ) : undefined}
         />
 
-        {buscando ? (
+        {/* **Por lista o lo que falta** (27-12-2026), bajo el buscador y con las pastillas de la agenda: lo blanco es
+            lo que se ve. Sin listas no hay nada que elegir. */}
+        {s.lists.length > 0 && (
+          <div role="group" aria-label={t.comoVer} data-vista-listas className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1 lg:inline-grid lg:w-auto">
+            {([['listas', t.porLista], ['falta', t.loQueFalta]] as const).map(([valor, texto]) => (
+              <button
+                key={valor}
+                type="button"
+                onClick={() => s.cambiarVista(valor)}
+                aria-pressed={s.vista === valor}
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold transition-colors ${
+                  s.vista === valor ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {enLoQueFalta ? (
+          <LoQueFaltaView
+            grupos={s.loQueFalta}
+            busqueda={buscando ? s.busqueda : ''}
+            onToggle={s.toggleListItem}
+            onQuantity={s.setListItemQuantity}
+            onEdit={s.openEditItem}
+            onAbrirLista={s.abrirLista}
+            onApuntar={s.openAddItem}
+          />
+        ) : buscando ? (
           s.coincidencias.length === 0 ? (
             <EmptyState
               emoji="🔍"
@@ -156,6 +201,7 @@ export function ListsView() {
       </div>
 
       {listSheet}
+      {itemSheets}
     </>
   )
 }

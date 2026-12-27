@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { useStore } from '@/lib/store-context'
-import { construirExportacion, nombreDeArchivo, resumenDeExportacion } from '@/lib/export'
+import { resumenDeExportacion } from '@/lib/export'
 import { useT } from '@/lib/i18n/contexto'
 
 /**
@@ -14,45 +13,28 @@ import { useT } from '@/lib/i18n/contexto'
  * familia y no de tu cuenta, y ese otro bloque está oculto en modo demo, lo que
  * dejaría esta función sin poder probarse en la suite.
  *
+ * La tarjeta solo cuenta qué hay y abre `BackupSheet`, que es donde se elige qué
+ * lleva y cómo se guarda. El sheet va fuera de esta tarjeta, como hermano de la
+ * pantalla en `SettingsView`: aquí dentro quedaría en un contenedor con
+ * `space-y-*`, y eso le sube el ancla (ver CLAUDE.md).
+ *
  * No hay pantalla de restauración, y es deliberado: una restauración de un clic es
  * bastante maquinaria para algo que pasará cero o una vez, y con el archivo delante
  * se resuelve con un script. El camino de vuelta está escrito en
  * `docs/project-status.md`, que es donde sirve de algo si un día no hay app.
  */
-export function BackupCard() {
+export function BackupCard({ onPreparar }: { onPreparar: () => void }) {
   const c = useT().ajustes.copia
   const {
     family, members, invites, kids, allEvents, tasks, lists, allListItems,
     meals, notes, fixedEntries, budgets, expenses, quotes, documents,
   } = useStore()
-  const [error, setError] = useState<string | null>(null)
-  const [hecho, setHecho] = useState(false)
 
   const datos = {
     family, members, invites, kids,
     events: allEvents, tasks, lists,
     listItems: allListItems, meals, notes,
     fixedEntries, budgets, expenses, quotes, documents,
-  }
-
-  function descargar() {
-    setError(null)
-    try {
-      const json = JSON.stringify(construirExportacion(datos), null, 2)
-      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
-      const enlace = document.createElement('a')
-      enlace.href = url
-      enlace.download = nombreDeArchivo(family.name)
-      enlace.click()
-      // El blob se libera, pero **no en este mismo tick**: Chromium aguanta que la
-      // URL desaparezca justo después del click y Safari puede cancelar la descarga
-      // porque todavía no había ido a leerla. Sin liberarlo, se queda en memoria
-      // hasta recargar la página.
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      setHecho(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : c.noSePreparo)
-    }
   }
 
   return (
@@ -71,27 +53,16 @@ export function BackupCard() {
 
       <button
         type="button"
-        onClick={descargar}
-        onBlur={() => setHecho(false)}
+        onClick={onPreparar}
         className="min-h-11 w-full rounded-xl border border-line py-2.5 text-sm font-semibold text-primary-strong transition-colors hover:bg-primary-tint"
       >
-        {c.descargar}
+        {c.preparar}
       </button>
 
       {/* El recuento, a secas y como un albarán. Es lo que hace que una copia dé
-          confianza: "descargar una copia" no dice si va vacía. Sin prosa alrededor,
-          que la cabecera ya ha dicho qué lleva. */}
+          confianza: "descargar una copia" no dice si va vacía. */}
       <p className="text-xs text-muted">{resumenDeExportacion(datos, c.resumen)}</p>
-
-      {/* El archivo lleva DNI, informes médicos y fechas de nacimiento de los
-          niños. No se cifra a propósito —una contraseña que se olvida convierte la
-          copia en nada— así que al menos se dice dónde guardarlo. */}
-      <p className="text-xs leading-relaxed text-muted">
-        {c.sinCifrar}
-      </p>
-
-      {hecho && <p className="text-[11px] font-semibold text-primary-strong">{c.descargada}</p>}
-      {error && <p className="text-[11px] font-medium text-danger-strong">{error}</p>}
+      <p className="text-xs leading-relaxed text-muted">{c.cifradaPorDefecto}</p>
     </Card>
   )
 }

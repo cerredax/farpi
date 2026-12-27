@@ -30,6 +30,8 @@ import {
   selectListaDeLaCompra,
   selectCestaDestino,
   selectCalmaDelDia,
+  selectLoQueFalta,
+  vistaDeListas,
 } from '@/lib/selectors'
 import { getLocalDateString } from '@/lib/date-utils'
 import { document, event, list, listItem, meal, task } from './fixtures'
@@ -844,5 +846,54 @@ test.describe('invitacionCaducada', () => {
     // recortar el `timestamptz` el resultado bailaría según la hora del envío.
     expect(invitacionCaducada('2026-08-04T00:01:00+00:00', hoy)).toBe(false)
     expect(invitacionCaducada('2026-08-04T23:59:00+00:00', hoy)).toBe(false)
+  })
+})
+
+test.describe('vistaDeListas / selectLoQueFalta', () => {
+  test('la vista sale de la URL: solo «falta» es «lo que falta»; lo demás, por lista', () => {
+    expect(vistaDeListas('falta')).toBe('falta')
+    expect(vistaDeListas(null)).toBe('listas')
+    expect(vistaDeListas(undefined)).toBe('listas')
+    expect(vistaDeListas('otra')).toBe('listas')
+  })
+
+  const compra = list({ id: 'c', name: 'Compra', emoji: '🛒' })
+  const farmacia = list({ id: 'f', name: 'Farmacia', emoji: '💊' })
+  const vacia = list({ id: 'v', name: 'Ahorros' })
+  const otraCompra = list({ id: 'c2', name: 'compra' })
+  const items = [
+    listItem({ list_id: 'f', text: 'Tiritas' }),
+    listItem({ list_id: 'c', text: 'Leche', quantity: 2 }),
+    listItem({ list_id: 'c', text: 'Café' }),
+    listItem({ list_id: 'c', text: 'Pan', completed: true }),
+    listItem({ list_id: 'c2', text: 'Leche' }),
+    listItem({ list_id: 'perdida', text: 'Sin lista' }),
+  ]
+
+  test('agrupa lo pendiente por lista, en orden, sin lo de siempre ni las listas sin nada', () => {
+    const grupos = selectLoQueFalta([farmacia, vacia, compra, otraCompra], items)
+    expect(grupos.map(g => g.list.id)).toEqual(['c', 'c2', 'f'])
+    expect(grupos[0].items.map(i => i.text)).toEqual(['Café', 'Leche'])
+    // Las unidades van con el ítem: el grupo es del mismo `ListItem`, no una copia sin cantidad.
+    expect(grupos[0].items[1].quantity).toBe(2)
+    expect(grupos.flatMap(g => g.items).some(i => i.completed)).toBe(false)
+  })
+
+  test('dos listas con el mismo nombre son dos grupos, y el mismo ítem en las dos sale en las dos', () => {
+    const grupos = selectLoQueFalta([compra, otraCompra], items)
+    expect(grupos).toHaveLength(2)
+    expect(grupos.map(g => g.items.some(i => i.text === 'Leche'))).toEqual([true, true])
+  })
+
+  test('buscar filtra solo lo que falta, sin tildes ni mayúsculas', () => {
+    expect(selectLoQueFalta([compra, farmacia], items, 'CAFE').flatMap(g => g.items.map(i => i.text))).toEqual(['Café'])
+    // «Pan» está en lo de siempre: buscando aquí no aparece.
+    expect(selectLoQueFalta([compra, farmacia], items, 'pan')).toEqual([])
+    expect(selectLoQueFalta([compra, farmacia], items, '   ')).toHaveLength(2)
+  })
+
+  test('sin listas, o sin nada pendiente, no hay grupos', () => {
+    expect(selectLoQueFalta([], items)).toEqual([])
+    expect(selectLoQueFalta([compra], [listItem({ list_id: 'c', completed: true })])).toEqual([])
   })
 })

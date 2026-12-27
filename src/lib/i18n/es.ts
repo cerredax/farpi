@@ -59,6 +59,8 @@ export const es = {
     secciones: 'Secciones',
     mas: 'Más',
     cerrarSesion: 'Cerrar sesión',
+    cerrandoSesion: 'Cerrando sesión…',
+    noSeCerroSesion: 'No se pudo cerrar la sesión: sin conexión con el servidor. La sesión sigue abierta en este dispositivo. Vuelve a intentarlo.',
     /** Lo que dice el pie de la columna mientras no se sabe quién eres. */
     miCuenta: 'Mi cuenta',
   },

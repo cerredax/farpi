@@ -42,6 +42,18 @@ test('una prueba usa las claves guardadas y consulta solo el dispositivo de la p
   expect(resultado).not.toHaveProperty('recibida')
 })
 
+// Con el contenido oculto en ese dispositivo, la prueba se ve como se verán los
+// avisos: genérica. El id de la prueba se conserva, que es lo que confirma que llegó.
+test('con el contenido oculto, la prueba llega genérica y sigue confirmándose', async () => {
+  const { cliente } = baseDePrueba([{ ...fila, hide_content: true } as typeof fila])
+  const cargas: Record<string, unknown>[] = []
+  await enviarPruebaDeAviso(cliente, 'propietaria', endpoint, prueba, async (_sub, payload) => {
+    cargas.push(JSON.parse(payload))
+    return { statusCode: 201 }
+  })
+  expect(cargas).toEqual([{ title: 'Farpi', body: 'Tienes un recordatorio de Farpi.', url: '/settings?seccion=cuenta', prueba }])
+})
+
 test('conocer el endpoint de otra cuenta no permite enviarle una prueba', async () => {
   const { cliente } = baseDePrueba([{ ...fila, user_id: 'otra' }])
   let enviados = 0

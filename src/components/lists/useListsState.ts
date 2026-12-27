@@ -1,6 +1,17 @@
 import { useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ROUTES } from '@/lib/constants'
 import { useStore } from '@/lib/store-context'
-import { selectItemMatches, selectPendingTextsByList, selectSortedLists } from '@/lib/selectors'
+import {
+  PARAMETRO_VISTA_DE_LISTAS,
+  selectCestaDestino,
+  selectItemMatches,
+  selectLoQueFalta,
+  selectPendingTextsByList,
+  selectSortedLists,
+  vistaDeListas,
+  type VistaDeListas,
+} from '@/lib/selectors'
 import type { List, ListItem, ListItemDraft } from '@/types'
 
 export function useListsState() {
@@ -19,6 +30,22 @@ export function useListsState() {
   const [editingItem,    setEditingItem]    = useState<ListItem | null>(null)
   const [movingItem,     setMovingItem]     = useState<ListItem | null>(null)
   const [listMode,       setListMode]       = useState<'create' | 'edit'>('create')
+  const [itemMode,       setItemMode]       = useState<'create' | 'edit'>('edit')
+  /** A qué lista va lo que se apunta desde «Lo que falta»; `null` hasta que se elige (vale la de la cesta). */
+  const [destinoElegido, setDestino]        = useState<string | null>(null)
+
+  /*
+   * **La vista la dice la URL y solo la URL** (27-12-2026), como la pestaña de Ajustes: así aguanta una recarga,
+   * «Ver todo lo que falta» de Inicio entra en ella y la barra de abajo (`/lists`, sin parámetro) sigue abriendo
+   * «Por lista». Cambiarla es `replace`: no deja pasos atrás dentro de la pantalla, y «atrás» después de entrar
+   * desde Inicio vuelve a Inicio.
+   */
+  const router = useRouter()
+  const params = useSearchParams()
+  const vistaPedida = vistaDeListas(params.get(PARAMETRO_VISTA_DE_LISTAS))
+  function cambiarVista(vista: VistaDeListas) {
+    router.replace(vista === 'falta' ? `${ROUTES.lists}?${PARAMETRO_VISTA_DE_LISTAS}=falta` : ROUTES.lists, { scroll: false })
+  }
 
   // Las claves llevan prefijo porque los dos sheets son hermanos: sin él, al
   // no haber nada en edición ambos valían 'create' y React avisaba de claves
@@ -31,7 +58,9 @@ export function useListsState() {
   // Sin `openAddItem`: el sheet de ítem dejó de crear el 14-09-2026, cuando la
   // lista estrenó la barra de apuntar de abajo. Lo que apunta sigue siendo
   // `handleCreateItem`, que ahora llama esa barra.
-  function openEditItem(i: ListItem){ setEditingItem(i);     setItemSheetOpen(true) }
+  function openEditItem(i: ListItem){ setEditingItem(i);     setItemMode('edit');   setItemSheetOpen(true) }
+  /** Apuntar algo desde «Lo que falta», eligiendo la lista (arranca en la de la cesta, la que más tiene pendiente). */
+  function openAddItem()            { setEditingItem(null);  setItemMode('create'); setDestino(null); setItemSheetOpen(true) }
 
   function handleDeleteList(id: string)           { deleteList(id); setSelectedListId(null) }
   function handleCreateItem(draft: ListItemDraft) {
@@ -73,6 +102,16 @@ export function useListsState() {
   const listasOrdenadas = useMemo(() => selectSortedLists(lists, allListItems), [lists, allListItems])
 
   const coincidencias = selectItemMatches(allListItems, lists, busqueda)
+
+  // Sin listas no hay nada que faltar ni lista a la que apuntar: se ve «Por lista», con su vacío y su `+`.
+  const vista: VistaDeListas = lists.length === 0 ? 'listas' : vistaPedida
+  // Lo que falta sale de `allListItems`, el mismo estado que la lista abierta y que Inicio: no hay copia que sincronizar.
+  const loQueFalta = useMemo(() => selectLoQueFalta(lists, allListItems, busqueda), [lists, allListItems, busqueda])
+  const cesta = useMemo(() => selectCestaDestino(listasOrdenadas, allListItems.filter(i => !i.completed)), [listasOrdenadas, allListItems])
+  const destino = destinoElegido && lists.some(l => l.id === destinoElegido) ? destinoElegido : cesta?.id ?? null
+  function handleCreateEnDestino(draft: ListItemDraft) {
+    return destino ? createListItem(destino, draft) : Promise.resolve(false)
+  }
   const historialItems = allListItems.map(item => item.text)
 
   /** Al entrar en una lista desde un resultado, la búsqueda ya sobra. */
@@ -89,8 +128,9 @@ export function useListsState() {
     listSheetOpen, setListSheetOpen,
     itemSheetOpen, setItemSheetOpen,
     editingList, editingItem, itemsDeListaEditada,
-    listMode,
+    listMode, itemMode,
     listSheetKey, itemSheetKey,
+    vista, cambiarVista, loQueFalta, destino, setDestino, openAddItem, handleCreateEnDestino,
     movingItem, moveSheetOpen, openMoveItem, closeMoveItem, handleMoveItem,
     openCreateList, openEditList, openEditItem,
     createList, updateList, handleDeleteList,

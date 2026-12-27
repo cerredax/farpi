@@ -3,6 +3,7 @@
 import { FolderInput } from 'lucide-react'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { Field } from '@/components/ui/Field'
+import { SelectChip } from '@/components/ui/SelectChip'
 import { SheetFooter } from '@/components/ui/SheetFooter'
 import { Suggestions } from '@/components/ui/Suggestions'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
@@ -10,7 +11,7 @@ import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
 import { selectSuggestions } from '@/lib/selectors'
 import { validateListItemDraft } from '@/lib/validators'
 import { useT } from '@/lib/i18n/contexto'
-import type { ListItem, ListItemDraft } from '@/types'
+import type { List, ListItem, ListItemDraft } from '@/types'
 import { PropuestaDeItems, useDictarItems } from './useDictarItems'
 
 interface ItemSheetProps {
@@ -26,7 +27,15 @@ interface ItemSheetProps {
    * dónde va.
    */
   titulo?: string
+  /** Una línea bajo el título que explica a qué lista va (desde Inicio, «Va a Compra, la lista con…»). */
+  aviso?: string
   listaPorDefecto?: string
+  /**
+   * **Elegir en qué lista** se apunta (27-12-2026), solo al crear: desde «Lo que falta» no hay una lista abierta
+   * delante. `listaPorDefecto` es la elegida y `onDestino` la cambia; con una sola lista no se pinta el selector.
+   */
+  destinos?: List[]
+  onDestino?: (listId: string) => void
   /**
    * Mandar el ítem a otra lista. **Sin él no hay botón**: con una sola lista no
    * hay a dónde mover, y desde Inicio esto se abre solo para apuntar.
@@ -50,7 +59,7 @@ function initDraft(mode: 'create' | 'edit', initial: ListItem | null | undefined
   return { text: mode === 'edit' && initial ? initial.text : '' }
 }
 
-export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPorDefecto, onMove, onClose, onCreate, onUpdate, onDelete }: ItemSheetProps) {
+export function ItemSheet({ open, mode, initial, historial = [], titulo, aviso, listaPorDefecto, destinos, onDestino, onMove, onClose, onCreate, onUpdate, onDelete }: ItemSheetProps) {
   const { draft, patch, formError, firstFieldRef, submitHandler, guardando } = useSheetForm<ListItemDraft>({
     open,
     initialDraft: () => initDraft(mode, initial),
@@ -94,6 +103,7 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPo
       }
     >
       <form id="item-form" onSubmit={handleSubmit} className="px-5 pt-1 pb-2 space-y-4">
+        {aviso && <p data-aviso-destino className="text-sm text-muted">{aviso}</p>}
         <Field label={t.item} htmlFor="item-text">
           {/* **El micro va en la fila del ítem**, a su derecha (24-12-2026), como en el título de un plan: era un botón
               suelto debajo del campo y de las sugerencias, y gastaba una fila entera del formulario. */}
@@ -116,6 +126,20 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, listaPo
             label={draft.text.trim() ? t.coincidencias : t.losQueMasApuntais}
           />
         </Field>
+
+        {mode === 'create' && destinos && destinos.length > 1 && onDestino && (
+          <div className="space-y-2">
+            <p id="item-destino" className="field-label">{t.enQueLista}</p>
+            <div role="group" aria-labelledby="item-destino" data-destinos className="flex flex-wrap gap-2">
+              {destinos.map(lista => (
+                <SelectChip key={lista.id} selected={lista.id === listaPorDefecto} onClick={() => onDestino(lista.id)} conEstado>
+                  <span aria-hidden>{lista.emoji ?? '📋'}</span>
+                  <span className="max-w-40 truncate">{lista.name}</span>
+                </SelectChip>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Dictar solo al apuntar algo nuevo; sin soporte, el botón no se pinta (está en la fila del ítem). */}
         {mode === 'create' && dictado.soportado && (

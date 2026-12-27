@@ -21,6 +21,7 @@ import { TiempoCard } from './TiempoCard'
 import { NotificationsCard } from './NotificationsCard'
 import { StorageCard } from './StorageCard'
 import { BackupCard } from './BackupCard'
+import { BackupSheet } from './BackupSheet'
 import { AccountActions } from './AccountActions'
 import { DeleteAccountCard } from './DeleteAccountCard'
 import { InstallPWA } from './InstallPWA'
@@ -194,6 +195,7 @@ export function SettingsView() {
   }
 
   const [familySheetOpen, setFamilySheetOpen] = useState(false)
+  const [backupSheetOpen, setBackupSheetOpen] = useState(false)
   const [memberSheetOpen, setMemberSheetOpen] = useState(false)
   const [childSheetOpen, setChildSheetOpen]   = useState(false)
   const [memberMode, setMemberMode] = useState<'invite' | 'edit'>('invite')
@@ -458,7 +460,7 @@ export function SettingsView() {
                     "gestionar mi cuenta y mis datos". Funciona igual en modo demo
                     (exporta lo que hay en localStorage), así que no depende de
                     IS_DEMO_MODE: si dependiera, la suite no podría probarla. */}
-                <BackupCard />
+                <BackupCard onPreparar={() => setBackupSheetOpen(true)} />
 
                 {!IS_DEMO_MODE && <AccountActions />}
 
@@ -515,6 +517,13 @@ export function SettingsView() {
           )}
         </div>
       </div>
+
+      {/* La clave y lo elegido no sobreviven a cerrar el sheet: se monta de nuevo. */}
+      <BackupSheet
+        key={backupSheetOpen ? 'copia-abierta' : 'copia-cerrada'}
+        open={backupSheetOpen}
+        onClose={() => setBackupSheetOpen(false)}
+      />
 
       <FamilySheet
         key={familySheetOpen ? 'open' : 'closed'}

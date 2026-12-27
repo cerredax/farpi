@@ -748,6 +748,10 @@ create table if not exists public.push_subscriptions (
   notify_daily     boolean not null default true,  -- el resumen de las siete
   notify_events    boolean not null default true,  -- el aviso de cada plan
   notify_birthdays boolean not null default true,  -- cumpleaños, hoy y mañana
+  -- En la pantalla de bloqueo, «Tienes un recordatorio de Farpi» y nada más
+  -- (27-12-2026). Es del dispositivo, como lo demás: el móvil de la cocina lo
+  -- quiere y el de bolsillo no.
+  hide_content     boolean not null default false,
   created_at  timestamptz not null default now()
 );
 
@@ -1596,6 +1600,10 @@ begin
     raise exception 'Acceso denegado: usuario no autenticado';
   end if;
 
+  -- La fila de la familia, bloqueada hasta el final: es el cerrojo que comparten
+  -- todas las operaciones que miran quién es admin (ver `update_family_member_role`).
+  perform 1 from public.families where id = p_family_id for update;
+
   if not exists (
     select 1 from public.family_members
     where family_id = p_family_id and user_id = v_caller_uid and role = 'admin'
@@ -1669,6 +1677,16 @@ $$;
 grant execute on function public.update_family_member_profile(uuid, text, text) to authenticated;
 
 -- Echar a alguien de la familia. Protege al último admin.
+--
+-- **El recuento de admins va detrás de un cerrojo** (27-12-2026), aquí y en
+-- `update_family_member_role`. Sin él, dos admins que se degradan a la vez —o uno
+-- que se va mientras el otro se degrada— leían cada uno «queda otro admin» antes
+-- de que el cambio del otro estuviera confirmado, y la familia acababa sin
+-- ninguno. Con `for update` sobre la fila de la familia la segunda llamada espera a
+-- que la primera termine, y como en plpgsql cada consulta toma una foto nueva en
+-- READ COMMITTED, el recuento de después del cerrojo ya ve lo que hizo la otra.
+-- Es la misma fila que bloquean `delete_family` y `delete_account_families`, así
+-- que las cuatro se ponen en fila entre sí.
 create or replace function public.remove_family_member(p_member_id uuid)
 returns void
 language plpgsql
@@ -1691,6 +1709,8 @@ begin
   if v_family_id is null then
     raise exception 'Miembro no encontrado';
   end if;
+
+  perform 1 from public.families where id = v_family_id for update;
 
   if not exists (
     select 1 from public.family_members
@@ -1743,6 +1763,9 @@ begin
     raise exception 'Miembro no encontrado';
   end if;
 
+  -- El cerrojo de la familia, antes de mirar roles: el porqué, en `remove_family_member`.
+  perform 1 from public.families where id = v_family_id for update;
+
   if not exists (
     select 1 from public.family_members
     where family_id = v_family_id and user_id = v_caller_uid and role = 'admin'
@@ -1767,6 +1790,91 @@ end;
 $$;
 
 grant execute on function public.update_family_member_role(uuid, text) to authenticated;
+
+-- Lo que el borrado de una cuenta hace en las familias, **en una sola transacción**
+-- (27-12-2026). Hasta entonces lo hacía `/api/account/delete` a pedazos con el
+-- cliente de servicio: leía, comprobaba y borraba familia a familia, y tenía dos
+-- agujeros. Uno de carrera: entre la comprobación del último admin y el borrado,
+-- el otro admin podía degradarse y la familia quedaba sin ninguno. Otro de
+-- atomicidad: si fallaba la segunda familia, la primera ya no estaba.
+--
+-- Aquí, en orden:
+--   1. Bloquea la fila de cada familia de esa persona, ordenadas por id —el mismo
+--      orden siempre, para que dos borrados a la vez no se esperen en círculo—.
+--      Es el cerrojo que usan las RPC de roles: mientras dura, nadie degrada a
+--      nadie en esas familias, ni entra nadie nuevo (meter una fila que apunta a
+--      una familia toma un `for key share` sobre ella, que choca con este).
+--   2. Comprueba **todas** antes de tocar nada. Si en una compartida es la única
+--      admin, devuelve sus nombres y no borra nada.
+--   3. Borra las familias donde está sola, en cascada, y la saca de las
+--      compartidas. Salir es borrar su fila de `family_members`, lo mismo que hace
+--      `remove_family_member`: lo suyo apuntado para todos se queda.
+--
+-- La cuenta de `auth.users` la borra después la ruta con la API de admin. Si eso
+-- fallara, la persona ya no está en ninguna familia y la cuenta sigue: un
+-- reintento vuelve a pasar por aquí, no encuentra nada que hacer y borra solo la
+-- cuenta. **Un reintento nunca se lleva nada más**, y en ningún momento queda una
+-- familia compartida sin admin, porque la salida es lo que va dentro del cerrojo.
+--
+-- Solo la llama el cliente de servicio: no lleva `auth.uid()` porque el usuario lo
+-- decide la ruta, después de comprobar la sesión. Por eso nadie más la puede
+-- ejecutar (ver los `revoke` de abajo, como `close_month`).
+create or replace function public.delete_account_families(p_user_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_bloqueadas text[];
+  v_solas      uuid[];
+  v_borradas   int;
+  v_dejadas    int;
+begin
+  if p_user_id is null then
+    raise exception 'Falta el usuario';
+  end if;
+
+  perform 1 from public.families
+  where id in (select family_id from public.family_members where user_id = p_user_id)
+  order by id
+  for update;
+
+  -- Familias compartidas donde es admin y no hay otro.
+  select coalesce(array_agg(f.name order by f.name), '{}') into v_bloqueadas
+  from public.family_members m
+  join public.families f on f.id = m.family_id
+  where m.user_id = p_user_id
+    and m.role = 'admin'
+    and exists (select 1 from public.family_members o where o.family_id = m.family_id and o.user_id <> p_user_id)
+    and not exists (
+      select 1 from public.family_members o
+      where o.family_id = m.family_id and o.user_id <> p_user_id and o.role = 'admin'
+    );
+
+  if cardinality(v_bloqueadas) > 0 then
+    return jsonb_build_object('ok', false, 'bloqueadas', to_jsonb(v_bloqueadas));
+  end if;
+
+  select coalesce(array_agg(m.family_id), '{}') into v_solas
+  from public.family_members m
+  where m.user_id = p_user_id
+    and not exists (select 1 from public.family_members o where o.family_id = m.family_id and o.user_id <> p_user_id);
+
+  delete from public.families where id = any(v_solas);
+  get diagnostics v_borradas = row_count;
+
+  delete from public.family_members where user_id = p_user_id;
+  get diagnostics v_dejadas = row_count;
+
+  return jsonb_build_object('ok', true, 'familias_borradas', v_borradas, 'familias_dejadas', v_dejadas);
+end;
+$$;
+
+revoke all on function public.delete_account_families(uuid) from public;
+revoke all on function public.delete_account_families(uuid) from anon;
+revoke all on function public.delete_account_families(uuid) from authenticated;
+grant execute on function public.delete_account_families(uuid) to service_role;
 
 -- Aceptar una invitación. Quien la acepta todavía no es miembro, así que no hay
 -- policy que pueda dejarle escribir: tiene que ser una RPC. Comprueba que la

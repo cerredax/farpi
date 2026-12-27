@@ -1,24 +1,11 @@
 import type { NextConfig } from "next";
 import { IS_DEMO_MODE, SUPABASE_URL } from "./src/lib/supabase/env";
+import { construirCsp, GOOGLE_API } from "./src/lib/csp";
 
 /**
  * Cabeceras de seguridad. No había ninguna, y Farpi guarda documentos de la
  * familia: DNI, informes médicos, el libro de familia.
  */
-
-/**
- * El único destino externo además de Supabase.
- *
- * Los documentos se guardan en el Google Drive de quien los sube, y **la subida
- * va del navegador a Google directamente**, sin pasar por el servidor: una
- * función de Vercel corta el cuerpo de la petición muy por debajo de los 20 MB
- * que admite un documento. Leerlos sí pasa por Farpi —ahí el token es prestado— y
- * por eso no hace falta abrir nada más.
- *
- * Es el host de la API, no un comodín `*.google.com`: lo que se autoriza es
- * hablar con Drive, no con Google.
- */
-const GOOGLE_API = 'https://www.googleapis.com'
 
 /**
  * Modo demo en producción: no se despliega (03-09-2026).
@@ -77,41 +64,23 @@ if (process.env.VERCEL_ENV === 'production' && IS_DEMO_MODE) {
  *
  * `'unsafe-eval'` solo en desarrollo: lo necesita el refresco en caliente, y en
  * el build servido no hace falta.
+ *
+ * Tailwind y Next escriben estilos en línea, y por eso `style-src` lleva
+ * `'unsafe-inline'`. `img-src` abre `data:` por los iconos en línea y `blob:` por
+ * las imágenes que el navegador arma en memoria; los documentos los sirve la propia
+ * app desde `/api/documents/…`. La fuente la autoaloja `next/font`.
+ *
+ * Se arma en `src/lib/csp.ts` desde el 27-12-2026, que es donde vive también la
+ * política estricta que el proxy puede ensayar en modo solo informe
+ * (`CSP_ESTRICTA=ensayo`): las dos salen de la misma función para que no puedan
+ * separarse.
  */
 function buildCsp(): string {
-  // La barra final se quita aquí y no en `env.ts` porque es cosa de la cabecera:
-  // un origen de CSP no la lleva.
-  const supabase = SUPABASE_URL.replace(/\/$/, '')
-  const conexiones = IS_DEMO_MODE
-    // En modo demo no se habla con nadie: ni Supabase ni Drive. Los archivos no
-    // salen del navegador.
-    ? "'self'"
-    : `'self' ${supabase} ${supabase.replace(/^https:/, 'wss:')} ${GOOGLE_API}`
-
-  const scripts = process.env.NODE_ENV === 'development'
-    ? "'self' 'unsafe-inline' 'unsafe-eval'"
-    : "'self' 'unsafe-inline'"
-
-  return [
-    "default-src 'self'",
-    `script-src ${scripts}`,
-    // Tailwind y Next escriben estilos en línea; sin esto no se pinta nada.
-    "style-src 'self' 'unsafe-inline'",
-    // `data:` por los iconos en línea y `blob:` por las imágenes que el navegador
-    // arma en memoria. Los documentos ya no necesitan más: los sirve la propia
-    // app desde `/api/documents/…`, que entra por `'self'`.
-    "img-src 'self' data: blob:",
-    // La fuente la autoaloja `next/font`, así que no hace falta abrir ningún host.
-    "font-src 'self'",
-    `connect-src ${conexiones}`,
-    "media-src 'self'",
-    "worker-src 'self'",
-    "manifest-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join('; ')
+  return construirCsp({
+    supabase: IS_DEMO_MODE ? null : SUPABASE_URL,
+    googleApi: GOOGLE_API,
+    desarrollo: process.env.NODE_ENV === 'development',
+  })
 }
 
 const SECURITY_HEADERS = [

@@ -635,7 +635,8 @@ test('una familia creada se puede eliminar y la app vuelve a la anterior', async
   await expect(edicion.getByLabel('Nombre')).toHaveValue('Familia de prueba')
 
   await edicion.getByRole('button', { name: 'Eliminar familia' }).click()
-  await pregunta.getByRole('button', { name: 'Sí, borrarla con todo' }).click()
+  // El botón nombra la familia que se borra: la acción y su destino, juntos.
+  await pregunta.getByRole('button', { name: 'Sí, borrar «Familia de prueba» con todo' }).click()
 
   await expect(page.getByText('Familia de prueba')).toHaveCount(0)
   await expect(page.getByText(original)).toBeVisible()

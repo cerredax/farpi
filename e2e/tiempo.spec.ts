@@ -199,15 +199,14 @@ test('en la semana de móvil, que abre en hoy, los siete días llevan su chip', 
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
-  // Es la vista de partida del móvil: no hay que elegirla. El tiempo va en corto en la cabecera pegada
-  // (el dibujo y la máxima): el entero, al tocar el día (`e2e/usabilidad.spec.ts`).
+  // La cabecera muestra la máxima y, si llueve, la probabilidad. El detalle se abre al tocar el día.
   const chips = page.locator('[data-columnas-pegadas] [data-tiempo]')
   // Del miércoles 17 al martes 23. Lunes 15 y martes 16 ya pasaron y ni tienen columna.
   await expect(chips).toHaveCount(7)
   await expect(chips.first()).toHaveAttribute('data-tiempo', DE_HOY.fecha)
   await expect(page.locator('[data-columnas-pegadas] [data-tiempo="2026-06-15"]')).toHaveCount(0)
   await expect(page.locator('[data-columnas-pegadas] [data-tiempo="2026-06-16"]')).toHaveCount(0)
-  await expect(page.locator(`[data-columnas-pegadas] [data-tiempo="${DE_HOY.fecha}"]`)).toContainText(`${DE_HOY.max}/`)
+  await expect(chips.first()).toContainText(`${DE_HOY.max}° · ${DE_HOY.lluvia} %`)
   await sinDesbordar(page)
 })
 

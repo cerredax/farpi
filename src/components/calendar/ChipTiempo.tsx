@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Droplet, Thermometer } from 'lucide-react'
 import { useT } from '@/lib/i18n/contexto'
 import {
@@ -84,10 +85,16 @@ interface ChipTiempoProps {
    *   `lg`, **una línea** en grupos que saltan de línea (`🌧️ 🌡18°/14° · 💧57 % · 16–19 h`); en el móvil,
    *   **dos** —las temperaturas, más grandes, y la lluvia debajo—, sin los `·` de delante de cada grupo.
    *   Quien la usa le da el fondo (la píldora) que la hace destacar.
+   * - `columna`: la cabecera compacta de cada día de la Semana en el móvil, al lado de la casilla de las
+   *   tareas. **Con lluvia que merece decirse, la máxima y la lluvia con su signo** (`18° · 💧57 %`, sin dibujo:
+   *   la gota ya dice el estado que importa y no cabían los dos); sin ella, el dibujo y la máxima (`☀️ 18°`).
+   *   La mínima y los tramos, al tocar el día.
    */
-  forma?: 'corto' | 'medio' | 'detalle' | 'mes' | 'hoy'
-  /** La ciudad de la casa, delante de las temperaturas en `hoy` («Madrid · 18°/14°»). */
+  forma?: 'corto' | 'medio' | 'detalle' | 'mes' | 'hoy' | 'columna'
+  /** La ciudad de la casa, delante de las temperaturas en `hoy` («Madrid · Máx. 18° · Mín. 14°»). */
   ciudad?: string
+  /** Solo en `hoy`: una tercera línea bajo la lluvia (qué plan coincide con ella). */
+  pie?: ReactNode
   className?: string
 }
 
@@ -104,7 +111,7 @@ interface ChipTiempoProps {
  * `aria-label` y en `title` (el que se ve al dejar el ratón encima en escritorio).
  * Tampoco depende del color: es tinta de texto, como una hora.
  */
-export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = '' }: ChipTiempoProps) {
+export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, pie, className = '' }: ChipTiempoProps) {
   const t = useT().calendario.tiempo
   const etiquetaDe = useEtiquetaDelTiempo()
   const info = dia ? estadoDelTiempo(dia.codigo) : null
@@ -132,7 +139,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = ''
   const disposicion =
     forma === 'corto' ? 'inline-flex items-center gap-px whitespace-nowrap'
     : forma === 'medio' ? 'flex flex-col items-start gap-0.5 whitespace-nowrap'
-    : forma === 'mes' ? 'inline-flex items-center gap-0.5 whitespace-nowrap'
+    : forma === 'mes' || forma === 'columna' ? 'inline-flex items-center gap-0.5 whitespace-nowrap'
     : 'inline-flex items-center gap-2'
   return (
     <span
@@ -142,14 +149,14 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = ''
       data-tiempo={dia.fecha}
       className={`leading-none ${disposicion} ${className}`}
     >
-      {/* En `medio` el dibujo va dentro, con las temperaturas. */}
-      {forma !== 'medio' && (
+      {/* En `medio` el dibujo va dentro, con las temperaturas; en `columna`, solo sin lluvia. */}
+      {forma !== 'medio' && !(forma === 'columna' && lluviaCorta) && (
         <span
           aria-hidden
           className={`leading-none ${
             forma === 'corto' ? 'text-xl'
             : forma === 'hoy' ? 'text-xl lg:text-2xl'
-            : forma === 'mes' ? 'text-[12px] lg:text-sm'
+            : forma === 'mes' || forma === 'columna' ? 'text-[12px] lg:text-sm'
             : 'text-2xl'
           }`}
         >
@@ -162,10 +169,14 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = ''
         // hasta 57 %». Eran cifras y símbolos (`🌡18°/14° · 💧57 % · 16–19 h`) que no decían de dónde era el
         // tiempo, y el 57 % del día parecía ser el de esas tres horas. El porcentaje es ahora el más alto de las
         // horas con lluvia. Sin horas (el proveedor no las dio) queda la gota con el del día, si merece decirse.
+        // **«Máx. 18° · Mín. 14°» y no «18°/14°»** (27-12-2026): con la barra no se sabía cuál era cuál. La
+        // ciudad es lo que se recorta si no cabe (la entera está en el detalle); las temperaturas, nunca.
         <span aria-hidden className="flex min-w-0 flex-col gap-0.5 text-[13px] font-semibold text-ink lg:text-sm">
-          <span className="whitespace-nowrap">
-            {ciudad && <span data-ciudad-del-tiempo className="font-bold">{ciudad} · </span>}
-            {dia.max}°/<span className="text-muted">{dia.min}°</span>
+          <span className="flex min-w-0 items-baseline whitespace-nowrap">
+            {ciudad && <span data-ciudad-del-tiempo className="min-w-0 truncate font-bold">{ciudad}</span>}
+            <span data-temperaturas-de-hoy className="flex-shrink-0">
+              {ciudad && '\u00a0· '}{t.maximaCorta(dia.max)} · <span className="text-muted">{t.minimaCorta(dia.min)}</span>
+            </span>
           </span>
           {resumen ? (
             <span data-lluvia-de-hoy className="text-xs font-bold text-lluvia-strong lg:text-[13px]">
@@ -180,6 +191,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = ''
               {lluviaCorta}
             </span>
           )}
+          {pie}
         </span>
       ) : forma === 'detalle' ? (
         // En tres grupos que no se parten por dentro: si la línea no cabe (`Chubascos de nieve · …`
@@ -243,6 +255,18 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, className = ''
             </span>
           )}
         </>
+      ) : forma === 'columna' ? (
+        <span aria-hidden className="text-[11px] font-bold tabular-nums text-ink">
+          {dia.max}°
+          {lluviaCorta && (
+            <span data-lluvia-columna className={diaLluvioso ? 'text-lluvia-strong' : 'text-muted'}>
+              {/* Espacios finos: a 390 px la columna deja ~70 px junto a la casilla de las tareas, y con los normales la
+                  lluvia la pisaba un píxel. */}
+              {'\u2009·\u2009'}<Droplet className="mr-px inline-block h-2 w-2 -translate-y-px fill-current align-middle" strokeWidth={0} />
+              {lluviaCorta}
+            </span>
+          )}
+        </span>
       ) : forma === 'mes' ? (
         // **Solo la máxima por debajo de `xl`** (`22°`), y `22/14°` desde ahí, donde la celda pasa de ~140 px. En el móvil
         // llevó también la mínima (24-12-2026) y la celda, de ~51 px, se llenaba de cifras: `15/11°` asomaba por el borde

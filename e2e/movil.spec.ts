@@ -11,7 +11,7 @@ import { sembrarDemo } from './demo'
 // cuenta en una sola fila, que es justo lo que se sale a 390 px si crece.
 // Las pestañas de Ajustes, cada una (27-12-2026): con solo `/settings` se medía el índice, y «Descargar una
 // copia de todo», en Cuenta, se quedó en 42 px sin que nada lo viera.
-const RUTAS = ['/', '/privacidad', '/terminos', '/borrar-cuenta', '/home', '/calendar', '/tasks', '/lists', '/meals', '/finances', '/finances/importar', '/notes', '/docs', '/birthdays', '/settings',
+const RUTAS = ['/', '/privacidad', '/terminos', '/borrar-cuenta', '/home', '/calendar', '/tasks', '/lists', '/lists?vista=falta', '/meals', '/finances', '/finances/importar', '/notes', '/docs', '/birthdays', '/settings',
   '/settings?seccion=familia', '/settings?seccion=casa', '/settings?seccion=cuenta', '/settings?seccion=sincronizacion', '/settings?seccion=legal']
 
 const MINIMO_TOQUE = 24
@@ -380,6 +380,10 @@ const SHEETS = [
   { ruta: '/docs', boton: 'Añadir documento', dialogo: 'Añadir documento' },
   { ruta: '/calendar', boton: 'Apuntar algo', dialogo: 'Apuntar en el calendario' },
   { ruta: '/meals', boton: 'Añadir comida', dialogo: 'Añadir comida' },
+  // La copia de seguridad (27-12-2026): casillas y opciones con la fila entera.
+  { ruta: '/settings?seccion=cuenta', boton: 'Preparar una copia', dialogo: 'Copia de seguridad' },
+  // Apuntar desde «Lo que falta» (27-12-2026): con las pastillas de la lista de destino.
+  { ruta: '/lists?vista=falta', boton: 'Apuntar algo que falta', dialogo: 'Apuntar algo que falta' },
 ]
 
 for (const { ruta, boton, dialogo } of SHEETS) {

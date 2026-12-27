@@ -18,6 +18,7 @@ import { isBirthday } from '@/lib/events'
 import { lugarDeLaFamilia } from '@/lib/tiempo'
 import { diaElegidoDeLaSemana, tareasFueraDelDia } from '@/lib/inicio'
 import { useTiempo } from '@/hooks/useTiempo'
+import { CLAVE_DIA_TOCADO_EN_INICIO } from '@/lib/sesion-local'
 import { TodayEvents } from './TodayEvents'
 import { TodayBirthdays } from './TodayBirthdays'
 import { UpcomingBirthdays } from './UpcomingBirthdays'
@@ -42,8 +43,11 @@ import { BotonAlta } from '@/components/ui/BotonAlta'
 import { BotonMicrofono, ErrorDeDictado } from '@/components/ui/BotonMicrofono'
 import type { Child, Event } from '@/types'
 
-/** Dónde guarda Inicio el día tocado en «Esta semana» mientras dura la pestaña (`YYYY-MM-DD`). */
-const CLAVE_DIA_TOCADO = 'farpi_inicio_dia_tocado'
+/**
+ * Dónde guarda Inicio el día tocado en «Esta semana» mientras dura la pestaña (`YYYY-MM-DD`).
+ * La clave vive en `sesion-local.ts` porque cerrar sesión la borra.
+ */
+const CLAVE_DIA_TOCADO = CLAVE_DIA_TOCADO_EN_INICIO
 
 function leerDiaTocado(): Date | null {
   try {
@@ -237,16 +241,17 @@ export function HomeView() {
             el propio contenido. Ahora lo primero que se ve de la pantalla son los planes. */}
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:col-span-2">
           <div className="px-4 py-3 lg:px-6 lg:py-5">
-            {/* **La cabecera es una sola línea** (24-12-2026): el saludo, en pequeño, y **el tiempo a su lado**, que
-                es como ya iba en escritorio; en el móvil el tiempo bajaba a una fila propia. Si no cabe (un detalle de
-                lluvia largo), salta debajo en vez de recortarse. Desde `lg`, el saludo, el tiempo y la línea de
+            {/* **La cabecera**: el saludo, en pequeño, y el tiempo (en el móvil, en su fila; ver abajo). Desde `lg`, el saludo, el tiempo y la línea de
                 «Siguiente», que ocupa lo que sobra. **El `+` de apuntar vuelve aquí, a la derecha** (24-12-2026, «da de alta
                 muchas cosas»): es lo primero que se busca, arriba. Con `-my-2` en el móvil mide sus 44 px y solo
                 agranda la cabecera 8 px (se come casi todo el relleno de la tarjeta, y le deja 4 px de aire). El alto mínimo del saludo es lo que impide
                 que salte al hidratar. */}
-            <div className="flex items-center gap-x-3 lg:gap-6">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-shrink-0 lg:flex-nowrap lg:items-center lg:gap-4">
-                <div className="min-h-5 lg:min-h-8">
+            {/* **En el móvil, dos filas** (27-12-2026): arriba el saludo y el `+`, y debajo el tiempo, de lado a lado
+                (`TiempoDeHoy`). La rejilla es del móvil; el `div` del saludo y el tiempo es `contents` ahí, para que
+                los dos caigan en ella, y vuelve a ser una caja desde `lg`, donde todo sigue en una línea. */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 lg:flex lg:gap-6">
+              <div className="contents lg:flex lg:min-w-0 lg:flex-shrink-0 lg:flex-nowrap lg:items-center lg:gap-4">
+                <div className="col-start-1 row-start-1 min-h-5 lg:min-h-8">
                   {/* El saludo en tinta y en negrita (27-12-2026: fue verde de marca, que desde la revisión visual se
                       reserva para lo que se toca). La ciudad del tiempo ya no va aquí sino delante de las
                       temperaturas, a cualquier ancho (`TiempoDeHoy`). */}
@@ -256,7 +261,7 @@ export function HomeView() {
                     </p>
                   )}
                 </div>
-                <TiempoDeHoy ahora={ahora} onVerDetalle={() => setTiempoDeHoyAbierto(true)} />
+                <TiempoDeHoy ahora={ahora} events={todayEvents} onVerDetalle={() => setTiempoDeHoyAbierto(true)} className="col-span-2 row-start-2" />
               </div>
 
               <ResumenDelDia events={todayEvents} ahora={ahora} />
@@ -265,7 +270,7 @@ export function HomeView() {
                 onClick={() => setAltaAbierta(true)}
                 label={t.inicio.alta.boton}
                 aria-haspopup="dialog"
-                className="-my-2 ml-auto lg:my-0"
+                className="col-start-2 row-start-1 -my-2 ml-auto lg:my-0"
               />
             </div>
           </div>
@@ -403,6 +408,8 @@ export function HomeView() {
         open={apuntandoEnCesta}
         mode="create"
         titulo={cestaDestino ? t.inicio.anadirA(cestaDestino.name) : undefined}
+        // Por qué a esa lista, dicho a la vista: el `+` de la cesta solo lo decía a un lector de pantalla.
+        aviso={cestaDestino && lists.length > 1 ? t.inicio.cesta.vaA(cestaDestino.name) : undefined}
         listaPorDefecto={cestaDestino?.id}
         historial={historialItems}
         onClose={() => setApuntandoEnCesta(false)}

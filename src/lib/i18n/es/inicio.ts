@@ -101,8 +101,10 @@ export const inicio = {
     apuntarEn: (cesta: string) => `Apuntar algo en ${cesta}`,
     apuntarEnLaLista: 'Apuntar algo en la lista',
     verTodas: 'Ir a Listas',
-    desplegar: 'Ver todas las listas',
-    plegar: 'Plegar las listas',
+    /** Abre Listas en «Lo que falta» (27-12-2026): sustituye al pliegue «Ver todas las listas». */
+    verLoQueFalta: 'Ver todo lo que falta',
+    /** Bajo el título del sheet de apuntar desde Inicio: por qué va a esa lista. */
+    vaA: (cesta: string) => `Va a ${cesta}, la lista con más cosas pendientes. Para elegir otra, «Ver todo lo que falta».`,
     yaTeneis: (texto: string) => `Ya tenéis "${texto}", quitar de lo que falta`,
   },
 

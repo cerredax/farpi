@@ -49,7 +49,7 @@ export function FamilySheet({ open, family, contenido, puedeEliminar, hayDocumen
       title={preguntando ? f.eliminar : f.editar}
       onClose={preguntando ? cancelar : onClose}
       footer={preguntando ? (
-        <ConfirmDeleteFooter confirmLabel={f.confirmarEliminar} onConfirm={confirmar} onCancel={cancelar} />
+        <ConfirmDeleteFooter confirmLabel={f.confirmarEliminar(family.name)} onConfirm={confirmar} onCancel={cancelar} />
       ) : (
         <SheetFooter
           form="family-form"

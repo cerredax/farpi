@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation'
 import { LogOut, Settings } from 'lucide-react'
 import { useStore } from '@/lib/store-context'
 import { memberColor, textColorOn } from '@/lib/assignees'
-import { IS_DEMO_MODE, signOut } from '@/lib/supabase/client'
+import { IS_DEMO_MODE } from '@/lib/supabase/client'
+import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { ROUTES } from '@/lib/constants'
 import { useT } from '@/lib/i18n/contexto'
 
@@ -45,18 +46,8 @@ export function AccountFooter() {
 
   const enAjustes = pathname === ROUTES.settings || pathname.startsWith(ROUTES.settings + '/')
 
-  async function cerrarSesion() {
-    await signOut()
-    // A la portada y no al login: quien sale de casa no está intentando entrar.
-    // Al login se llega desde una invitación o un correo de recuperación, no al
-    // terminar. Sin `router.replace`: recargar de verdad tira además el estado
-    // que quedara en memoria.
-    // La regla de Next pide `router.push` para rutas internas, y aquí es justo lo
-    // que no se quiere: con la sesión cerrada, los datos de la familia no pueden
-    // quedarse en la memoria de la pestaña.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = '/'
-  }
+  // A la portada y no al login, recargando; y si no se cierra, se dice (`useCerrarSesion`).
+  const { cerrarSesion, saliendo, error } = useCerrarSesion()
 
   return (
     <div className="space-y-1">
@@ -89,14 +80,18 @@ export function AccountFooter() {
       {/* En demo no hay sesión que cerrar: la app entera funciona sin cuenta,
           así que ofrecerlo llevaría al login desde ningún sitio. */}
       {!IS_DEMO_MODE && (
-        <button
-          type="button"
-          onClick={cerrarSesion}
-          className="flex w-full min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink"
-        >
-          <LogOut size={19} strokeWidth={1.8} className="flex-shrink-0" />
-          {t.navegacion.cerrarSesion}
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={cerrarSesion}
+            disabled={saliendo}
+            className="flex w-full min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-60"
+          >
+            <LogOut size={19} strokeWidth={1.8} className="flex-shrink-0" />
+            {saliendo ? t.navegacion.cerrandoSesion : t.navegacion.cerrarSesion}
+          </button>
+          {error && <p role="alert" className="px-3 text-xs leading-relaxed text-danger-strong">{error}</p>}
+        </>
       )}
     </div>
   )

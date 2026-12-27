@@ -21,7 +21,7 @@ const CONTACT = 'cerredax@gmail.com'
  */
 export default function BorrarCuentaPage() {
   return (
-    <LegalShell title="Borrar tu cuenta" updated="17 de octubre de 2026">
+    <LegalShell title="Borrar tu cuenta" updated="27 de diciembre de 2026">
       <p>
         Puedes borrar tu cuenta de Farpi y sus datos cuando quieras. Se hace desde la propia app, y si ya no
         puedes entrar, escribiéndonos.
@@ -30,7 +30,8 @@ export default function BorrarCuentaPage() {
       <LegalSection heading="Desde la app">
         <p>
           Entra en Farpi, ve a <strong>Ajustes → Cuenta</strong> y pulsa <strong>Borrar mi cuenta</strong> al
-          final de la pantalla. Te pedirá una confirmación, y el borrado se hace en ese momento.
+          final de la pantalla. Antes de borrar te enseña qué familias se borran enteras y de cuáles sales, y
+          te pide que escribas el correo de la cuenta para confirmar. El borrado se hace en ese momento.
         </p>
         <p>
           Si eres el <strong>único administrador</strong> de una familia en la que hay más personas, antes tendrás

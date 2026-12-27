@@ -84,8 +84,8 @@ export const inicio: typeof es = {
     apuntarEn: (cesta: string) => `Add something to ${cesta}`,
     apuntarEnLaLista: 'Add something to the list',
     verTodas: 'Go to Lists',
-    desplegar: 'See all lists',
-    plegar: 'Collapse the lists',
+    verLoQueFalta: 'See everything that is needed',
+    vaA: (cesta: string) => `It goes to ${cesta}, the list with the most things needed. To choose another, “See everything that is needed”.`,
     yaTeneis: (texto: string) => `You've got "${texto}", remove it from what's missing`,
   },
 

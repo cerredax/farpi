@@ -1,6 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { IS_DEMO_MODE, SUPABASE_URL, SUPABASE_ANON_KEY } from './env'
 import { darDeBajaEsteDispositivo } from '../push'
+import { avisarOtrasPestanas, olvidarCuentaEnEsteNavegador } from '../sesion-local'
 
 export { IS_DEMO_MODE }
 
@@ -37,13 +38,28 @@ function vaciarPaginasCacheadas(): void {
   }
 }
 
-export async function signOut() {
+/**
+ * Cerrar la sesión, y **lanzar si no se ha cerrado** (27-12-2026).
+ *
+ * Hasta esta fecha el error de `auth.signOut()` se ignoraba, y sin red es justo lo
+ * que pasa: Supabase no consigue revocar la sesión y, a propósito, **no borra la
+ * local**. La pantalla se iba a la portada como si hubiera salido y la sesión
+ * seguía abierta en el dispositivo —el peor resultado en un móvil compartido—.
+ * Ahora quien llama se entera y puede decirlo y reintentar (`useCerrarSesion`).
+ *
+ * `soloEsteDispositivo` es para después de borrar la cuenta: el usuario ya no
+ * existe y no hay sesión que revocar en el servidor, solo la de aquí que olvidar.
+ */
+export async function signOut({ soloEsteDispositivo = false } = {}): Promise<void> {
   if (IS_DEMO_MODE) return
   // Antes de cerrar la sesión, porque la ruta que lo borra la pide.
   await darDeBajaEsteDispositivo()
   const supabase = createClient()
-  await supabase.auth.signOut()
-  // Después de cerrar la sesión y no antes: si `signOut` fallara, las páginas
-  // cacheadas siguen siendo de una sesión viva y tirarlas no arregla nada.
+  const { error } = await supabase.auth.signOut(soloEsteDispositivo ? { scope: 'local' } : undefined)
+  // Después de cerrar la sesión y no antes: si `signOut` falla, las páginas
+  // cacheadas y lo demás siguen siendo de una sesión viva y tirarlos no arregla nada.
+  if (error) throw error
   vaciarPaginasCacheadas()
+  olvidarCuentaEnEsteNavegador()
+  avisarOtrasPestanas({ tipo: 'sesion-cerrada' })
 }

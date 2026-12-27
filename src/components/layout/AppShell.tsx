@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { StoreProvider } from '@/lib/store-context'
 import { readActiveFamilyId, writeActiveFamilyId } from '@/lib/family-config'
-import { IS_DEMO_MODE } from '@/lib/supabase/client'
+import { createClient, IS_DEMO_MODE } from '@/lib/supabase/client'
+import { escucharOtrasPestanas } from '@/lib/sesion-local'
 import { supabaseRepos } from '@/lib/supabase-repos'
 import { sincronizarPush } from '@/lib/push'
 import { TopBar } from './TopBar'
@@ -28,6 +29,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // el porqué entero, en `sincronizarPush`.
   useEffect(() => {
     void sincronizarPush()
+  }, [])
+
+  // Otra pestaña ha cerrado la sesión, o al volver a esta la cuenta ya no es la
+  // misma (27-12-2026). En los dos casos lo que hay en memoria es de alguien que ya
+  // no está, y se tira recargando: a la portada si no hay sesión, a Inicio si ha
+  // entrado otra cuenta —un enlace de invitación abierto en otra pestaña, por
+  // ejemplo—. El aviso llega por `BroadcastChannel` (`sesion-local.ts`); la
+  // comprobación al volver cubre los navegadores sin él y los cambios de cuenta,
+  // que no pasan por ningún botón de esta app.
+  useEffect(() => {
+    const dejarDeEscuchar = escucharOtrasPestanas(() => window.location.replace('/'))
+    if (IS_DEMO_MODE) return dejarDeEscuchar
+
+    const supabase = createClient()
+    let cuenta: string | null | undefined
+    void supabase.auth.getSession().then(({ data }) => { cuenta = data.session?.user.id ?? null })
+
+    async function comprobarCuenta() {
+      if (document.visibilityState !== 'visible' || cuenta === undefined) return
+      const { data } = await supabase.auth.getSession()
+      const ahora = data.session?.user.id ?? null
+      if (ahora !== cuenta) window.location.replace(ahora ? '/home' : '/')
+    }
+    document.addEventListener('visibilitychange', comprobarCuenta)
+    return () => {
+      dejarDeEscuchar()
+      document.removeEventListener('visibilitychange', comprobarCuenta)
+    }
   }, [])
 
   useEffect(() => {

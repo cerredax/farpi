@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requiereSesion } from '@/lib/supabase/guard'
-import { clavesDePushValidas, endpointDePushValido } from '@/lib/push'
+import { clavesDePushValidas, endpointDePushValido, MAX_SUSCRIPCIONES_POR_CUENTA } from '@/lib/push'
 import { COLUMNA_DE_PREFERENCIA, preferenciasValidas, type PreferenciasDeAvisos } from '@/lib/reminders'
+
+/** Lo justo para el registro: el host de una dirección, o qué tipo de cosa llegó si no lo es. */
+function hostParaElRegistro(endpoint: unknown): string {
+  if (typeof endpoint !== 'string') return typeof endpoint
+  try {
+    return new URL(endpoint).host || 'sin host'
+  } catch {
+    return 'no es una URL'
+  }
+}
 
 /**
  * ¿Qué direcciones tiene guardadas este usuario?
@@ -27,7 +37,7 @@ export async function GET(req: NextRequest) {
   // direcciones que el cron visita cada día, y aquí no se cuelan las de nadie más.
   const { data, error } = await supabase
     .from('push_subscriptions')
-    .select('endpoint, notify_daily, notify_events, notify_birthdays')
+    .select('endpoint, notify_daily, notify_events, notify_birthdays, hide_content')
     .eq('user_id', user.id)
   if (error) {
     console.error('[push] consulta de suscripciones:', error.message)
@@ -38,7 +48,9 @@ export async function GET(req: NextRequest) {
   // dispositivo tiene las suyas, y es quien llama quien busca la de este.
   const preferencias: Record<string, PreferenciasDeAvisos> = {}
   for (const fila of data ?? []) {
-    preferencias[fila.endpoint] = { resumen: fila.notify_daily, eventos: fila.notify_events, cumples: fila.notify_birthdays }
+    preferencias[fila.endpoint] = {
+      resumen: fila.notify_daily, eventos: fila.notify_events, cumples: fila.notify_birthdays, ocultar: fila.hide_content,
+    }
   }
   return NextResponse.json({ endpoints: (data ?? []).map(fila => fila.endpoint), preferencias })
 }
@@ -103,9 +115,29 @@ export async function POST(req: NextRequest) {
     // El motivo va al log y no a la respuesta, como el resto de los fallos de esta
     // ruta: a quien usa la app no le dice nada, y a quien prueba a ver qué acepta,
     // demasiado. Aquí importa además el host: si un navegador nuevo trae su propio
-    // servidor de push, este log es lo único que lo va a contar.
-    console.error('[push] suscripción rechazada:', typeof endpoint === 'string' ? endpoint.slice(0, 120) : typeof endpoint)
+    // servidor de push, este log es lo único que lo va a contar. Solo el host
+    // (27-12-2026): el resto de la dirección identifica a un navegador concreto y
+    // no hace falta para saber de qué servidor es.
+    console.error('[push] suscripción rechazada:', hostParaElRegistro(endpoint))
     return NextResponse.json({ error: 'Suscripción inválida' }, { status: 400 })
+  }
+
+  // Un tope por cuenta (27-12-2026). Cada fila es una dirección que el cron visita
+  // a diario, y sin tope una sesión podía dar de alta cientos. Volver a guardar
+  // una que ya es suya (la renovación del navegador, la reparación de la app)
+  // no cuenta: el tope solo frena las nuevas.
+  const { data: suyas, error: cuentaError } = await supabase
+    .from('push_subscriptions').select('endpoint').eq('user_id', user.id)
+  if (cuentaError) {
+    console.error('[push] recuento de suscripciones:', cuentaError.message)
+    return NextResponse.json({ error: 'No se pudo guardar la suscripción' }, { status: 500 })
+  }
+  const yaEsSuya = (suyas ?? []).some(s => s.endpoint === endpoint)
+  if (!yaEsSuya && (suyas ?? []).length >= MAX_SUSCRIPCIONES_POR_CUENTA) {
+    return NextResponse.json(
+      { error: 'Hay demasiados dispositivos con avisos en esta cuenta. Desactívalos en alguno que ya no uses.' },
+      { status: 429 },
+    )
   }
 
   const { error } = await supabase

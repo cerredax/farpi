@@ -21,6 +21,24 @@ export const listas = {
     ningunItem: (busqueda: string) => `Ningún ítem coincide con «${busqueda}»`,
     resultados: (n: number) => (n === 1 ? '1 resultado' : `${n} resultados`),
     sinListas: 'Sin listas todavía',
+    /**
+     * Las dos vistas (27-12-2026): las tarjetas de cada lista, o todo lo que falta de una vez, agrupado por lista.
+     * El selector va bajo el buscador, con el estilo de las pastillas de la agenda.
+     */
+    comoVer: 'Cómo ver las listas',
+    porLista: 'Por lista',
+    loQueFalta: 'Lo que falta',
+    /** El `+` en «Lo que falta»: apunta algo y deja elegir en qué lista. En «Por lista» sigue siendo `nuevaLista`. */
+    apuntarQueFalta: 'Apuntar algo que falta',
+    buscarEnLoQueFalta: 'Buscar en lo que falta…',
+    buscarEnLoQueFaltaAria: 'Buscar en lo que falta de todas las listas',
+    /** Buscando en «Lo que falta»: dice que solo se mira lo pendiente (lo de siempre está en cada lista). */
+    soloEnLoQueFalta: (n: number) => (n === 1 ? 'Solo en lo que falta: 1 resultado' : `Solo en lo que falta: ${n} resultados`),
+    ningunoFalta: (busqueda: string) => `Nada de lo que falta coincide con «${busqueda}»`,
+    noFaltaNada: 'No falta nada en casa',
+    apuntarAlgo: 'Apuntar algo',
+    /** La cabecera de cada grupo de «Lo que falta» abre su lista (y su «Lo de siempre»). */
+    abrirLista: (nombre: string, n: number) => `Abrir la lista ${nombre}, ${n === 1 ? 'falta 1 cosa' : `faltan ${n} cosas`}`,
   },
 
   /** La tarjeta de una lista: lo que falta adelantado, o que está al día. */
@@ -61,6 +79,8 @@ export const listas = {
     coincidencias: 'Coincidencias',
     losQueMasApuntais: 'Los que más apuntáis',
     moverAOtraLista: 'Mover a otra lista',
+    /** Apuntando desde «Lo que falta», donde no hay una lista abierta: a cuál va. */
+    enQueLista: '¿En qué lista?',
   },
 
   /** Lo dictado, antes de guardarlo: qué se va a añadir y a qué lista. */

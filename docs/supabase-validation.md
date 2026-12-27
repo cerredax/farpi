@@ -313,5 +313,20 @@ Dos cosas que aquellas pasadas dejaron escritas y conviene no volver a aprender:
 
 ## Pendiente
 
-Nada. Volver a ejecutar `node scripts/validate-rls.mjs` y actualizar este documento la
-próxima vez que se toque una migración, una policy o una RPC.
+**El refuerzo del 27-12-2026 está escrito y sin validar.** `supabase/schema.sql` cambia en
+cuatro sitios (el bloqueo de la familia en `delete_family`, `remove_family_member` y
+`update_family_member_role`; la RPC nueva `delete_account_families`; la columna
+`push_subscriptions.hide_content`), y el arnés tiene tres secciones nuevas que **no se han
+ejecutado**, porque ese trabajo se hizo con la orden de no tocar la base real:
+
+- **§12 bis, ampliada**: `hide_content` nace a `false`, la cambia el dueño y no otro miembro.
+- **§13 bis, concurrencia**: cinco rondas en las que A y B, los dos admins de una familia, se
+  degradan el uno al otro a la vez. Tiene que quedar siempre al menos un admin y nunca pueden
+  salir bien las dos.
+- **§13 ter, `delete_account_families`**: un usuario no la puede llamar (solo la service
+  role); bloquea a quien es el único admin de una familia compartida; a quien no, le borra
+  su familia de una persona y le saca de la compartida; repetida, no hace nada.
+
+Orden: aplicar el delta (`git diff supabase/schema.sql`) en el SQL Editor, ejecutar
+`node scripts/validate-rls.mjs` y anotar aquí el recuento. Después, como siempre, volver a
+ejecutarlo la próxima vez que se toque una migración, una policy o una RPC.

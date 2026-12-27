@@ -73,6 +73,19 @@ la forma de los datos, sube la versión y revisa la migración. Las dos están
 exportadas para la suite: lo que un test siembra pasa por `sembrarDemo`
 (`e2e/demo.ts`), que lleva la versión de verdad y no un número escrito a mano.
 
+Al estrenar la demo o reiniciarla desde Ajustes, `src/lib/store/demo.ts` copia la
+plantilla de `db.ts` y desplaza la agenda, las tareas, el menú y los apuntes al
+día local. Los planes cerrados se sitúan en los dos meses anteriores al que
+cierra la app al arrancar. La copia se guarda enseguida. Al volver a entrar,
+incluso otro día, se recuperan los datos guardados. Las demos antiguas y las
+siembras parciales siguen usando la versión 20.
+
+La fecha de estreno (`fechaDeDemo`, opcional) permite que el primer día llueva
+de 16 a 19 en Madrid y coincida con la reunión de las 18:30. Los días siguientes
+se calculan con `previsionDeDemo`. Si hay una previsión de ejemplo guardada,
+esta tiene prioridad. Playwright y los dos scripts de capturas fijan
+`NEXT_PUBLIC_DEMO_FIJA=1` para usar la plantilla del 17 de junio de 2026.
+
 El mock debe comportarse lo más parecido posible a Supabase:
 
 - Datos siempre filtrados por `family_id`.
@@ -165,6 +178,43 @@ dejaría una familia compartida sin admin. La UI solo lo refuerza.
 
 Las dos son `security definer` con `set search_path = public, auth`.
 
+**Con operaciones a la vez también** (27-12-2026). Contar admins sin cerrojo dejaba un hueco:
+dos admins que se degradan a la vez leían cada uno «queda otro» antes de que el cambio del otro
+estuviera confirmado, y la familia acababa sin ninguno. Ahora las cuatro RPC que cuentan admins
+(esas dos, `delete_family` y `delete_account_families`) empiezan por `select … from families where id = … for update`: la
+segunda llamada espera a la primera, y como en plpgsql cada consulta toma una foto nueva en READ
+COMMITTED, el recuento de después del cerrojo ya ve lo que hizo la otra. Es una sola fila y una
+transacción corta; lo que se bloquea mientras tanto es escribir filas nuevas que apunten a esa
+familia, unos milisegundos. Lo comprueba `scripts/validate-rls.mjs` (§13 bis) lanzando las dos
+degradaciones en paralelo cinco veces.
+
+### Borrar la cuenta
+
+Es lo único que no tiene vuelta atrás y que no hace un admin sobre otros sino cada cual sobre sí
+mismo, así que tiene tres partes que no se negocian:
+
+- **Se enseña antes qué pasa**, con los datos del servidor (`GET /api/account/delete`, con el
+  cliente del usuario y su RLS) y no con el store, que solo tiene la familia activa: qué familia
+  se borra entera y con qué dentro, de cuál sales y cuántas personas se quedan, cuál lo impide
+  (eres la única admin de una compartida) y que los archivos de tu Drive se quedan allí. La regla
+  que decide cada familia es `accionAlBorrarCuenta` (`src/lib/borrado-cuenta.ts`), espejo de la RPC.
+- **Se confirma escribiendo el correo de la cuenta**, y la ruta lo vuelve a comprobar: un doble
+  toque se da sin leer y una llamada suelta no debe borrar nada. **No es autenticación**: quien
+  tiene la sesión abierta sabe el correo. No se pide la contraseña otra vez, ni un código, a
+  propósito (es la decisión de mantener el acceso como está); el riesgo que queda es el de un
+  dispositivo con la sesión abierta en manos de otro, y la defensa es cerrar sesión en los
+  dispositivos compartidos.
+- **Se hace en una transacción**: `delete_account_families(p_user_id)`, `security definer`, solo
+  para la service role. Bloquea las familias de esa persona (en orden de id, para que dos borrados
+  no se esperen en círculo), comprueba **todas** antes de tocar nada, borra aquellas en las que está
+  sola y la saca de las compartidas. Después la ruta borra la cuenta con la API de admin. Si eso
+  falla, la persona ya no está en ninguna familia y la cuenta sigue; reintentar es seguro, porque
+  la RPC no encuentra nada que hacer. Sacarla de las compartidas **dentro** del cerrojo es lo que
+  impide que el otro admin se degrade justo entre la comprobación y el borrado.
+
+Hasta el 27-12-2026 la ruta leía, comprobaba y borraba familia a familia con el cliente de
+servicio: sin cerrojo, y con la primera familia ya borrada si fallaba la segunda.
+
 ### Invitaciones
 
 Entrar en una familia va por `accept_family_invite(p_invite_id uuid)`, que:
@@ -216,7 +266,13 @@ Una familia se puede eliminar, con dos reglas:
 Con más gente dentro **sí se puede**, y es deliberado: manda el admin, como en todo lo demás.
 Lo que hace la interfaz es contar lo que se lleva por delante —"3 personas, 12 eventos y 4
 documentos"— en el segundo paso del borrado, en vez de un genérico "se borrará todo". El
-resumen lo arma `selectFamilySummary` en `src/lib/selectors.ts`.
+resumen lo arma `selectFamilySummary` en `src/lib/selectors.ts`. El botón que confirma nombra la
+familia («Sí, borrar «Casa» con todo»): la acción y su destino, en el mismo sitio.
+
+Cerrar una familia, borrar la cuenta y cerrar sesión son **tres cosas distintas** y se dicen
+distintas: cerrar sesión solo sale de este dispositivo (y está en el menú de la cuenta, no en
+Ajustes); cerrar una familia la borra para todos sin tocar tu cuenta; borrar la cuenta te saca
+de Farpi y se lleva las familias donde estabas sola.
 
 Va por RPC `delete_family(p_family_id uuid)`, `security definer`, porque esas dos
 comprobaciones no caben en una policy. Lo demás se va solo, por el `on delete cascade` de las
@@ -243,7 +299,8 @@ mano.
   familia y puede borrar sus invitaciones, cambiarles la fecha o cerrar la familia y
   llevárselas en cascada. La service role pasa a hacer tres cosas en esta ruta: contar,
   apuntar el envío y mandar el correo.
-- `/api/account/delete` aplica la regla del último admin. **Ya no borra archivos**: desde que
+- `/api/account/delete` aplica la regla del último admin, con cerrojo y en una transacción (ver
+  «Borrar la cuenta»). **Ya no borra archivos**: desde que
   viven en el Drive de quien los subió son suyos, y usar el permiso que dio para guardar
   papeles de la familia para vaciarle el Drive no es lo que autorizó. Se va la ficha, con la
   familia; la conexión se va en cascada al borrar el usuario.
@@ -253,7 +310,12 @@ mano.
   documentos de cualquier familia.
 - `/api/push` se apoya en la policy de `push_subscriptions`: un upsert con el endpoint de
   otra persona no puede robar su suscripción porque el `using` de la policy no deja tocar
-  filas ajenas.
+  filas ajenas. Admite **diez dispositivos por cuenta** (27-12-2026): cada fila es una dirección
+  que el cron visita a diario; volver a guardar una que ya es tuya no cuenta.
+- **Los registros no llevan contenido de la familia, enlaces ni secretos**: el motivo del fallo
+  (el mensaje de Postgres o del proveedor), un id como mucho y, de una dirección de push
+  rechazada, solo el host. Lo que queda por vigilar: un mensaje de Postgres de una restricción
+  puede citar el valor que la incumple.
 - `/api/cron/reminders` se protege con `CRON_SECRET`, y el proxy la deja pasar sin sesión a
   propósito.
 - `/api/salud` queda **fuera del `matcher` de `src/proxy.ts`**: lo que vigila a Supabase no
@@ -305,10 +367,75 @@ sesión sin credenciales—.
 
 No hay `dangerouslySetInnerHTML` ni `eval` en todo el código.
 
+**El camino a una CSP sin `'unsafe-inline'` en los scripts está preparado, no aplicado**
+(27-12-2026). La política se arma en `src/lib/csp.ts`, la de hoy y la estricta con la misma
+función; la estricta solo cambia `script-src` a `'self' 'nonce-…' 'strict-dynamic'`. Con
+`CSP_ESTRICTA=ensayo`, el proxy genera un nonce por petición y la manda como
+`Content-Security-Policy-Report-Only`: el navegador la evalúa y avisa, y no bloquea nada. Next
+lee el nonce de esa cabecera de la petición y se lo pone a sus scripts (lo hace
+`get-script-nonce-from-header.js`, que mira la normal y, si no hay, la de solo informe). Lo que
+cuesta aplicarla: el nonce exige renderizar en cada petición, y las páginas que hoy se generan al
+construir (la portada, las legales) se quedarían sin él. Los estilos quedan fuera del ensayo:
+React y Tailwind escriben atributos `style`, que no admiten nonce. El procedimiento, en
+`docs/produccion.md`.
+
 Y **el build corta si producción arranca en modo demo**. El fallback sin credenciales es
 correcto en local y en un preview; en producción es la app entera abierta sin sesión —el proxy
 deja pasar todo en modo demo— sirviendo datos de mentira y aparentando funcionar, que es la
 clase de avería que nadie mira.
+
+### La copia de seguridad, cifrada
+
+La copia sale del store en el navegador y **se cifra allí** (27-12-2026): PBKDF2-SHA-256 con
+600.000 vueltas y sal aleatoria, y AES-256-GCM con la cabecera como datos autenticados
+(`src/lib/copia-cifrada.ts`, WebCrypto y nada más). La clave la elige quien descarga, no es la
+contraseña de Farpi, no se guarda y no viaja: si se olvida, la copia no se abre, y eso es lo que
+la hace útil en un pendrive perdido. Una clave equivocada y un archivo tocado dan **el mismo
+error**, a propósito. Se eligen categorías (la familia, las personas y las invitaciones van
+siempre, porque son a quién apunta lo demás) y se ve el recuento antes de descargar. **Sin cifrar
+sigue existiendo, pero hay que elegirlo**, y se dice que el archivo queda legible en la carpeta de
+descargas y en la nube que la sincronice. Fuera, siempre: tokens de Drive, suscripciones push y
+secretos (el store no los tiene, y los tests lo miran sobre el archivo descargado). El camino de
+vuelta sin app es `scripts/descifrar-copia.mjs`, que carga el mismo módulo; el formato está en
+`docs/project-status.md`.
+
+### Lo que dicen los avisos con el móvil bloqueado
+
+Por defecto, el título del plan y los nombres: es lo que hace útil un aviso. Cada dispositivo
+puede pedir **«Ocultar lo que dicen»** (`push_subscriptions.hide_content`), y entonces el resumen,
+los cumpleaños, el aviso de un plan y la prueba dicen lo mismo: «Tienes un recordatorio de
+Farpi», sin el emoji del tipo, que ya cuenta algo. Lo decide `cargaDelAviso`
+(`src/lib/reminders.ts`), por el que pasan los tres envíos. El contenido de un push ya viaja
+cifrado de punta a punta (el servidor de push no lo lee): esto es para la pantalla.
+
+### Cerrar sesión
+
+`signOut` **lanza si no ha cerrado**. Sin red, Supabase no revoca la sesión y, a propósito, no
+borra la local; durante meses la app se iba a la portada igual y la sesión seguía abierta. Ahora
+`useCerrarSesion` dice que la sesión sigue abierta y el mismo botón reintenta. Al salir bien:
+se vacían las páginas cacheadas por el service worker, se borra lo que es de la cuenta en el
+navegador (la familia activa, el borrador de un documento, el día tocado en Inicio; lo que es del
+dispositivo, como el idioma, se queda; `src/lib/sesion-local.ts`) y se avisa a las demás pestañas
+por `BroadcastChannel`, que recargan hacia la portada. `AppShell` además mira, al volver a una
+pestaña, si la cuenta de la cookie sigue siendo la misma; si no, recarga: cubre los navegadores
+sin `BroadcastChannel` y el cambio de cuenta por un enlace de invitación abierto en otra pestaña.
+
+### Documentos privados (propuesta, sin hacer)
+
+Hoy **toda la familia ve todos los documentos**: la policy de `select` de `documents` es por
+familia, y la ficha lo dice («Quién puede verlo»), junto a «De quién es», que se leía como si
+fuera lo mismo. Si un día se quieren privados, lo que hace falta, por capas:
+
+- **Base**: una columna `visibility text not null default 'familia' check (visibility in
+  ('familia', 'solo_yo'))` y la policy de `select` con `visibility = 'familia' or created_by =
+  auth.uid()`; las de `update` y `delete`, igual. El `default` deja todo lo que hay como está.
+- **API**: `/api/documents/[id]/file` ya comprueba la ficha con el cliente del usuario antes de
+  usar el token del dueño, así que un privado ajeno daría 404 sin tocar la ruta. Hay que mirar
+  el aviso de caducidad del cron (va con la service role y contaría papeles privados de otro).
+- **Copia**: solo llevaría los privados de quien la descarga, que es lo que ya hace el store.
+- **Interfaz**: un selector en el sheet («Toda la familia» / «Solo yo») y una marca en la tarjeta.
+  Y decidir qué pasa con un privado al borrar la cuenta de quien lo subió (hoy la ficha se queda
+  para la familia).
 
 ## Documentos en Google Drive
 
@@ -1698,6 +1825,16 @@ de "2/5" — a nadie le importa haber comprado el 40 % de la compra. En la base 
   lo que hace falta va en una sola tarjeta blanca con un filete entre fila y fila, y el catálogo
   en un solo bloque plano; con una tarjeta por fila, diez cosas eran diez cajas con diez sombras
   y el ojo contaba bordes en vez de cosas.
+- **«Lo que falta», de todas las listas a la vez** (27-12-2026). Ir al súper era abrir la compra, volver,
+  abrir la farmacia, volver… Ahora Listas tiene dos vistas bajo el buscador, «Por lista» y «Lo que falta», y la
+  elegida va **en la URL** (`?vista=falta`): aguanta una recarga, Inicio puede enlazarla y la barra de abajo
+  sigue abriendo «Por lista». Cambiar de vista es `replace` y no deja pasos atrás. **No es una pantalla con su
+  propio estado**: agrupa `allListItems` (`selectLoQueFalta`) y pinta las filas de siempre, así que marcar,
+  las unidades, renombrar y mover son los mismos y lo que se hace aquí se ve en la lista y en Inicio. «Lo de
+  siempre» no sale: es el catálogo de cada lista, a un toque en la cabecera del grupo. Buscar aquí busca solo
+  en lo pendiente, y se dice. El `+` de esta vista apunta algo y **deja elegir la lista** (arranca en la de la
+  cesta, la que más tiene pendiente); en Inicio, en cambio, el `+` de la cesta sigue yendo directo a esa lista
+  sin preguntar, que es lo que lo hace de dos toques, y ahora lo dice a la vista en el sheet.
 - **El catálogo se pide con un `+`, no con un tic.** Un tic ahí diría "hecho", que en este modelo
   no significa nada. De ahí que `CircleCheck` y `CirclePlus` sean hermanos con las mismas medidas.
 - **El catálogo entra abierto.** Arrancaba plegado, con el argumento de que crece para siempre y
@@ -2452,14 +2589,16 @@ decidió, y lo que se descartó:
   sombra, que las demás secciones, y lo primero que se ve de la pantalla son los planes.
   `DayIllustration` se queda solo en el login y la portada. Desde `lg` el saludo se agranda y la línea
   de «Siguiente» ocupa lo que sobra; por debajo de `lg` no se pinta.
-- **El tiempo es `ChipTiempo forma="hoy"` dentro de `TiempoDeHoy`**: el dibujo, `🌡18°/14°` y, si
-  llueve, `💧57 %` y de cuándo a cuándo (`16–19 h`) —sin la palabra del estado, que ya dicen el
-  dibujo y el `aria-label`—, con los mismos iconos que Día y Semana. **En el móvil va
-  bajo el saludo**, sin píldora ni fondo (ya está sobre la tarjeta blanca), en **dos líneas**, las
-  temperaturas encima y más grandes y la lluvia debajo; desde `lg`, una sola línea bajo el saludo. Es un único marcado con variantes `max-lg:` y no
-  dos (`data-tiempo` tiene que ser único). Antes decía `Lluvia 16–19 h` **sin porcentaje**, que no
-  es lo que se pide en el resto de la app. El porcentaje del día solo desde el 20 %: aquí el sitio
-  es lo que falta y un «3 %» no es algo que saber hoy. Sin ciudad, o con el proveedor caído, **no
+- **El tiempo es `ChipTiempo forma="hoy"` dentro de `TiempoDeHoy`**: el dibujo, «Madrid · Máx. 18° ·
+  Mín. 14°» y, si llueve, «Lluvia posible de 16 a 19 h · Hasta 57 %» —sin la palabra del estado, que ya
+  dicen el dibujo y el `aria-label`—. **En el móvil tiene su propia fila** bajo el saludo y el `+`
+  (27-12-2026), de lado a lado y tocable entera (abre el sheet del tiempo de hoy), con una tercera línea
+  **solo si un plan con hora cae en un tramo de lluvia**: «Coincide con Reunión de vecinos a las 18:30», o
+  «Coincide con 2 planes» (los nombres, en el sheet). La ciudad es lo que se recorta si no cabe; las
+  temperaturas y la hora, nunca. Desde `lg` va junto al saludo, como antes. Es un único marcado (la
+  cabecera es una rejilla en el móvil y `display: contents` hace que el saludo y el tiempo caigan en ella).
+  El porcentaje sin tramos solo desde el 20 %: aquí el sitio es lo que falta y un «3 %» no es algo que
+  saber hoy. Sin ciudad, o con el proveedor caído, **no
   sale nada**; con ciudad reserva su fila desde el primer pintado.
 - **Un día sin planes ni tareas, en escritorio** (24-12-2026, «¿no se puede dejar mejor estéticamente?»): la columna de
   planes mide lo que la de Comidas, y el mensaje de calma pequeño y a media altura la dejaba casi vacía. Ahora lleva su

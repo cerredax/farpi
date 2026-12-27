@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { columnasALaVista, partirEventosDelDia, planesConLluvia, primeraALaVista, rangoHorario, repartirSolapados, tramoDeLluviaDelPlan, tramoDelEvento, MINUTOS_DIA } from '@/lib/timeline'
+import { columnasALaVista, lluviaDelPlan, partirEventosDelDia, planesConLluvia, primeraALaVista, rangoHorario, repartirSolapados, tramoDeLluviaDelPlan, tramoDelEvento, MINUTOS_DIA } from '@/lib/timeline'
 import type { TiempoDeLaHora } from '@/lib/tiempo'
 import { HORAS_MINIMAS_AGENDA } from '@/lib/constants'
 import { event } from './fixtures'
@@ -264,6 +264,36 @@ test.describe('tramoDeLluviaDelPlan / planesConLluvia', () => {
 
   test('un plan sin hora de fin ocupa su hora: a las 8:30 coincide con el de la mañana', () => {
     expect(tramoDeLluviaDelPlan(event({ start_at: `${DIA}T08:30:00` }), DIA, HORAS)).toEqual({ desde: 8, hasta: 9 })
+  })
+
+  test('lluviaDelPlan: si empieza con la lluvia en marcha, la probabilidad de su hora', () => {
+    const conCambio = HORAS.map(h => h.hora === 18 ? { ...h, lluvia: 45 } : h)
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T18:30:00` }), DIA, conCambio)).toEqual({ tipo: 'a-la-hora', lluvia: 45 })
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T17:00:00` }), DIA, conCambio)).toEqual({ tipo: 'a-la-hora', lluvia: 60 })
+  })
+
+  test('lluviaDelPlan: si la lluvia empieza después, el trozo del plan que cae en ella', () => {
+    // De 16:00 a 17:30: llueve desde las 17, y el plan acaba a mitad de esa hora.
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T16:00:00`, end_at: `${DIA}T17:30:00` }), DIA, HORAS))
+      .toEqual({ tipo: 'franja', tramos: [{ desde: 17, hasta: 18 }], maxima: 60 })
+    // De 15:00 a 22:00: el tramo entero, que acaba antes que el plan.
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T15:00:00`, end_at: `${DIA}T22:00:00` }), DIA, HORAS))
+      .toEqual({ tipo: 'franja', tramos: [{ desde: 17, hasta: 19 }], maxima: 60 })
+  })
+
+  test('lluviaDelPlan: un plan largo en un día de lluvia que va y viene dice los dos tramos', () => {
+    const variable = HORAS.map(h => h.hora === 17 ? { ...h, lluvia: 45 } : h.hora === 18 ? { ...h, lluvia: 80 } : h)
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T07:30:00`, end_at: `${DIA}T20:00:00` }), DIA, variable))
+      .toEqual({ tipo: 'franja', tramos: [{ desde: 8, hasta: 9 }, { desde: 17, hasta: 19 }], maxima: 80 })
+  })
+
+  test('lluviaDelPlan: nunca el porcentaje del día, y nada sin tramo, sin horas o todo el día', () => {
+    // El día puede tener un 90 %; a la comida de las 13 (5 %) no se le dice nada.
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T13:00:00` }), DIA, HORAS)).toBeNull()
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T18:30:00` }), DIA, undefined)).toBeNull()
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T00:00:00`, all_day: true }), DIA, HORAS)).toBeNull()
+    // Sin dato en ninguna hora no hay tramo.
+    expect(lluviaDelPlan(event({ start_at: `${DIA}T18:30:00` }), DIA, HORAS.map(h => ({ ...h, lluvia: null })))).toBeNull()
   })
 
   test('planesConLluvia: solo los que coinciden, en orden, y nada de otro día', () => {

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import {
   construirExportacion,
+  datosDeLasCategorias,
   nombreDeArchivo,
   resumenDeExportacion,
   VERSION_EXPORT,
@@ -84,7 +85,43 @@ test.describe('contenido de la copia', () => {
   })
 })
 
+test.describe('categorías de la copia', () => {
+  const llena = datos({
+    events: [{ id: 'e1' }] as never, tasks: [{ id: 't1' }] as never,
+    lists: [{ id: 'l1' }] as never, listItems: [{ id: 'i1' }] as never,
+    notes: [{ id: 'n1' }] as never, expenses: [{ id: 'g1' }] as never,
+    documents: [{ id: 'd1' }] as never, members: [{ id: 'm1' }] as never,
+  })
+
+  test('por defecto van todas, y la copia dice cuáles', () => {
+    const e = construirExportacion(llena)
+    expect(e.categorias).toEqual(['calendario', 'tareas', 'listas', 'comidas', 'notas', 'finanzas', 'documentos'])
+    expect(e.datos.notes).toHaveLength(1)
+  })
+
+  test('lo que no se elige va vacío y la lista lo distingue de «no había nada»', () => {
+    const e = construirExportacion(llena, new Date(), ['calendario', 'listas'])
+    expect(e.categorias).toEqual(['calendario', 'listas'])
+    expect(e.datos.events).toHaveLength(1)
+    expect(e.datos.list_items).toHaveLength(1)
+    expect(e.datos.notes).toEqual([])
+    expect(e.datos.expenses).toEqual([])
+    expect(e.datos.documents).toEqual([])
+  })
+
+  test('la familia y sus personas van siempre, aunque no se elija nada', () => {
+    const e = construirExportacion(llena, new Date(), [])
+    expect(e.datos.families).toHaveLength(1)
+    expect(e.datos.family_members).toHaveLength(1)
+    expect(resumenDeExportacion(datosDeLasCategorias(llena, []))).toBe('1 persona')
+  })
+})
+
 test.describe('nombre del archivo', () => {
+  test('la cifrada se distingue en el nombre', () => {
+    expect(nombreDeArchivo('Casa', new Date(2026, 7, 27, 10, 0), true)).toBe('farpi-casa-2026-08-27.cifrada.json')
+  })
+
   const ahora = new Date(2026, 7, 27, 10, 0)
 
   test('lleva el nombre de la familia sin tildes ni espacios, y la fecha', () => {

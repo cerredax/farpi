@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { abrirBloque, elegirVista } from './vistas'
+import { descifrarCopia, ErrorDeCopia } from '../src/lib/copia-cifrada'
 
 // Recorre las pantallas en modo demo y verifica que cargan sin errores de
 // consola ni excepciones no capturadas.
@@ -715,8 +716,15 @@ test('la copia de seguridad se descarga y lleva los datos de la familia', async 
   await page.getByRole('link', { name: 'Cuenta' }).click()
   await page.waitForTimeout(500)
 
+  // Sin cifrar hay que pedirlo: el sheet abre en «cifrada» y el botón lo dice.
+  await page.getByRole('button', { name: 'Preparar una copia' }).click()
+  const hoja = page.getByRole('dialog', { name: 'Copia de seguridad' })
+  await expect(hoja.getByRole('button', { name: 'Descargar la copia cifrada' })).toBeVisible()
+  await hoja.getByLabel('Sin cifrar').check()
+  await expect(hoja.getByText(/cualquiera que llegue a él/)).toBeVisible()
+
   const descarga = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Descargar una copia de todo' }).click()
+  await hoja.getByRole('button', { name: 'Descargar sin cifrar' }).click()
   const archivo = await descarga
 
   // El nombre lleva la familia y la fecha local.
@@ -725,7 +733,7 @@ test('la copia de seguridad se descarga y lleva los datos de la familia', async 
   const ruta = await archivo.path()
   const contenido = JSON.parse(readFileSync(ruta, 'utf8'))
 
-  expect(contenido.farpi_export).toBe(1)
+  expect(contenido.farpi_export).toBe(2)
   expect(contenido.familia.nombre).toBeTruthy()
   // Los datos demo tienen documentos, eventos y personas: si alguno viene vacío,
   // es que el store no llegó a la exportación.
@@ -738,6 +746,47 @@ test('la copia de seguridad se descarga y lleva los datos de la familia', async 
   for (const prohibido of ['refresh_token', 'access_token', 'storage_connections', 'p256dh']) {
     expect(bruto).not.toContain(prohibido)
   }
+})
+
+// La copia cifrada, de punta a punta: se eligen categorías, se cifra en el
+// navegador y el archivo descargado se abre aquí con la misma función que usa el
+// script de recuperación. Con la clave buena sale la copia; con otra, no.
+test('la copia cifrada se abre con su clave y solo lleva lo elegido', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByRole('link', { name: 'Cuenta' }).click()
+  await page.getByRole('button', { name: 'Preparar una copia' }).click()
+  const hoja = page.getByRole('dialog', { name: 'Copia de seguridad' })
+
+  // Sin notas ni finanzas: el resumen de antes de descargar ya no las cuenta.
+  await hoja.getByLabel('Notas').uncheck()
+  await hoja.getByLabel('Finanzas').uncheck()
+  await expect(hoja.locator('[data-resumen-copia]')).not.toContainText(/notas?|apuntes?/)
+  await expect(hoja.getByText(/no los archivos/)).toBeVisible()
+
+  // Una clave corta o que no coincide no descarga nada y dice por qué.
+  await hoja.getByLabel('Clave de la copia').fill('corta')
+  await hoja.getByLabel('Repite la clave').fill('corta')
+  await hoja.getByRole('button', { name: 'Descargar la copia cifrada' }).click()
+  await expect(hoja.getByText(/al menos 10 caracteres/)).toBeVisible()
+
+  const clave = 'una frase de prueba larga'
+  await hoja.getByLabel('Clave de la copia').fill(clave)
+  await hoja.getByLabel('Repite la clave').fill(clave)
+  const descarga = page.waitForEvent('download')
+  await hoja.getByRole('button', { name: 'Descargar la copia cifrada' }).click()
+  const archivo = await descarga
+  expect(archivo.suggestedFilename()).toMatch(/^farpi-.+-\d{4}-\d{2}-\d{2}\.cifrada\.json$/)
+  // Al terminar, la clave no se queda escrita en el formulario.
+  await expect(hoja.getByLabel('Clave de la copia')).toHaveValue('')
+
+  const bruto = readFileSync(await archivo.path(), 'utf8')
+  expect(bruto).not.toContain('Familia de Carlos')
+  const copia = JSON.parse(await descifrarCopia(bruto, clave))
+  expect(copia.categorias).toEqual(['calendario', 'tareas', 'listas', 'comidas', 'documentos'])
+  expect(copia.datos.events.length).toBeGreaterThan(0)
+  expect(copia.datos.notes).toEqual([])
+  expect(copia.datos.expenses).toEqual([])
+  await expect(descifrarCopia(bruto, 'otra frase cualquiera')).rejects.toBeInstanceOf(ErrorDeCopia)
 })
 
 // Los archivos viven en el Google Drive de quien los sube, pero en modo demo no
@@ -1136,18 +1185,13 @@ test('las unidades de la compra se cambian desde la fila', async ({ page }) => {
   await expect(menos).toHaveCount(0)
 })
 
-// En Inicio se ven las primeras cosas de la cesta principal y el resto se pliega por
-// cesta. Cada ítem dice sus unidades si pasan de una: "Pñales talla 1 ×2". Lo que
-// **no** se pone es el total por cesta, que se probó y se quitó el 04-08-2026: el
-// número no decidía nada y pegado al nombre de la lista se leía como parte de él,
-// "Casa 2".
+// En Inicio se ven las primeras cosas de la cesta principal; cada ítem dice sus
+// unidades si pasan de una: "Fruta y verdura ×2". Lo que **no** se pone es el total
+// por cesta, que se probó y se quitó el 04-08-2026: el número no decidía nada y
+// pegado al nombre de la lista se leía como parte de él, "Casa 2".
 test('en Inicio, cada ítem dice sus unidades', async ({ page }) => {
   await page.goto('/home')
   await page.waitForTimeout(1000)
-
-  // La sección abre plegada, con su botón «Ver todas las listas».
-  const cestas = page.getByRole('button', { name: 'Ver todas las listas', expanded: false })
-  await cestas.click()
 
   // Acotado a su sección: fuera de ella hay más sitios donde sale la compra, y
   // buscar el texto suelto engancharía el primero que aparezca.
@@ -1159,37 +1203,6 @@ test('en Inicio, cada ítem dice sus unidades', async ({ page }) => {
 
   // Y un ítem de uno no escribe nada: "×1" diría lo que ya dice la fila.
   await expect(seccion.getByText('Café y leche', { exact: false }).first()).not.toContainText('×')
-})
-
-// Desplegado, cada ítem va bajo el nombre de su cesta y no en una lista corrida
-// (04-09-2026): iban todos seguidos repitiendo debajo de cada uno el nombre de su
-// lista, así que la compra y la farmacia se leían como una cosa sola.
-test('en Inicio, lo que falta va por cestas y el nombre de la lista se dice una vez', async ({ page }) => {
-  await page.goto('/home')
-  await page.waitForTimeout(1000)
-
-  await page.getByRole('button', { name: 'Ver todas las listas', expanded: false }).click()
-
-  const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
-
-  // El nombre de la cesta, una vez y como encabezado de su grupo.
-  await expect(seccion.getByRole('heading', { name: 'Casa', exact: true })).toHaveCount(1)
-  await expect(seccion.getByRole('heading', { name: 'Compra', exact: true })).toHaveCount(1)
-
-  // Y la fila del ítem se queda con lo que falta: ya no repite su lista.
-  const fila = seccion.locator('li').filter({ hasText: 'Papel de cocina' })
-  await expect(fila).toHaveCount(1)
-  await expect(fila).not.toContainText('Casa')
-
-  // Abierto, el botón de plegar ya no repite los nombres de las cestas: los dice
-  // cada grupo encima de lo suyo, y arriba quedaría la lista de listas dos veces.
-  const plegar = seccion.getByRole('button', { name: 'Plegar las listas' })
-  await expect(plegar).toBeVisible()
-  await expect(plegar).toHaveText('')
-
-  // Y al plegarlo vuelve el botón «Ver todas las listas».
-  await plegar.click()
-  await expect(seccion.getByRole('button', { name: 'Ver todas las listas', expanded: false })).toBeVisible()
 })
 
 // Un plan terminado se puede desplegar y editar desde Inicio.

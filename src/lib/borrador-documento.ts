@@ -1,6 +1,8 @@
 import type { DocumentDraft } from '@/types'
 
-const CLAVE = 'farpi_borrador_documento'
+/** Exportada para que cerrar sesión la borre (`sesion-local.ts`). */
+export const CLAVE_BORRADOR_DOCUMENTO = 'farpi_borrador_documento'
+const CLAVE = CLAVE_BORRADOR_DOCUMENTO
 
 /**
  * Lo que hubiera escrito en el sheet de subir un documento, guardado mientras se

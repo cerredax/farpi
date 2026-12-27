@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import {
   avisoDeEvento, avisoDelDia, avisosDeEventoPendientes, datosSegunPreferencias, esLaHoraDelAviso, fraseDeLoDeHoy, fraseDeLoQueCaduca,
   horaDelPlan, MARGEN_DEL_AVISO_MS, momentoDelAvisoDeEvento, preferenciasValidas, tituloDelAviso,
+  AVISO_SIN_CONTENIDO, cargaDelAviso, COLUMNA_DE_PREFERENCIA, PREFERENCIAS_POR_DEFECTO,
 } from '@/lib/reminders'
 import type { DatosDelAviso, EventoConAviso, PlanDelAviso } from '@/lib/reminders'
 
@@ -350,5 +351,50 @@ test.describe('preferenciasValidas', () => {
   test('ignora claves desconocidas, que no llegan a ninguna columna', () => {
     expect(preferenciasValidas({ resumen: true, user_id: 'otro' })).toEqual({ resumen: true })
     expect(preferenciasValidas({ user_id: 'otro' })).toBeNull()
+  })
+
+  test('ocultar el contenido es una preferencia más, y va a su columna', () => {
+    expect(preferenciasValidas({ ocultar: true })).toEqual({ ocultar: true })
+    expect(COLUMNA_DE_PREFERENCIA.ocultar).toBe('hide_content')
+    expect(PREFERENCIAS_POR_DEFECTO.ocultar).toBe(false)
+  })
+})
+
+// ─── El contenido oculto en la pantalla de bloqueo ────────────────────────────
+//
+// Los tres avisos de verdad, armados como los arma el cron con datos inventados,
+// y con el contenido oculto: ni nombres, ni planes, ni horas, ni el tipo (que
+// pondría una tarta delante). Ningún aviso se envía: se mira la carga.
+test.describe('cargaDelAviso', () => {
+  const AHORA = new Date('2026-06-17T05:00:00Z')
+  const resumen = avisoDelDia({
+    felicitacion: 'Hoy Leo cumple 5 años.', cumplesDeManana: 'Mañana Ana cumple 40 años.',
+    planes: [plan('Reunión del cole', '18:30')], tareas: 2, documentosVencidos: 1, documentosPorVencer: 0,
+  }, AHORA, MADRID)
+  const evento = avisoDeEvento({ id: 'e1', title: 'Dentista de Lucía', start_at: '2026-06-17T15:00:00Z', remind_before_minutes: 30 }, MADRID)
+
+  const cargas = [
+    { ...resumen, url: '/home', tipo: 'dia' as const },
+    { ...resumen, url: '/home', tipo: 'cumple' as const },
+    { ...evento, url: '/calendar', tipo: 'evento' as const },
+  ]
+
+  test('sin ocultar, la carga va tal cual', () => {
+    for (const carga of cargas) expect(cargaDelAviso(carga, false)).toBe(carga)
+  })
+
+  test('ocultando, todos dicen lo mismo y nada del contenido', () => {
+    for (const carga of cargas) {
+      const oculta = cargaDelAviso(carga, true)
+      expect(oculta).toEqual({ ...AVISO_SIN_CONTENIDO, url: carga.url })
+      const bruto = JSON.stringify(oculta)
+      for (const delatora of ['Leo', 'Ana', 'Reunión', '18:30', 'Dentista', 'Lucía', 'cumple', 'evento']) {
+        expect(bruto).not.toContain(delatora)
+      }
+    }
+  })
+
+  test('el texto genérico es el acordado', () => {
+    expect(AVISO_SIN_CONTENIDO.body).toBe('Tienes un recordatorio de Farpi.')
   })
 })

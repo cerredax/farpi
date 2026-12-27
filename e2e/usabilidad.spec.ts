@@ -411,8 +411,8 @@ test.describe('el tiempo del día elegido', () => {
     await elegirVista(page, 'Agenda')
     // Solo las visibles: el panel del día del mes sigue en el DOM, escondido, con sus propias filas.
     const fila = (titulo: string) => page.locator('main button:visible', { hasText: titulo }).first()
-    // 18:30, dentro de la lluvia de 17 a 19.
-    await expect(fila('Reunión de vecinos').locator('[data-posible-lluvia]')).toHaveText(t.posibleLluvia)
+    // 18:30, dentro de la lluvia de 17 a 19: la probabilidad de esa hora, no la del día.
+    await expect(fila('Reunión de vecinos').locator('[data-posible-lluvia]')).toHaveText(t.lluviaALaHora(57, '18:30'))
     // 10:30, entre los dos tramos: el día llueve, pero no a esa hora.
     await expect(fila('Pediatra de Cris').locator('[data-posible-lluvia]')).toHaveCount(0)
     // El viernes 19 tiene horas sin dato de lluvia: no hay tramo que atribuir.
@@ -487,6 +487,111 @@ test.describe('el tiempo del día elegido', () => {
       }
     })
   }
+})
+
+test.describe('la lluvia y los planes de hoy, con la previsión de la demo', () => {
+  // La demo del miércoles 17-06-2026: máxima 18, mínima 14 y lluvia de 16 a 19 al 57 %; la reunión de vecinos, a las
+  // 18:30. Sin `CLAVE_TIEMPO_DE_EJEMPLO`: es la previsión de demo de siempre.
+  const t = es.calendario.tiempo
+  const LLUVIA = `${t.lluviaPosible(t.tramo(16, 19))} · ${t.hasta(57)}`
+
+  async function preparar(page: Page, datos: Record<string, unknown> = {}, ciudad: string | null = 'Madrid') {
+    await sembrarDemo(page, {
+      families: [{ ...db.families[0], weather_city: ciudad, weather_lat: ciudad ? 40.42 : null, weather_lon: ciudad ? -3.7 : null }],
+      ...datos,
+    })
+    await page.clock.setFixedTime(A_LAS('09:40'))
+  }
+
+  /** Una previsión de ejemplo para hoy: las horas con la lluvia que se diga, y el resto del día seco. */
+  async function conLluvia(page: Page, lluviaDe: (hora: number) => number | null) {
+    const dias = previsionDeDemo(new Date(2026, 5, 17))
+    const horas = horasDeDemoDe(dias).map(h => h.fecha === '2026-06-17' ? { ...h, lluvia: lluviaDe(h.hora) } : h)
+    const maxima = Math.max(...horas.filter(h => h.fecha === '2026-06-17').map(h => h.lluvia ?? 0))
+    dias[0] = { ...dias[0], lluvia: maxima }
+    await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE_TIEMPO_DE_EJEMPLO, JSON.stringify({ dias, horas })] as const)
+  }
+
+  const fila = (page: Page, titulo: string) => page.locator('main button:visible', { hasText: titulo }).first()
+
+  test('Inicio: la ciudad, máxima y mínima, cuándo llueve hasta cuánto, y que coincide con la reunión de las 18:30', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/home')
+    const tiempo = page.locator('[data-ver-tiempo-de-hoy]')
+    await expect(tiempo.locator('[data-ciudad-del-tiempo]')).toHaveText('Madrid')
+    await expect(tiempo.locator('[data-temperaturas-de-hoy]')).toHaveText(`· ${t.maximaCorta(18)} · ${t.minimaCorta(14)}`)
+    await expect(tiempo.locator('[data-lluvia-de-hoy]')).toHaveText(LLUVIA)
+    await expect(tiempo.locator('[data-coincide-con-lluvia]')).toHaveText(`${t.coincideCon} Reunión de vecinos ${t.aLas('18:30')}`)
+    // Lo mismo a oídas, y el `+` sigue arriba a la derecha, en la fila del saludo.
+    await expect(tiempo).toHaveAttribute('aria-label', new RegExp(`${t.coincideCon} Reunión de vecinos ${t.aLas('18:30')}\\.`))
+    const mas = (await page.getByRole('button', { name: 'Apuntar algo', exact: true }).boundingBox())!
+    const fila1 = (await tiempo.boundingBox())!
+    expect(fila1.y, 'el tiempo, en su propia fila bajo el `+`').toBeGreaterThanOrEqual(mas.y + mas.height - 1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+
+  test('con dos planes en la lluvia, Inicio los cuenta y la agenda dice cuándo coincide cada uno', async ({ page }) => {
+    // De 15:00 a 17:30: empieza en seco y la lluvia llega a las 16, así que se dice el trozo que cae en ella.
+    await preparar(page, { events: [...db.events, event({ id: 'u-partido', title: 'Partido de Cris', start_at: '2026-06-17T15:00:00', end_at: '2026-06-17T17:30:00' })] })
+    await page.goto('/home')
+    await expect(page.locator('[data-coincide-con-lluvia]')).toHaveText(t.coincidenPlanes(2))
+    await page.goto('/calendar')
+    await elegirVista(page, 'Agenda')
+    await expect(fila(page, 'Reunión de vecinos').locator('[data-posible-lluvia]')).toHaveText(t.lluviaALaHora(57, '18:30'))
+    await expect(fila(page, 'Partido de Cris').locator('[data-posible-lluvia]')).toHaveText(t.lluviaEnLaFranja(t.tramo(16, 18), 57))
+    await expect(fila(page, 'Pediatra de Cris').locator('[data-posible-lluvia]')).toHaveCount(0)
+  })
+
+  test('Semana en el móvil: «18° · 57 %» con el signo, sin quitarle sitio a las tareas, y al tocar el día, la mínima y los tramos', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/calendar')
+    const hoy = page.locator('[data-columna-pegada="2026-06-17"]')
+    await expect(hoy).toContainText('18°')
+    await expect(hoy.locator('[data-lluvia-columna]')).toHaveText('· 57 %')
+    const lluvia = (await hoy.locator('[data-lluvia-columna]').boundingBox())!
+    const tareas = (await hoy.getByRole('button', { name: /^Ver las 2 tareas/ }).boundingBox())!
+    expect(lluvia.x + lluvia.width, 'la lluvia no pisa la casilla de las tareas').toBeLessThanOrEqual(tareas.x)
+    expect(tareas.width).toBeGreaterThanOrEqual(44)
+    await hoy.getByRole('button', { name: /^Elegir miércoles, 17 de junio y ver su tiempo/ }).click()
+    const hoja = page.getByRole('dialog', { name: t.tituloDeHoy })
+    await expect(hoja.locator('[data-temperaturas]')).toHaveText(`${t.maxima(18)} · ${t.minima(14)}`)
+    await expect(hoja.locator('[data-lluvia-del-sheet]')).toHaveText(LLUVIA)
+  })
+
+  test('lluvia que va y viene con porcentajes que cambian: el de la hora del plan, y los dos tramos en Inicio', async ({ page }) => {
+    await preparar(page)
+    await conLluvia(page, hora => hora === 8 ? 45 : hora === 17 ? 45 : hora === 18 ? 80 : 5)
+    await page.goto('/home')
+    await expect(page.locator('[data-lluvia-de-hoy]')).toHaveText(`${t.lluviaPosible(t.dosTramos(8, 9, 17, 19))} · ${t.hasta(80)}`)
+    await page.goto('/calendar')
+    await elegirVista(page, 'Agenda')
+    // La reunión empieza a las 18:30, en la hora del 80 %: ese es el suyo, no el 45 de las 17.
+    await expect(fila(page, 'Reunión de vecinos').locator('[data-posible-lluvia]')).toHaveText(t.lluviaALaHora(80, '18:30'))
+  })
+
+  test('un día sin lluvia no inventa avisos', async ({ page }) => {
+    await preparar(page)
+    await conLluvia(page, () => 5)
+    await page.goto('/home')
+    await expect(page.locator('[data-ver-tiempo-de-hoy]')).toBeVisible()
+    await expect(page.locator('[data-lluvia-de-hoy]')).toHaveCount(0)
+    await expect(page.locator('[data-coincide-con-lluvia]')).toHaveCount(0)
+    await page.goto('/calendar')
+    await expect(page.locator('[data-columna-pegada="2026-06-17"] [data-lluvia-columna]')).toHaveCount(0)
+    await elegirVista(page, 'Agenda')
+    await expect(page.locator('[data-posible-lluvia]')).toHaveCount(0)
+  })
+
+  test('sin ciudad no hay tiempo en ningún sitio, ni hueco', async ({ page }) => {
+    await preparar(page, {}, null)
+    await page.goto('/home')
+    await expect(page.getByText('Buenos días')).toBeVisible()
+    await expect(page.locator('[data-ver-tiempo-de-hoy]')).toHaveCount(0)
+    await page.goto('/calendar')
+    await expect(page.locator('[data-columna-pegada="2026-06-17"] [data-tiempo]')).toHaveCount(0)
+    await elegirVista(page, 'Agenda')
+    await expect(page.locator('[data-posible-lluvia]')).toHaveCount(0)
+  })
 })
 
 test.describe('de Inicio al calendario, con el día elegido', () => {

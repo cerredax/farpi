@@ -26,8 +26,44 @@ import { textosDelNavegador, type Diccionario } from './i18n'
  * vuelta está escrito en `docs/project-status.md`.
  */
 
-/** Sube si cambia la forma del archivo, para que un JSON viejo se reconozca. */
-export const VERSION_EXPORT = 1
+/**
+ * Sube si cambia la forma del archivo, para que un JSON viejo se reconozca.
+ *
+ * 2 (27-12-2026): la copia puede llevar solo algunas categorías, y dice cuáles en
+ * `categorias`. Una tabla vacía en una copia de la versión 2 puede ser que no
+ * había nada **o** que no se eligió: lo dice esa lista, no la tabla.
+ */
+export const VERSION_EXPORT = 2
+
+/**
+ * Lo que se puede dejar fuera de una copia. La familia, sus personas y las
+ * invitaciones van siempre: son a quién apunta todo lo demás (`member_id`,
+ * `child_id`), y una copia sin ellas no se puede volver a encajar.
+ */
+export const CATEGORIAS_DE_COPIA = ['calendario', 'tareas', 'listas', 'comidas', 'notas', 'finanzas', 'documentos'] as const
+export type CategoriaDeCopia = (typeof CATEGORIAS_DE_COPIA)[number]
+
+/** Los datos con las categorías que no se eligieron vaciadas. No toca el original. */
+export function datosDeLasCategorias(datos: DatosParaExportar, categorias: readonly CategoriaDeCopia[]): DatosParaExportar {
+  const con = new Set(categorias)
+  return {
+    family: datos.family,
+    members: datos.members,
+    invites: datos.invites,
+    kids: datos.kids,
+    events: con.has('calendario') ? datos.events : [],
+    tasks: con.has('tareas') ? datos.tasks : [],
+    lists: con.has('listas') ? datos.lists : [],
+    listItems: con.has('listas') ? datos.listItems : [],
+    meals: con.has('comidas') ? datos.meals : [],
+    notes: con.has('notas') ? datos.notes : [],
+    fixedEntries: con.has('finanzas') ? datos.fixedEntries : [],
+    budgets: con.has('finanzas') ? datos.budgets : [],
+    expenses: con.has('finanzas') ? datos.expenses : [],
+    quotes: con.has('finanzas') ? datos.quotes : [],
+    documents: con.has('documentos') ? datos.documents : [],
+  }
+}
 
 /** Lo que el store tiene y va a la copia. Los nombres son los de las tablas. */
 export interface DatosParaExportar {
@@ -52,6 +88,8 @@ export interface Exportacion {
   farpi_export: number
   exportado_el: string
   familia: { id: string; nombre: string }
+  /** Qué categorías se eligieron. La familia y sus personas van siempre. */
+  categorias: CategoriaDeCopia[]
   aviso: string
   datos: {
     families: Family[]
@@ -86,11 +124,17 @@ export interface Exportacion {
  * ficha, con `storage_path` y `storage_owner`, que es lo que permite volver a
  * encajarlos.
  */
-export function construirExportacion(datos: DatosParaExportar, ahora: Date = new Date()): Exportacion {
+export function construirExportacion(
+  todos: DatosParaExportar,
+  ahora: Date = new Date(),
+  categorias: readonly CategoriaDeCopia[] = CATEGORIAS_DE_COPIA,
+): Exportacion {
+  const datos = datosDeLasCategorias(todos, categorias)
   return {
     farpi_export: VERSION_EXPORT,
     exportado_el: ahora.toISOString(),
     familia: { id: datos.family.id, nombre: datos.family.name },
+    categorias: CATEGORIAS_DE_COPIA.filter(c => categorias.includes(c)),
     aviso: 'Los archivos de los documentos no están en este archivo: viven en el Google Drive de quien los subió. Aquí está su ficha, con la referencia para volver a encontrarlos.',
     datos: {
       families: [datos.family],
@@ -119,9 +163,9 @@ export function construirExportacion(datos: DatosParaExportar, ahora: Date = new
  * la casa para las fechas familiares: a las 00:30 de un martes, la de UTC sería
  * lunes y la copia parecería del día anterior.
  */
-export function nombreDeArchivo(nombreFamilia: string, ahora: Date = new Date()): string {
+export function nombreDeArchivo(nombreFamilia: string, ahora: Date = new Date(), cifrada = false): string {
   const nombre = safeFileName(nombreFamilia || 'familia')
-  return `farpi-${nombre}-${getLocalDateString(ahora)}.json`
+  return `farpi-${nombre}-${getLocalDateString(ahora)}${cifrada ? '.cifrada' : ''}.json`
 }
 
 /**

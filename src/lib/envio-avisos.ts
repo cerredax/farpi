@@ -13,18 +13,19 @@ interface Suscripcion {
   notify_events: boolean
 }
 
-export interface RepositorioAvisos {
+/** Genérico en la suscripción: lo que traiga de más (como `hide_content`) llega tal cual a `enviar`. */
+export interface RepositorioAvisos<S extends Suscripcion = Suscripcion> {
   miembros: (familias: string[]) => Promise<{ user_id: string; family_id: string }[]>
-  suscripciones: (usuarios: string[]) => Promise<Suscripcion[]>
+  suscripciones: (usuarios: string[]) => Promise<S[]>
   reclamar: (avisos: AvisoPendiente[]) => Promise<{ event_id: string; fire_at: string }[]>
   liberar: (aviso: AvisoPendiente) => Promise<void>
 }
 
 /** Consulta antes de reclamar: un fallo de lectura deja todos los avisos reintentables. */
-export async function enviarAvisosPendientes(
+export async function enviarAvisosPendientes<S extends Suscripcion>(
   pendientes: AvisoPendiente[],
-  repos: RepositorioAvisos,
-  enviar: (sub: Suscripcion, evento: AvisoPendiente['evento']) => Promise<'enviada' | 'caducada' | 'fallida'>,
+  repos: RepositorioAvisos<S>,
+  enviar: (sub: S, evento: AvisoPendiente['evento']) => Promise<'enviada' | 'caducada' | 'fallida'>,
 ) {
   const miembros = await repos.miembros([...new Set(pendientes.map(p => p.evento.family_id))])
   const usuarios = [...new Set(miembros.map(m => m.user_id))]

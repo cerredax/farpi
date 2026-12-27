@@ -17,6 +17,13 @@ los ve igual sin conectar nada. La UI consume la frontera de repositorios y elig
 real o mock según `IS_DEMO_MODE`; el modo demo sigue funcionando como fallback y como entorno de
 pruebas (e2e).
 
+**Demo interactiva (27-12-2026).** Al abrirla por primera vez o reiniciarla desde
+Ajustes, Inicio muestra dos planes, una tarea diaria, el menú y una previsión
+simulada para Madrid con lluvia durante la reunión de vecinos. Hay 13 productos
+pendientes en seis listas, gastos del mes y un DNI que caduca en 14 días. La
+demo guarda los cambios en el navegador. Las pruebas y las capturas conservan
+la semana del 17 de junio de 2026.
+
 La base está validada con `node scripts/validate-rls.mjs`: **211/211** (15-10-2026). **Lo que queda
 no es código de producto**: pruebas que piden un aparato delante, decisiones sin tomar,
 funcionalidades que no existen y los pasos de Google Play. La lista entera, en «Siguiente paso
@@ -124,8 +131,14 @@ recomendado».
     máxima y mínima con su nombre, la lluvia por tramos, **los planes con hora que caen en un tramo**
     («Reunión de vecinos, a las 18:30, coincide con la lluvia de 17 a 19 h», `planesConLluvia`), «Ver por horas»
     (Día de hoy con las horas desplegadas) y Ajustes → Casa; no mueve la página ni cambia el día elegido en
-    «Esta semana». **En Agenda, un plan cuya hora pisa un tramo dice «Posible lluvia»** bajo su título; solo
-    con las horas del día, nunca por el porcentaje del día. En modo demo,
+    «Esta semana». **En Inicio, el tiempo tiene su propia fila** bajo el saludo y el `+` (27-12-2026):
+    «Madrid · Máx. 18° · Mín. 14°», «Lluvia posible de 16 a 19 h · Hasta 57 %» y, solo si un plan con hora cae
+    en un tramo, «Coincide con Reunión de vecinos a las 18:30» (con varios, «Coincide con 2 planes»).
+    **En Agenda, un plan que cae en la lluvia dice cuánto y cuándo** bajo su título: «Posible lluvia · 57 % a
+    las 18:30» con la probabilidad de la hora en que empieza, o el trozo que cae en ella si la lluvia llega con
+    el plan empezado («Posible lluvia de 16 a 18 h · hasta 57 %», `lluviaDelPlan`); solo con las horas del día,
+    nunca por el porcentaje del día. **La cabecera compacta de Semana en el móvil** dice «18° · 💧57 %», con el
+    signo, junto a la casilla de las tareas. En modo demo,
     `CLAVE_TIEMPO_DE_EJEMPLO` en `localStorage` sustituye la previsión de la demo para probar otros casos. El móvil de Inicio es compacto: la
     cabecera de la tarjeta, una fila por plan, la comida y la cena de un solo plato en una línea y filas de
     44 px en la compra y las tareas; a 390×844, con los datos de la demo, la tira de la semana y el rótulo
@@ -144,7 +157,12 @@ recomendado».
   vence y si se repite; las notas al final. El vencimiento es solo el campo de fecha; «Hoy» va en el
   salmón de hoy y el rojo queda para lo atrasado. Buscar enseña también las completadas. Una
   tarea que no se guarda no se pierde: el formulario espera y se queda abierto.
-- **Listas**: lo que falta arriba y lo ya comprado debajo como catálogo (se vuelve a pedir con un
+- **Listas**: dos vistas bajo el buscador (27-12-2026), **«Por lista»** (las tarjetas) y **«Lo que falta»**
+  (`/lists?vista=falta`): lo pendiente de todas las listas agrupado por lista, con las mismas filas
+  (`ListItemRow`) y sheets que dentro de una lista y del mismo estado del store. El `+` crea una lista en la
+  primera y apunta algo eligiendo la lista en la segunda; buscar en «Lo que falta» busca solo en lo pendiente.
+  En Inicio, «Ver todo lo que falta» sustituye al pliegue de la cesta y abre esa vista. Dentro de una lista:
+  lo que falta arriba y lo ya comprado debajo como catálogo (se vuelve a pedir con un
   `+`, no con un tic), cada grupo en una sola tarjeta con filetes entre filas. Las unidades se ven
   siempre (también el 1) y sumar una es «+1»; marcar dice el producto («“Pan de molde” ya no falta»)
   con «Deshacer». Las tarjetas del
@@ -329,17 +347,17 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1441 tests con el runner de Playwright** (único runner): **1009 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **432 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1513 tests con el runner de Playwright** (único runner): **1059 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **454 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
-  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `inicio.spec.ts` (la tarjeta del día, la semana,
+  `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
   cabecera pegada, la casilla y su confirmación desde Inicio, Tareas y Agenda, «N tareas», «Una
   tarea», el buscador con tareas, el tiempo de hoy en su sheet, de Inicio al día del calendario con
   cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
-  demás pantallas), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
+  demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1441 pruebas correctas y ninguna saltada** (27-12-2026),
+  Validación actual: suite completa con **1513 pruebas y ninguna saltada** (27-12-2026; `fijos.spec.ts` falló una vez con la máquina cargada y pasa suelto 3 de 3),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`
@@ -408,16 +426,52 @@ recomendado».
   Las RPCs de meses rechazan una familia nula.
 - **Next.js 16.5.1**; `sharp` 0.35.6 y `source-map-js` 1.3.0 en el lockfile.
   `npm audit --omit=dev` a cero (14-12-2026).
+- **Refuerzo del 27-12-2026** (en el código; lo de la base, **sin aplicar**, ver «Para retomar», 0):
+  - La regla del último admin aguanta operaciones simultáneas: las RPC de roles y de cerrar
+    familia bloquean la fila de la familia antes de contar.
+  - Borrar la cuenta va por la RPC `delete_account_families` (solo service role): todo o nada,
+    con cerrojo, y un reintento no se lleva nada más. Antes enseña qué familia se borra entera,
+    de cuál sales y qué pasa con los archivos de Drive, y se confirma escribiendo el correo, que
+    la ruta vuelve a comprobar. Cerrar una familia nombra la familia en el botón.
+  - La copia de seguridad se cifra por defecto en el navegador (PBKDF2-SHA-256 600.000 +
+    AES-256-GCM, `src/lib/copia-cifrada.ts`) con una clave que no sale del dispositivo, deja elegir
+    categorías y enseña el recuento antes de descargar. Sin cifrar hay que pedirlo.
+  - «Ocultar lo que dicen» por dispositivo: los tres avisos y la prueba dicen solo «Tienes un
+    recordatorio de Farpi». Tope de 10 dispositivos con avisos por cuenta.
+  - Cerrar sesión informa si no se cerró (sin red) y deja reintentar; al salir borra lo de la
+    cuenta en el navegador y las demás pestañas recargan. La ficha de un documento dice quién
+    puede verlo.
+  - CSP estricta (nonce + `strict-dynamic`) preparada para **ensayo** en modo solo informe
+    (`CSP_ESTRICTA=ensayo`, apagado por defecto). La que se aplica no ha cambiado.
 - **Abierto a propósito** (decisiones de producto o no compensan): el registro sigue abierto a
   cualquiera; `/api/invite` distingue por código de respuesta si un correo ya tiene cuenta; borrar
-  la cuenta no vuelve a pedir la contraseña; los avisos push enseñan el título de los planes con el
-  móvil bloqueado; dos admins que se quiten el rol a la vez podrían dejar la familia sin ninguno; y
-  `/api/push` no limita cuántas suscripciones tiene una persona. Sin revisar desde el código: los
-  ajustes del panel de Supabase que no son públicos y los de Vercel.
+  la cuenta no vuelve a pedir la contraseña (se confirma escribiendo el correo, que **no** verifica
+  quién es: lo sabe cualquiera con la sesión abierta). Sin revisar desde el código: los ajustes del
+  panel de Supabase que no son públicos y los de Vercel.
+
+### Copia de seguridad: cómo se abre
+
+- **Sin cifrar** (`farpi-<familia>-<fecha>.json`): un JSON legible con `farpi_export: 2`,
+  `categorias` (lo elegido; una tabla vacía de una categoría no elegida no significa «no había nada»)
+  y `datos`, con las filas de cada tabla y sus ids.
+- **Cifrada** (`….cifrada.json`): `node scripts/descifrar-copia.mjs <archivo> > copia.json` pide la
+  clave y saca el JSON de arriba (Node 22.18 o posterior). Sin Node, el formato es estándar: PBKDF2
+  con SHA-256 y las `kdf.iteraciones` del archivo sobre la clave (UTF-8) y `kdf.sal` (base64, 16
+  bytes) da una clave AES-256; con ella, AES-GCM sobre `datos` (base64, la etiqueta de 16 bytes al
+  final) con `cifrado.iv` (base64, 12 bytes) y, como datos adicionales, el JSON
+  `[formato, version, "PBKDF2", "SHA-256", iteraciones, sal, "AES-GCM", iv]` en ese orden. Sin la
+  clave no se abre: no hay copia de ella en ningún sitio.
+- **Reponer** sigue siendo a mano: no hay restauración en la app. Con el JSON delante, las filas se
+  insertan tabla a tabla con el cliente de servicio respetando el orden de las claves ajenas
+  (`families`, `family_members`, `children`, y después el resto). Los archivos de los documentos no
+  están en la copia: siguen en el Drive de quien los subió y la ficha lleva `storage_path` para
+  volver a encajarlos.
 
 ### Validación Supabase
 
-Sin pendientes. Última pasada: **226/226** (23-12-2026), con la ciudad del tiempo
+**Pendiente** desde el 27-12-2026: el SQL del refuerzo de seguridad está en `supabase/schema.sql`
+pero no aplicado, y el arnés tiene comprobaciones nuevas sin ejecutar (§12 bis, §13 bis y §13 ter
+de `scripts/validate-rls.mjs`). Última pasada: **226/226** (23-12-2026), con la ciudad del tiempo
 (`families.weather_*`). Las pasadas anteriores, una a una y con
 lo que cada comprobación protege, están en `docs/supabase-validation.md`, que es donde vive el
 detalle. Local y producción son el **mismo** proyecto Supabase. No se documentan URLs privadas,
@@ -433,6 +487,21 @@ pendiente.** Esta es la lista entera y no hay otra; el porqué de cada decisión
 
 En orden. Lo de abajo explica cada punto.
 
+00. **Aplicar el SQL del refuerzo de seguridad (27-12-2026) y validarlo, antes de desplegar.** El
+   código de las rutas ya lo usa: desplegado sin él, **borrar la cuenta falla** (no existe
+   `delete_account_families`) y **los avisos se paran** (los crons piden `hide_content`). Pasos:
+   (1) `git diff supabase/schema.sql` da el trozo: las cuatro funciones (`delete_family`,
+   `remove_family_member`, `update_family_member_role` y la nueva `delete_account_families` con
+   sus `revoke`/`grant`); la columna, que el `create table if not exists` no añade a una tabla que
+   ya existe, va como `alter table public.push_subscriptions add column if not exists hide_content
+   boolean not null default false;`. (2) Pegarlo en el SQL Editor. (3) `node
+   scripts/validate-rls.mjs` (§12 bis, §13 bis, §13 ter) y anotar el resultado en
+   `docs/supabase-validation.md`. (4) Desplegar. (5) Con sesión real: borrar una cuenta de prueba
+   que esté sola en su familia y otra que sea miembro de una compartida; activar «Ocultar lo que
+   dicen» y mandar la prueba; cerrar sesión sin red (modo avión) y ver que lo dice; dos pestañas,
+   cerrar en una.
+0a. **Ensayar la CSP estricta** (`docs/produccion.md`, «Ensayar la CSP estricta») antes de
+   decidir si se aplica.
 0. **Resolver la recepción en Android y probar el aviso de cada evento de punta a punta.**
    El job de `pg_cron` responde 200 y el proveedor aceptó la prueba individual para las dos
    suscripciones de la cuenta propietaria, pero el móvil no la mostró. Probar desde Ajustes →
@@ -546,6 +615,14 @@ Es lo único que no ve ninguna herramienta.
   correos no saben el idioma de cada móvil, las RPC lanzan frases en castellano, el dinero se escribe a
   la española y hay títulos por defecto que se guardan o se comparan por su texto
   («Vacaciones», «Festivo»; el detalle, en `docs/architecture.md`).
+- **Del refuerzo de seguridad (27-12-2026)**, tres cosas que son del propietario:
+  - **Documentos privados**: hoy toda la familia ve todos. La propuesta (base, API, copia e
+    interfaz) está en `docs/architecture.md`, «Documentos privados (propuesta)»; no se ha tocado
+    nada de la visibilidad actual.
+  - **Cerrar sesión sin red**: ahora se dice que no se cerró y se reintenta. La alternativa es
+    ofrecer además «Salir solo de este dispositivo» (`scope: 'local'`, sin red), que borra la
+    sesión de aquí pero no la revoca en el servidor hasta que caduca el token (una hora).
+  - **Aplicar la CSP estricta**, después del ensayo.
 
 ### 3. Funcionalidad que no existe
 

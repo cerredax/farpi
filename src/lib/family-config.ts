@@ -3,7 +3,8 @@
 
 const DEFAULT_FAMILY_ID = 'f1'
 
-const ACTIVE_FAMILY_KEY = 'farpi_active_family'
+/** Exportada para que cerrar sesión la borre (`sesion-local.ts`): es un id de familia de esa cuenta. */
+export const ACTIVE_FAMILY_KEY = 'farpi_active_family'
 const STORE_KEY         = 'farpi_store_v1'
 
 // Las de cuando la app era Nido (31-08-2026). Solo para poder retirarlas: la de

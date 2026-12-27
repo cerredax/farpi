@@ -362,8 +362,15 @@ La hora se calcula en `Europe/Madrid` y no con `extractTime` de `date-utils`: es
 la hora **del que mira**, y quien mira aquí es una función de Vercel que va en UTC.
 
 Y el precio, que se aceptó a sabiendas: **el aviso se lee en la pantalla de bloqueo**,
-así que el título de un plan se ve sin desbloquear el teléfono. Si algún día eso
-estorba, lo que hay que cambiar es `fraseDeLoDeHoy`, en un solo sitio.
+así que el título de un plan se ve sin desbloquear el teléfono. Desde el 27-12-2026 cada
+dispositivo puede pedir lo contrario con un cuarto interruptor, **«Ocultar lo que dicen»**
+(`push_subscriptions.hide_content`, `false` por defecto). Con él, el resumen, el aviso de un
+plan y la prueba llegan como «Farpi / Tienes un recordatorio de Farpi.», **sin `tipo`** (el
+emoji ya dice si es un cumpleaños) y con la misma `url`. Lo aplica `cargaDelAviso`
+(`src/lib/reminders.ts`) en los tres envíos; sus unitarios están en `reminders.spec.ts` y
+`prueba-avisos.spec.ts`. **La columna está en `schema.sql` y falta aplicarla en la base real**:
+hasta entonces los dos crons fallan al pedirla. El `alter` está en `docs/project-status.md`,
+pendiente «00».
 
 **Cómo se ve** lo decide `public/sw.js`, no el texto. El payload lleva `tipo` (`dia` o
 `cumple` o `evento`) y el worker antepone un emoji al título (☀️ el resumen, 🎂 el resumen de

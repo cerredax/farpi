@@ -5,7 +5,7 @@ import { enviarNotificacion, secretoCorrecto, ZONA_DE_LA_FAMILIA as REMINDER_TIM
 import { DIAS_AVISO_CADUCIDAD } from '@/lib/constants'
 import { fraseDeCumplesDeLaCasa, proximosCumples, type CumpleEnCasa } from '@/lib/birthdays'
 import { RANGE_KINDS } from '@/lib/events'
-import { avisoDelDia, datosSegunPreferencias, esLaHoraDelAviso, type PlanDelAviso } from '@/lib/reminders'
+import { avisoDelDia, cargaDelAviso, datosSegunPreferencias, esLaHoraDelAviso, type PlanDelAviso } from '@/lib/reminders'
 
 export const runtime = 'nodejs'
 
@@ -175,7 +175,7 @@ export async function GET(req: NextRequest) {
   }
   webpush.setVapidDetails(subject, publicKey, privateKey)
 
-  const { data: subs, error: subsError } = await supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth, notify_daily, notify_birthdays')
+  const { data: subs, error: subsError } = await supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth, notify_daily, notify_birthdays, hide_content')
   if (subsError) return fallo('consulta de suscripciones', subsError.message)
   // Cada salida temprana se distingue de las demás: si todas devolvieran
   // `{ sent: 0 }`, la primera vez que esto se ejecute de verdad no habría forma
@@ -322,7 +322,8 @@ export async function GET(req: NextRequest) {
       const { title, body } = avisoDelDia(suyos, new Date(), REMINDER_TIME_ZONE)
       // Si el día trae una felicitación, el aviso se presenta con la tarta y no con el sol.
       const tipo = suyos.felicitacion ? 'cumple' : 'dia'
-      const payload = JSON.stringify({ title, body, url: '/home', tipo })
+      // Con el contenido oculto, el mismo texto genérico para todos (`cargaDelAviso`).
+      const payload = JSON.stringify(cargaDelAviso({ title, body, url: '/home', tipo }, sub.hide_content))
 
       // Enviar, y limpiar la suscripción que el navegador ya no conoce, es lo que
       // comparte con el aviso de cada evento (`lib/cron.ts`).

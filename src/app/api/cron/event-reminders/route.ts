@@ -4,7 +4,7 @@ import { createAdminClient, FALTA_SERVICE_ROLE, respuestaSinServiceRole } from '
 import { enviarNotificacion, secretoCorrecto, ZONA_DE_LA_FAMILIA } from '@/lib/cron'
 import { enviarAvisosPendientes } from '@/lib/envio-avisos'
 import { ANTELACIONES_DE_AVISO } from '@/lib/constants'
-import { avisoDeEvento, avisosDeEventoPendientes } from '@/lib/reminders'
+import { avisoDeEvento, avisosDeEventoPendientes, cargaDelAviso } from '@/lib/reminders'
 
 export const runtime = 'nodejs'
 
@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
       },
       suscripciones: async usuarios => {
         const { data, error } = await supabase.from('push_subscriptions')
-          .select('user_id, endpoint, p256dh, auth, notify_events').in('user_id', usuarios)
+          .select('user_id, endpoint, p256dh, auth, notify_events, hide_content').in('user_id', usuarios)
         if (error) throw new Error(error.message)
         return data ?? []
       },
@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
       },
     }, async (sub, evento) => {
       const { title, body } = avisoDeEvento(evento, ZONA_DE_LA_FAMILIA)
-      return enviarNotificacion(supabase, sub, JSON.stringify({ title, body, url: '/calendar', tipo: 'evento' }))
+      return enviarNotificacion(supabase, sub, JSON.stringify(cargaDelAviso({ title, body, url: '/calendar', tipo: 'evento' }, sub.hide_content)))
     })
     return NextResponse.json({ ok: true, ...resultado })
   } catch (error) {

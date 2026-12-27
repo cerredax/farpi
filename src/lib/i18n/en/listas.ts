@@ -19,6 +19,17 @@ export const listas: typeof es = {
     ningunItem: (busqueda: string) => `No item matches “${busqueda}”`,
     resultados: (n: number) => (n === 1 ? '1 result' : `${n} results`),
     sinListas: 'No lists yet',
+    comoVer: 'How to see the lists',
+    porLista: 'By list',
+    loQueFalta: 'What is needed',
+    apuntarQueFalta: 'Add something that is needed',
+    buscarEnLoQueFalta: 'Search what is needed…',
+    buscarEnLoQueFaltaAria: 'Search what is needed in all lists',
+    soloEnLoQueFalta: (n: number) => (n === 1 ? 'Only what is needed: 1 result' : `Only what is needed: ${n} results`),
+    ningunoFalta: (busqueda: string) => `Nothing that is needed matches “${busqueda}”`,
+    noFaltaNada: 'Nothing is needed at home',
+    apuntarAlgo: 'Add something',
+    abrirLista: (nombre: string, n: number) => `Open the list ${nombre}, ${n === 1 ? '1 thing needed' : `${n} things needed`}`,
   },
 
   tarjeta: {
@@ -58,6 +69,7 @@ export const listas: typeof es = {
     coincidencias: 'Matches',
     losQueMasApuntais: 'Your most added',
     moverAOtraLista: 'Move to another list',
+    enQueLista: 'Which list?',
   },
 
   dictado: {

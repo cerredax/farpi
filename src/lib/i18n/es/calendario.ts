@@ -312,7 +312,8 @@ export const calendario = {
      * El porcentaje es **el más alto de esas horas**, no el del día entero.
      */
     lluviaPosible: (cuando: string) => `Lluvia posible ${cuando}`,
-    hasta: (maxima: number) => `hasta ${maxima} %`,
+    /** «Hasta 57 %»: la más alta de las horas con lluvia, con mayúscula porque abre su grupo tras el «·». */
+    hasta: (maxima: number) => `Hasta ${maxima} %`,
     /** En el detalle del día: un 0 % no es lo mismo que no saberlo, ni que no haber llegado aún a las horas. */
     sinLluvia: 'sin lluvia',
     lluviaSinDato: 'lluvia sin dato',
@@ -331,6 +332,17 @@ export const calendario = {
     tituloDelDia: (dia: string) => `El tiempo del ${dia}`,
     maxima: (grados: number) => `Máxima ${grados}°`,
     minima: (grados: number) => `Mínima ${grados}°`,
+    /** Las dos temperaturas en corto, en la fila del tiempo de Inicio: «Madrid · Máx. 18° · Mín. 14°». */
+    maximaCorta: (grados: number) => `Máx. ${grados}°`,
+    minimaCorta: (grados: number) => `Mín. ${grados}°`,
+    /**
+     * La tercera línea del tiempo de Inicio, solo si un plan con hora cae en un tramo de lluvia: «Coincide con
+     * Reunión de vecinos a las 18:30». Va en tres trozos porque el título es el que se recorta si no cabe, y la
+     * hora no. Con varios se cuentan: los nombres están en el detalle.
+     */
+    coincideCon: 'Coincide con',
+    aLas: (hora: string) => `a las ${hora}`,
+    coincidenPlanes: (n: number) => `Coincide con ${n} planes`,
     /** Un plan con hora que cae en un tramo de lluvia: «Reunión de vecinos, a las 18:30, coincide con la lluvia de 17 a 19 h». */
     coincideConLaLluvia: (titulo: string, hora: string, cuando: string) => `${titulo}, a las ${hora}, coincide con la lluvia ${cuando}`,
     verPorHoras: 'Ver por horas',
@@ -338,5 +350,12 @@ export const calendario = {
     verTiempoDe: (dia: string) => `Elegir ${dia} y ver su tiempo`,
     /** Junto a un plan de la agenda cuya hora pisa un tramo de lluvia (solo con las horas del día). */
     posibleLluvia: 'Posible lluvia',
+    /**
+     * Lo que dice un plan de la agenda que cae en la lluvia (`lluviaDelPlan`), nunca con el porcentaje del día:
+     * si empieza con la lluvia en marcha, el de su hora («Posible lluvia · 57 % a las 18:30»); si la lluvia
+     * llega después, el trozo del plan que cae en ella («Posible lluvia de 17 a 18 h · hasta 57 %»).
+     */
+    lluviaALaHora: (porcentaje: number, hora: string) => `Posible lluvia · ${porcentaje} % a las ${hora}`,
+    lluviaEnLaFranja: (cuando: string, maxima: number) => `Posible lluvia ${cuando} · hasta ${maxima} %`,
   },
 }

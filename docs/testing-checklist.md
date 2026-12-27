@@ -402,6 +402,23 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       nombre, que es donde tiene sentido leerlo.
 - [ ] Se puede borrar ítem.
 
+### 6.1 «Lo que falta» y la lluvia de hoy (27-12-2026)
+
+> Automatizado en `e2e/lo-que-falta.spec.ts` (las 13 cosas en 6 listas de la demo, marcar y
+> «Deshacer», unidades, renombrar, mover, el `+` de cada vista, la búsqueda, recarga y «atrás»,
+> nombres largos y repetidos, sin listas y sin nada pendiente) y en `e2e/usabilidad.spec.ts`
+> («la lluvia y los planes de hoy»). Lo de aquí es lo que solo dice un teléfono de verdad.
+
+- [ ] En el súper, con una mano: marcar en «Lo que falta» y que el aviso de «Deshacer» no tape
+      la fila siguiente.
+- [ ] «Ver todo lo que falta» desde Inicio y el gesto de atrás de Android (o deslizar en iOS)
+      vuelve a Inicio, no a «Por lista».
+- [ ] La PWA instalada abre `/lists?vista=falta` tras cerrarla y volver (la vista sigue).
+- [ ] La fila del tiempo de Inicio con una ciudad real de nombre largo y con el texto grande
+      del sistema: la hora de «Coincide con…» no se corta.
+- [ ] La cabecera de Semana con «18° · 💧57 %» en un móvil de 360 px: no pisa la casilla de
+      las tareas.
+
 ## 7. Comidas
 
 - [ ] Vista Hoy funciona.
@@ -895,18 +912,44 @@ de alta en Ajustes y se puede asignar»); el resto, a mano:
 
 ## 11.1 Copia de seguridad
 
-Lo automatiza `e2e/runtime.spec.ts`, que descarga el archivo y lo lee. Lo que queda a
-mano es el navegador de verdad, porque las descargas de un blob son de las cosas que
-cada uno hace a su manera:
+Lo automatiza `e2e/runtime.spec.ts`, que descarga las dos (cifrada y sin cifrar), descifra
+la cifrada y comprueba que una clave equivocada no la abre; el cifrado tiene sus unitarios en
+`e2e/unit/copia-cifrada.spec.ts`. Lo que queda a mano es el navegador de verdad, porque las
+descargas de un blob son de las cosas que cada uno hace a su manera:
 
-- [ ] En Ajustes → Tu familia, el botón descarga un `.json` con el nombre de la
-      familia y la fecha de hoy.
-- [ ] El recuento que sale bajo el botón cuadra con lo que hay en la app.
-- [ ] El archivo lleva `notes` entre las tablas, y el recuento nombra las notas.
+- [ ] En Ajustes → Cuenta, «Preparar una copia» abre el sheet con todo marcado y **cifrada**
+      elegida.
+- [ ] El resumen cambia al desmarcar una categoría, y no se puede descargar con la clave
+      corta o sin repetir igual.
+- [ ] La cifrada se llama `….cifrada.json` y abierta con un editor no se lee nada.
+- [ ] `node scripts/descifrar-copia.mjs <archivo>` la abre con la clave, y con otra dice
+      «La clave no es correcta o el archivo se ha modificado.».
+- [ ] La sin cifrar avisa antes de descargar, y el recuento cuadra con lo que hay en la app.
 - [ ] **En el iPhone, con Farpi instalado como PWA.** Es el caso que más falla: las
-      descargas de blob dentro de una app instalada no se comportan como en Safari.
-- [ ] Abrir el archivo y comprobar que **no** aparece `refresh_token`,
-      `access_token` ni `storage_connections`.
+      descargas de blob dentro de una app instalada no se comportan como en Safari. Y el
+      cifrado con 600.000 vueltas tiene que tardar poco en un móvil normal (medirlo).
+- [ ] Abrir la sin cifrar y comprobar que **no** aparece `refresh_token`,
+      `access_token`, `storage_connections` ni `endpoint`.
+
+## 11.2 Acciones que no tienen vuelta atrás (con credenciales reales, en una cuenta de prueba)
+
+El modo demo no enseña la tarjeta de borrar la cuenta ni la de avisos, así que esto solo se
+puede mirar contra Supabase, **con una cuenta y una familia creadas para la prueba**, nunca
+con la de la familia real.
+
+- [ ] Borrar la cuenta enseña antes qué pasa con cada familia (se borra, sales, o bloquea),
+      cuántos documentos hay en tu Drive y que no se puede deshacer.
+- [ ] Siendo el único admin de una familia con más gente, no deja seguir y dice por qué.
+- [ ] El botón no hace nada hasta escribir el correo de la cuenta; con otro, «no coincide».
+- [ ] Tras borrar, la sesión se cierra y el correo ya no entra.
+- [ ] Cerrar una familia nombra la familia en el botón de confirmar.
+- [ ] «Ocultar lo que dicen» en los avisos: la prueba llega como «Tienes un recordatorio de
+      Farpi», sin emoji, y tocarla abre la app. Al apagarlo vuelve a decir lo que hay.
+- [ ] Cerrar sesión sin red (modo avión): dice que la sesión sigue abierta y deja reintentar;
+      con red vuelve, cierra y lleva a la portada.
+- [ ] Con dos pestañas abiertas, cerrar sesión en una manda la otra a la portada.
+- [ ] Tras cerrar sesión, `caches.keys()` no tiene `farpi-paginas-*` con contenido y en
+      `localStorage` no queda `farpi_active_family`.
 
 ## 12. Reset demo
 

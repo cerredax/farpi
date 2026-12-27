@@ -1,12 +1,14 @@
 'use client'
 
-import { ChevronDown, Mic, Plus } from 'lucide-react'
-import { memo, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { ChevronRight, Mic, Plus } from 'lucide-react'
+import { memo, useMemo } from 'react'
 import { HomeSection } from '@/components/ui/HomeSection'
 import { SectionLink } from '@/components/ui/SectionLink'
 import { CircleCheck } from '@/components/ui/CircleCheck'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { selectPendingItemsByList } from '@/lib/selectors'
+import { ROUTES } from '@/lib/constants'
+import { PARAMETRO_VISTA_DE_LISTAS, selectPendingItemsByList } from '@/lib/selectors'
 import { useT } from '@/lib/i18n/contexto'
 import type { PendingItem } from '@/types'
 
@@ -15,8 +17,8 @@ import type { PendingItem } from '@/types'
  *
  * Tres: es lo que cabe sin empujar «Lo que viene» fuera de la primera pantalla del
  * móvil, y lo que se mira en la puerta del súper no es la lista entera sino «¿falta
- * algo más de esto?». Para la lista entera está el pliegue y, detrás, la pantalla
- * de listas.
+ * algo más de esto?». Para todo lo demás, «Ver todo lo que falta», que abre la
+ * pantalla de listas en esa vista.
  */
 const A_LA_VISTA = 3
 
@@ -90,27 +92,21 @@ function FilaDeCompra({ item, onToggle }: { item: PendingItem; onToggle: (id: st
 
 /**
  * Lo que falta por comprar: **a la vista, las primeras cosas de la cesta
- * principal**; desplegado, cada lista con lo suyo debajo de su nombre.
+ * principal**, marcables, y debajo «Ver todo lo que falta», que abre Listas con
+ * lo pendiente de todas agrupado por lista (27-12-2026).
  *
  * Antes plegado se enseñaban solo los nombres de las cestas ("Casa", "Compra"…):
  * decía *dónde* faltaba algo pero no *qué*, y la pregunta de la puerta del súper
  * —«¿hace falta leche?»— obligaba a desplegar. Ahora lo que falta se lee y se marca
- * sin tocar nada, y el pliegue dice cuánto más hay y **en qué otras listas**, que
- * era lo único que daba la versión anterior.
- *
- * Los nombres de las cestas se dicen **una vez y en un solo sitio**: la principal
- * encabeza sus filas y el pliegue nombra las demás; abierto, cada una encima de lo
- * suyo (04-09-2026). El botón del pliegue **va debajo** en los dos estados: pliegue y
- * despliegue se tocan en el mismo sitio, que no salta de arriba a abajo al abrir.
+ * sin tocar nada. El pliegue que desplegaba aquí las demás cestas se fue el
+ * 27-12-2026: enseñaba lo mismo que la vista «Lo que falta» de Listas, sin dejar
+ * cambiar unidades, renombrar ni mover.
  */
 export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd, onDictar, cestaLabel, principal }: PendingItemsProps) {
   const t = useT()
-  const [abierto, setAbierto] = useState(false)
-
   const cestas = useMemo(() => selectPendingItemsByList(items), [items])
   const cestaPrincipal = cestas.find(c => c.id === principal) ?? cestas[0]
   const alaVista = cestaPrincipal?.items.slice(0, A_LA_VISTA) ?? []
-  const ocultas = items.length - alaVista.length
 
   return (
     <HomeSection
@@ -141,7 +137,7 @@ export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd,
         <SectionLink href="/lists">{t.inicio.cesta.verTodas}</SectionLink>
       }
     >
-      {!abierto && cestaPrincipal && (
+      {cestaPrincipal && (
         <div>
           <RotuloDeCesta emoji={cestaPrincipal.emoji} name={cestaPrincipal.name} />
           <ul className="divide-y divide-hairline">
@@ -150,49 +146,19 @@ export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd,
         </div>
       )}
 
-      {abierto && (
-        /* **Una cesta cada una, con su nombre encima** (04-09-2026). Los ítems
-           iban todos seguidos en una sola lista y cada uno repetía debajo el
-           nombre de la suya, así que la compra y la farmacia se leían como una
-           cosa sola y "Casa" salía cinco veces. Ahora el nombre se dice una vez
-           por cesta y las filas se quedan solo con lo que falta. */
-        <div className="divide-y divide-hairline">
-          {cestas.map(cesta => (
-            <div key={cesta.id}>
-              <RotuloDeCesta emoji={cesta.emoji} name={cesta.name} />
-              <ul className="divide-y divide-hairline">
-                {cesta.items.map(item => <FilaDeCompra key={item.id} item={item} onToggle={onToggle} />)}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* El pliegue, solo si hay algo que desplegar: con todo a la vista y ninguna
-          otra cesta, el botón abriría lo mismo que ya se ve.
-
-          **Abierto, el botón se queda solo con la flecha.** Los nombres de las
-          cestas los dice cada grupo encima de lo suyo, y repetirlos aquí era la
-          lista de listas dos veces. La flecha es lo único que vuelve a plegar, así
-          que se queda; sin texto necesita nombre a oídas, y lo dice `aria-label`.
-          Plegado lo dice su propio texto, «Ver todas las listas» con el chevron al lado (24-12-2026): antes decía
-          «Y 10 más · Farmacia, Casa», que se leía como una cifra suelta y no como un botón. */}
-      {(abierto || ocultas > 0) && (
-        <button
-          type="button"
-          onClick={() => setAbierto(a => !a)}
-          aria-expanded={abierto}
-          aria-label={abierto ? t.inicio.cesta.plegar : undefined}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-hairline px-4 text-sm font-semibold text-primary-strong transition-colors hover:bg-surface"
-        >
-          {!abierto && t.inicio.cesta.desplegar}
-          <ChevronDown
-            size={16}
-            strokeWidth={2.4}
-            className={`flex-shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`}
-          />
-        </button>
-      )}
+      {/* **«Ver todo lo que falta»** (27-12-2026) abre Listas en esa vista: todo lo pendiente de todas las listas,
+          agrupado, marcable y editable. Sustituye al pliegue «Ver todas las listas», que desplegaba aquí mismo cada
+          cesta sin dejar hacer nada más que marcar. Es un enlace (entra en el historial): «atrás» vuelve a Inicio.
+          Se ve siempre que falte algo, también con todo a la vista: allí está lo de las demás listas y lo que no se
+          puede hacer aquí (las unidades, renombrar, mover). */}
+      <Link
+        href={`${ROUTES.lists}?${PARAMETRO_VISTA_DE_LISTAS}=falta`}
+        data-ver-lo-que-falta
+        className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-hairline px-4 text-sm font-semibold text-primary-strong transition-colors hover:bg-surface"
+      >
+        {t.inicio.cesta.verLoQueFalta}
+        <ChevronRight size={16} strokeWidth={2.4} aria-hidden className="flex-shrink-0" />
+      </Link>
     </HomeSection>
   )
 })

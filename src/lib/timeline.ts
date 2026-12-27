@@ -199,6 +199,49 @@ export function tramoDeLluviaDelPlan(
   return tramosDeLluvia(horas).find(t => inicio < t.hasta * 60 && fin > t.desde * 60) ?? null
 }
 
+/**
+ * **Qué se dice de la lluvia junto a un plan** (27-12-2026), en la agenda. Dos casos, y en ninguno el
+ * porcentaje del día entero, que no es de ese plan:
+ *
+ * - `a-la-hora`: el plan **empieza con la lluvia ya en marcha**. Se dice la probabilidad de la hora en que
+ *   empieza: «Posible lluvia · 57 % a las 18:30».
+ * - `franja`: la lluvia **empieza después** de que empiece el plan. Se dice el trozo del plan que cae en ella
+ *   («de 17 a 18 h»), recortado a lo que dura el plan, y la probabilidad más alta de esas horas. Si cae en dos
+ *   tramos (un plan largo en un día de lluvia que va y viene), se dicen los dos, como en el resumen del día.
+ *
+ * `null` cuando no coincide con ningún tramo, que es lo que ya decía `tramoDeLluviaDelPlan`: sin horas, un
+ * plan de todo el día o uno fuera de la lluvia no dicen nada.
+ */
+export type LluviaDelPlan =
+  | { tipo: 'a-la-hora'; lluvia: number }
+  | { tipo: 'franja'; tramos: TramoDeLluvia[]; maxima: number }
+
+export function lluviaDelPlan(
+  event: Event,
+  dia: string,
+  horas: TiempoDeLaHora[] | undefined,
+): LluviaDelPlan | null {
+  if (!tramoDeLluviaDelPlan(event, dia, horas)) return null
+  const { inicio, fin } = tramoDelEvento(event, dia)
+  const porHora = new Map((horas ?? []).map(h => [h.hora, h.lluvia]))
+  const tramos = tramosDeLluvia(horas).filter(t => inicio < t.hasta * 60 && fin > t.desde * 60)
+  const horaDeInicio = Math.floor(inicio / 60)
+  const empiezaEnLaLluvia = tramos[0].desde * 60 <= inicio
+  if (empiezaEnLaLluvia) {
+    const lluvia = porHora.get(horaDeInicio)
+    if (lluvia != null) return { tipo: 'a-la-hora', lluvia }
+  }
+  // El trozo de cada tramo que cae dentro del plan: desde que empieza la lluvia (o el plan) hasta que acaba
+  // la lluvia o el plan, lo primero. Un plan que acaba a las 18:20 llega a la hora de las 18.
+  const recortados = tramos.map(t => ({
+    desde: Math.max(t.desde, horaDeInicio),
+    hasta: Math.min(t.hasta, Math.ceil(fin / 60)),
+  }))
+  const maxima = Math.max(...recortados.flatMap(t =>
+    Array.from({ length: t.hasta - t.desde }, (_, i) => porHora.get(t.desde + i) ?? 0)))
+  return { tipo: 'franja', tramos: recortados, maxima }
+}
+
 /** Los planes con hora de ese día que coinciden con un tramo de lluvia, en orden de inicio, con su tramo. */
 export function planesConLluvia(
   events: Event[],

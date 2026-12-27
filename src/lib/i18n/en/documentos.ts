@@ -50,6 +50,9 @@ export const documentos: typeof es = {
     nombreEjemplo: 'E.g. Vaccination record',
     categoria: 'Category',
     deQuienEs: 'Whose is it',
+    quienLoVe: 'Who can see it',
+    quienLoVeDetalle:
+      'Everyone with an account in this family: they see the record and can open the file. “Whose is it” says who the paper belongs to, not who sees it.',
     opcional: '(optional)',
     descripcion: 'Description',
     descripcionEjemplo: 'E.g. 2026 check-up',

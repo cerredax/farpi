@@ -246,6 +246,44 @@ export function selectSuggestions(values: string[], query: string, limit = 5): s
     .map(entrada => entrada.texto)
 }
 
+/**
+ * Las dos maneras de mirar las listas (27-12-2026): **por lista** (las tarjetas, y dentro de cada una lo suyo) y
+ * **lo que falta** (lo pendiente de todas, de una vez). La elegida va en la URL (`/lists?vista=falta`) para que
+ * aguante una recarga y para que «Ver todo lo que falta» de Inicio pueda abrirla; sin parámetro, o con otro, es
+ * «por lista», que es lo que abre la barra de navegación.
+ */
+export type VistaDeListas = 'listas' | 'falta'
+export const PARAMETRO_VISTA_DE_LISTAS = 'vista'
+
+export function vistaDeListas(param: string | null | undefined): VistaDeListas {
+  return param === 'falta' ? 'falta' : 'listas'
+}
+
+/**
+ * **Todo lo que falta en casa, agrupado por lista** (27-12-2026): lo pendiente de todas las listas, sin «Lo de
+ * siempre», para consultarlo y marcarlo sin abrir una a una. Las listas por orden alfabético (con el `id` para
+ * desempatar dos que se llamen igual, que son dos grupos y no uno) y, dentro, lo suyo también. **Una lista sin nada
+ * pendiente no sale**: es lo que hace que un grupo desaparezca al marcar su última cosa.
+ *
+ * `consulta` filtra **solo lo pendiente**, sin tildes ni mayúsculas: buscar en esta vista es buscar en lo que falta.
+ * Un ítem cuya lista no está (no debería pasar: las dos vienen de la misma familia) no se enseña.
+ */
+export function selectLoQueFalta(lists: List[], items: ListItem[], consulta = ''): { list: List; items: ListItem[] }[] {
+  const buscada = normalizaParaBuscar(consulta.trim())
+  const porLista = new Map<string, ListItem[]>()
+  for (const item of items) {
+    if (item.completed) continue
+    if (buscada && !normalizaParaBuscar(item.text).includes(buscada)) continue
+    const suyos = porLista.get(item.list_id)
+    if (suyos) suyos.push(item)
+    else porLista.set(item.list_id, [item])
+  }
+  return lists
+    .filter(list => porLista.has(list.id))
+    .sort((a, b) => compararTexto(a.name, b.name) || a.id.localeCompare(b.id))
+    .map(list => ({ list, items: porLista.get(list.id)!.sort((a, b) => compararTexto(a.text, b.text)) }))
+}
+
 /** Lo que falta en cada lista, alfabético, para adelantarlo en su tarjeta (importa qué falta, no el % hecho). */
 export function selectPendingTextsByList(items: ListItem[]): Map<string, string[]> {
   const porLista = new Map<string, string[]>()

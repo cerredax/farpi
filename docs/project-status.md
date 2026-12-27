@@ -426,7 +426,7 @@ recomendado».
   Las RPCs de meses rechazan una familia nula.
 - **Next.js 16.5.1**; `sharp` 0.35.6 y `source-map-js` 1.3.0 en el lockfile.
   `npm audit --omit=dev` a cero (14-12-2026).
-- **Refuerzo del 27-12-2026** (el SQL, aplicado en producción el 27-12-2026; sin validar con el arnés, ver «Para retomar», 00):
+- **Refuerzo del 27-12-2026** (el SQL, aplicado en producción y validado 238/238 el 27-12-2026; falta probarlo con sesión real, ver «Para retomar», 00):
   - La regla del último admin aguanta operaciones simultáneas: las RPC de roles y de cerrar
     familia bloquean la fila de la familia antes de contar.
   - Borrar la cuenta va por la RPC `delete_account_families` (solo service role): todo o nada,
@@ -469,10 +469,9 @@ recomendado».
 
 ### Validación Supabase
 
-**Pendiente** desde el 27-12-2026: el SQL del refuerzo de seguridad ya está aplicado en
-producción, pero el arnés tiene comprobaciones nuevas sin ejecutar (§12 bis, §13 bis y §13 ter
-de `scripts/validate-rls.mjs`). Última pasada: **226/226** (23-12-2026), con la ciudad del tiempo
-(`families.weather_*`). Las pasadas anteriores, una a una y con
+Última pasada: **238/238** (27-12-2026), con el SQL del refuerzo de seguridad aplicado:
+`hide_content` (§12 bis), el último admin con dos degradaciones a la vez (§13 bis) y
+`delete_account_families` (§13 ter). Las pasadas anteriores, una a una y con
 lo que cada comprobación protege, están en `docs/supabase-validation.md`, que es donde vive el
 detalle. Local y producción son el **mismo** proyecto Supabase. No se documentan URLs privadas,
 claves ni secretos en el repositorio.
@@ -487,13 +486,8 @@ pendiente.** Esta es la lista entera y no hay otra; el porqué de cada decisión
 
 En orden. Lo de abajo explica cada punto.
 
-00. **Validar el refuerzo de seguridad (27-12-2026).** El SQL **ya está aplicado** en producción
-   (27-12-2026): la columna `push_subscriptions.hide_content` y las cuatro funciones con el
-   cerrojo (`delete_family`, `remove_family_member`, `update_family_member_role` y la nueva
-   `delete_account_families`, que solo ejecuta `service_role`). Antes se comprobó que las tres que
-   ya existían tenían en la base el mismo código que el `schema.sql` anterior. Falta: (1) `node
-   scripts/validate-rls.mjs` (§12 bis, §13 bis, §13 ter) y anotar el resultado en
-   `docs/supabase-validation.md`. (2) Con sesión real: borrar una cuenta de prueba
+00. **Probar el refuerzo de seguridad (27-12-2026) con sesión real.** El SQL está aplicado y
+   validado (238/238). Falta, en la app desplegada: borrar una cuenta de prueba
    que esté sola en su familia y otra que sea miembro de una compartida; activar «Ocultar lo que
    dicen» y mandar la prueba; cerrar sesión sin red (modo avión) y ver que lo dice; dos pestañas,
    cerrar en una.

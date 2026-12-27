@@ -4,7 +4,28 @@ Qué comprueba `scripts/validate-rls.mjs`, cómo lo comprueba y qué dio la últ
 relato de cada pasada —qué se rompió, qué se aprendió— está en el cuerpo del commit de ese
 día; aquí queda el recuento y lo que sigue vigilándose.
 
-## Última ejecución: 226/226 (23-12-2026, la ciudad del tiempo)
+## Última ejecución: 238/238 (27-12-2026, el refuerzo de seguridad)
+
+**238/238 comprobaciones correctas**: las 226 anteriores y 12 nuevas. Se ejecutó con el SQL del
+refuerzo ya aplicado en la base real. Antes de aplicarlo se comprobó que las tres funciones que ya
+existían tenían en la base el mismo código que el `schema.sql` anterior, sin contar comentarios ni
+espacios. Al terminar se borraron los usuarios y las familias del arnés: solo queda la familia
+real.
+
+- **§12 bis, ampliada (3)**: un dispositivo nace con el contenido de los avisos a la vista
+  (`hide_content` a `false`), su dueño puede ocultarlo y otro miembro de la familia no puede
+  volver a enseñarlo.
+- **§13 bis, concurrencia (2)**: A y B, los dos admins de una familia, se degradan el uno al
+  otro a la vez, en cinco rondas. La familia nunca se queda sin admin, y en cada ronda una de las
+  dos llamadas se rechaza.
+- **§13 ter, `delete_account_families` (7)**:
+  - un usuario no la puede llamar, solo la service role;
+  - bloquea a quien es la única admin de una familia compartida y, bloqueada, no borra nada;
+  - a quien no está en ese caso le borra en una sola llamada la familia donde estaba sola y le
+    saca de la compartida, que sigue en pie;
+  - repetida, no se lleva nada más.
+
+## Anterior: 226/226 (23-12-2026, la ciudad del tiempo)
 
 **226/226 comprobaciones correctas**, las 211 anteriores más las 15 de la sección nueva (8 ter),
 con las tres columnas `weather_*` de `families` y el `check` `families_tiempo_valido`
@@ -310,26 +331,3 @@ Dos cosas que aquellas pasadas dejaron escritas y conviene no volver a aprender:
   había unido a la familia—.
 - **Que un trigger esté escrito no prueba que salte.** Cada vez que una clave nueva apunta a
   otra tabla con `family_id`, la comprobación se escribe y se ve fallar el caso malo.
-
-## Pendiente
-
-**El refuerzo del 27-12-2026 está aplicado y sin validar.** El SQL se aplicó en producción el
-27-12-2026, en una transacción. Antes se comprobó que las tres funciones que ya existían tenían
-en la base el mismo código que el `schema.sql` anterior, sin contar comentarios ni espacios.
-Después se comprobó la columna (`false` por defecto: las suscripciones que había siguen enseñando
-el contenido), el cerrojo en las cuatro y que la nueva solo la ejecuta `service_role`. `supabase/schema.sql` cambia en
-cuatro sitios (el bloqueo de la familia en `delete_family`, `remove_family_member` y
-`update_family_member_role`; la RPC nueva `delete_account_families`; la columna
-`push_subscriptions.hide_content`), y el arnés tiene tres secciones nuevas que **no se han
-ejecutado**, porque ese trabajo se hizo con la orden de no tocar la base real:
-
-- **§12 bis, ampliada**: `hide_content` nace a `false`, la cambia el dueño y no otro miembro.
-- **§13 bis, concurrencia**: cinco rondas en las que A y B, los dos admins de una familia, se
-  degradan el uno al otro a la vez. Tiene que quedar siempre al menos un admin y nunca pueden
-  salir bien las dos.
-- **§13 ter, `delete_account_families`**: un usuario no la puede llamar (solo la service
-  role); bloquea a quien es el único admin de una familia compartida; a quien no, le borra
-  su familia de una persona y le saca de la compartida; repetida, no hace nada.
-
-Lo que falta: ejecutar `node scripts/validate-rls.mjs` y anotar aquí el recuento. Después, como siempre, volver a
-ejecutarlo la próxima vez que se toque una migración, una policy o una RPC.

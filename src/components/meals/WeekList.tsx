@@ -5,10 +5,10 @@ import { format, isSameDay } from 'date-fns'
 import { Card } from '@/components/ui/Card'
 import type { MEAL_SLOTS } from '@/lib/constants'
 import { mealCourses } from '@/lib/meal-slots'
-import { capitalize } from '@/lib/text'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import type { MealPlan, MealSlot } from '@/types'
+import { NombreDelDia } from './NombreDelDia'
 
 interface WeekListProps {
   weekDays: Date[]
@@ -48,10 +48,7 @@ export function WeekList({ weekDays, slots, mealsByCell, onCreate, onEdit, onCop
         return (
           <Card key={dayKey} padded={false} className={esHoy ? 'ring-1 ring-primary/30' : undefined}>
             <div className={`flex items-center justify-between px-4 py-2.5 border-b border-hairline ${esHoy ? 'bg-primary-tint' : ''}`}>
-              <p className={`text-sm font-extrabold ${esHoy ? 'text-primary-strong' : 'text-ink'}`}>
-                {capitalize(format(day, formatos.diaDeLista, { locale }))}
-                {esHoy && <span className="ml-2 text-[11px] font-bold uppercase tracking-widest text-primary-strong">{t.hoy}</span>}
-              </p>
+              <NombreDelDia day={day} esHoy={esHoy} />
               <button
                 type="button"
                 onClick={() => onCopyDay(dayKey)}

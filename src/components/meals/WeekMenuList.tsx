@@ -4,10 +4,9 @@ import { format, isSameDay } from 'date-fns'
 import { Card } from '@/components/ui/Card'
 import type { MEAL_SLOTS } from '@/lib/constants'
 import { mealCourses } from '@/lib/meal-slots'
-import { capitalize } from '@/lib/text'
-import { useIdioma, useT } from '@/lib/i18n/contexto'
-import { localeDeFechas } from '@/lib/i18n/fechas'
+import { useT } from '@/lib/i18n/contexto'
 import type { MealPlan } from '@/types'
+import { NombreDelDia } from './NombreDelDia'
 
 interface WeekMenuListProps {
   weekDays: Date[]
@@ -29,9 +28,7 @@ export function WeekMenuList({ weekDays, slots, mealsByCell, onEdit }: WeekMenuL
   const today = new Date()
   const diccionario = useT()
   const t = diccionario.comidas.semana
-  const { formatos } = diccionario.comidas
   const franjas = diccionario.comun.franjas
-  const locale = localeDeFechas(useIdioma())
 
   return (
     <section aria-label={t.listado} className="grid content-start gap-3 sm:max-[1439px]:grid-cols-2">
@@ -45,10 +42,12 @@ export function WeekMenuList({ weekDays, slots, mealsByCell, onEdit }: WeekMenuL
 
         return (
           <Card key={dayKey} padded={false} className={esHoy ? 'ring-1 ring-primary/30' : undefined}>
-            <h3 className={`border-b border-hairline px-4 py-2 text-sm font-extrabold ${esHoy ? 'bg-primary-tint text-primary-strong' : 'text-ink'}`}>
-              {capitalize(format(day, formatos.diaDeLista, { locale }))}
-              {esHoy && <span className="ml-2 text-[11px] font-bold uppercase tracking-widest">{t.hoy}</span>}
-            </h3>
+            <NombreDelDia
+              as="h3"
+              day={day}
+              esHoy={esHoy}
+              className={`border-b border-hairline px-4 py-2 ${esHoy ? 'bg-primary-tint' : ''}`}
+            />
             {comidas.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted">{t.sinMenu}</p>
             ) : (

@@ -228,6 +228,13 @@ test.describe('en el móvil (390 px)', () => {
     await expect(page.getByRole('button', { name: 'Apuntar un plan', exact: true })).toBeHidden()
     const alto = await page.getByText('Un día sin agenda', { exact: true }).evaluate(p => p.parentElement!.getBoundingClientRect().height)
     expect(alto, 'una fila compacta').toBeLessThanOrEqual(56)
+    // El corazón va con los tokens `calma` de `globals.css` (27-12-2026), no con hex sueltos. Un nombre mal escrito no
+    // genera clase y lo dejaría sin fondo, así que se mira el color que resulta: el crema y el marrón de siempre.
+    const corazon = await page.getByText('Un día sin agenda', { exact: true }).evaluate(p => {
+      const estilo = getComputedStyle(p.parentElement!.firstElementChild!)
+      return [estilo.backgroundColor, estilo.color]
+    })
+    expect(corazon).toEqual(['rgb(241, 230, 216)', 'rgb(154, 107, 85)'])
   })
 
   test('un plan en curso no tiene cuenta atrás: dice «Ahora» y cuál es', async ({ page }) => {

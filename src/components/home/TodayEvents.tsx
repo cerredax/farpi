@@ -52,7 +52,7 @@ export const TodayEvents = memo(function TodayEvents({ events, kids, members, ca
       <div className="flex flex-col lg:h-full">
         <h2 className="hidden px-4 py-2 text-xs font-bold text-muted lg:block">{t.inicio.planesDeHoy}</h2>
         <div className="flex items-center gap-2.5 px-4 py-2.5 lg:flex-1 lg:flex-col lg:justify-center lg:gap-3 lg:py-8 lg:text-center">
-          <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-2xl bg-[#F1E6D8] text-[#9A6B55] lg:h-14 lg:w-14 lg:rounded-3xl">
+          <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-2xl bg-calma text-calma-strong lg:h-14 lg:w-14 lg:rounded-3xl">
             <Heart className="h-4 w-4 lg:h-7 lg:w-7" fill="currentColor" strokeWidth={2.4} />
           </span>
           <p className="min-w-0 text-sm font-bold text-ink leading-snug lg:text-base">{calmMessage}</p>

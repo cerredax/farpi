@@ -83,6 +83,13 @@
   --color-sand-strong:    #9A7D1A; /* texto legible sobre fondo sand */
   --color-warm:           #FFF8EF; /* fondo cálido de tarjeta destacada */
 
+  /* El corazón del día sin agenda en Inicio (`TodayEvents`): crema y marrón. Vivía como hex dentro
+     del componente, que es donde un color se queda atrás cuando cambia la paleta: la vuelta a la
+     salvia (24-08-2026) lo contó entre los literales que se olvidan. Es dibujo, no texto: el marrón
+     sobre el crema da 3,7:1, por encima del 3:1 que pide un gráfico. */
+  --color-calma:          #F1E6D8;
+  --color-calma-strong:   #9A6B55;
+
   --color-danger:         #D96C6C;
   /* Sobre `danger-soft` daba 4,40:1 —a una décima— y ahí es donde vive la
      píldora de "Atrasada · 17 jun", que es el aviso más repetido de Inicio, a

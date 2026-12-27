@@ -1726,7 +1726,8 @@ sobran ~790) y **debajo de ella, en dos columnas, por debajo**. Cada día dice l
 (en la celda se recortan) y solo las franjas que tienen algo; los días vacíos, «Sin menú». Tocar una comida la edita. Para
 **añadir** se usa la rejilla. Sus botones **no llevan `aria-label`**: el nombre es lo que dicen, para no repetir los de la
 rejilla (`Editar comida del 17 jun`), que en la misma página serían ambiguos. Se descartaron un conmutador
-Rejilla/Lista y el catálogo de todos los platos.
+Rejilla/Lista y el catálogo de todos los platos. El nombre de cada día («Miércoles 17 · Hoy») es `NombreDelDia`, el
+mismo de la semana del móvil (`WeekList`).
 
 **«Los que más repetís» es un desplegable** (24-12-2026). Salían como chips —primero todo el catálogo con scroll, luego
 seis— y no gustaba verlos varios a la vista. Sin teclear nada, el campo «Plato» lleva debajo un `<select>` con los veinte
@@ -2310,7 +2311,8 @@ decidió, y lo que se descartó:
   sale nada**; con ciudad reserva su fila desde el primer pintado.
 - **Un día sin planes ni tareas, en escritorio** (24-12-2026, «¿no se puede dejar mejor estéticamente?»): la columna de
   planes mide lo que la de Comidas, y el mensaje de calma pequeño y a media altura la dejaba casi vacía. Ahora lleva su
-  rótulo («Planes de hoy»), como las otras columnas, y el mensaje va **centrado**, con el corazón más grande y un enlace
+  rótulo («Planes de hoy»), como las otras columnas, y el mensaje va **centrado**, con el corazón más grande (en los
+  tokens `calma` y `calma-strong` de `globals.css`, el crema y el marrón de siempre) y un enlace
   «Apuntar un plan» que abre el formulario del calendario. En el móvil sigue siendo una fila compacta, sin enlace (el `+`
   de la cabecera está a un dedo). El saludo, la ciudad y el tiempo se centran en vertical (`lg:items-center`): por la
   línea base el tiempo quedaba unos píxeles por encima.

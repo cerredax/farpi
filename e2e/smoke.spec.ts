@@ -390,6 +390,18 @@ test('en el móvil se puede pasar de semana en Comidas y volver a hoy', async ({
   await expect(page.getByRole('button', { name: 'Volver a hoy' })).toHaveCount(0)
 })
 
+// El nombre de cada día de la semana del móvil es `NombreDelDia`, el mismo del listado de escritorio (27-12-2026): hoy
+// lleva «Hoy» detrás y en verde, y los demás días no.
+test('en la semana de Comidas del móvil, hoy lleva «Hoy» detrás de su nombre y en verde', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-17T14:00:00'))
+  await page.goto('/meals')
+  await page.getByRole('button', { name: 'Esta semana', exact: true }).click()
+  const hoy = page.locator('main p').filter({ hasText: /^Miércoles 17/ })
+  await expect(hoy).toHaveText(/^Miércoles 17\s*Hoy$/)
+  await expect(hoy).toHaveCSS('color', 'rgb(89, 118, 86)')
+  await expect(page.locator('main p').filter({ hasText: /^Jueves 18/ })).toHaveText('Jueves 18')
+})
+
 // Pedir el aviso de un evento («30 minutos antes»). Se mira lo guardado y no solo
 // la pantalla: lo que el cron lee es la columna, y un selector que enseña «30
 // minutos antes» sin guardarlo avisaría a nadie.

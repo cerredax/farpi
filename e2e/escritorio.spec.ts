@@ -255,6 +255,10 @@ test.describe('escritorio a 1440 px', () => {
     await expect(lista.getByRole('heading', { level: 3 })).toHaveCount(7)
     // Hoy tiene comidas en la demo: salen con su franja y el plato entero, y los días sin nada dicen «Sin menú».
     await expect(lista.getByRole('heading', { level: 3 }).first()).toContainText('Miércoles 17')
+    // El nombre del día es `NombreDelDia`, el mismo de la semana del móvil: hoy lleva «Hoy» detrás y en verde; los demás, no.
+    await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveText(/^Miércoles 17\s*Hoy$/)
+    await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveCSS('color', 'rgb(89, 118, 86)')
+    await expect(lista.getByRole('heading', { level: 3 }).nth(1)).toHaveText('Jueves 18')
     await expect(lista.getByText('Pollo al horno con patatas')).toBeVisible()
     await expect(lista.getByText('Sin menú').first()).toBeVisible()
 

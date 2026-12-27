@@ -404,7 +404,7 @@ test('en «Añadir a Compra» el micro está en la misma fila que el campo del �
   await page.setViewportSize({ width: 390, height: 844 })
   await conVoz(page, 'leche')
   await page.goto('/home')
-  await page.getByRole('button', { name: 'Apuntar algo', exact: true }).click()
+  await page.getByRole('button', { name: 'Apuntar para hoy', exact: true }).click()
   await page.getByRole('dialog', { name: '¿Qué quieres apuntar?' }).getByRole('button', { name: 'Algo en Compra' }).click()
   const hoja = page.getByRole('dialog', { name: 'Añadir a Compra' })
   await expect(hoja).toBeVisible()

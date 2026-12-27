@@ -120,6 +120,7 @@ export const calendario: typeof es = {
     tipoAusencia: 'Time off',
     sinPlanes: 'No plans',
     ausencias: 'Time off',
+    diaSinNada: 'No plans or tasks for this day.',
   },
 
   verTareasDelDia: (n: number, dia: string) => (n === 1 ? `See the task on ${dia}` : `See the ${n} tasks on ${dia}`),

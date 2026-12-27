@@ -37,7 +37,9 @@ recomendado».
   falta, cumpleaños, planes, tareas y menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
   celdas del calendario (franjas de quién falta, «● 2» planes, «□ 2» tareas y el tiempo) y debajo el detalle del día
   elegido, que arranca en mañana a cualquier hora y lo dice («Mañana · Jueves 18 de junio», «Hoy · …»), y **el `+` para apuntar un plan, una tarea o algo de la
-  compra va arriba, a la derecha de la cabecera de la tarjeta de hoy**. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
+  compra va arriba, a la derecha de la cabecera de la tarjeta de hoy, con la etiqueta «Apuntar para hoy» a la vista**. Bajo el
+  detalle del día elegido, **«Añadir al martes 29»** abre el formulario del plan con esa fecha (no sale con hoy elegido), y
+  cerrarlo deja el día elegido. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
   tareas al lado y los cumpleaños debajo. La tarjeta de hoy es una superficie blanca con
   el saludo en pequeño. Los planes
   que ya han pasado se atenúan y el siguiente se distingue por el fondo, el peso del título y
@@ -86,6 +88,9 @@ recomendado».
     (`tramosDeAusencia`), recta y con flecha si sigue antes o después de lo que se ve, y con el rótulo
     pegado al deslizar la semana del móvil (allí solo el nombre: el tipo lo dicen el icono y la línea). En
     Día dice hasta cuándo («Carlos · Vacaciones hasta el 21 de junio»). Las dos se tocan enteras.
+  - **Entrar en Agenda coloca la página en el día elegido** (desde el selector y desde «Ver todo lo que
+    viene»): con hoy, arriba del todo; con otro día, su fila bajo la cabecera; un día sin nada lo dice
+    («No hay planes ni tareas para este día.») y debajo sigue lo siguiente. Buscando, arriba.
   - **Agenda: bloque «Ausencias»** encima de los días, cada periodo una vez; en «Por persona», las de
     cada uno en su grupo (sale también quien solo tiene una ausencia), y el buscador las encuentra por
     el nombre de quien falta, como «Ausencia».
@@ -362,17 +367,17 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1552 tests con el runner de Playwright** (único runner): **1081 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **471 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1574 tests con el runner de Playwright** (único runner): **1088 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **486 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
   cabecera pegada, la casilla y su confirmación desde Inicio, Tareas y Agenda, «N tareas», «Una
   tarea», el buscador con tareas, el tiempo de hoy en su sheet, de Inicio al día del calendario con
   cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
-  demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `calendario-ausencias.spec.ts` (quién falta y cuánto hay cada día en Mes, Semana, Día y Agenda, a 320, 390, 430 y 1440 px), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
+  demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `calendario-ausencias.spec.ts` (quién falta y cuánto hay cada día en Mes, Semana, Día y Agenda, a 320, 390, 430 y 1440 px), `dia-elegido.spec.ts` (entrar en Agenda con el día elegido y apuntar desde Inicio para hoy o para el día elegido, con cambio de mes y de año, a 390 y 1440 px), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1552 pruebas correctas y ninguna saltada** (27-12-2026),
+  Validación actual: suite completa con **1574 pruebas correctas y ninguna saltada** (27-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

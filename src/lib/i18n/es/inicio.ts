@@ -30,7 +30,8 @@ export const inicio = {
 
   /** El `+` de la tarjeta del día y lo que ofrece. */
   alta: {
-    boton: 'Apuntar algo',
+    /** El `+` de la tarjeta de hoy, **con la etiqueta a la vista**: lo que apunta va a hoy (27-12-2026). */
+    boton: 'Apuntar para hoy',
     titulo: '¿Qué quieres apuntar?',
     plan: 'Un plan',
     tarea: 'Una tarea',
@@ -119,6 +120,8 @@ export const inicio = {
   /** Lo que viene, como una semana (`SemanaDeInicio`). */
   semana: {
     titulo: 'Esta semana',
+    /** Apuntar un plan en el día elegido de la semana. `dia` llega ya escrito («martes 29»). */
+    anadirAl: (dia: string) => `Añadir al ${dia}`,
   },
 
   cumples: {

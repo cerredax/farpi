@@ -2009,6 +2009,17 @@ rejilla es un adorno. Y elegir un día **no reencuadra la lista: la desliza** ha
 (`scrollIntoView` sobre el `id` de la fila); reencuadrarla escondía todo lo anterior al día
 tocado.
 
+**Entrar en la vista Agenda coloca la página en el día elegido** (27-12-2026), desde el selector de
+vista y desde «Ver todo lo que viene» del mes. La página conservaba el desplazamiento de la vista
+anterior: en Semana el eje baja hasta la hora actual, y la lista aparecía empezada varios días más
+tarde. Lo decide `destinoEnLaAgenda` (`src/lib/agenda.ts`): con **hoy** elegido, o buscando, o con el
+día fuera de lo que pinta la lista, **arriba del todo** (la cabecera, el `+`, el buscador y «Hoy»);
+con **otro día**, su fila va justo bajo la cabecera fija, con el rótulo de su tramo si es la primera.
+Un día **sin nada** no se salta: `conDiaVacio` mete en su sitio una fila que dice «No hay planes ni
+tareas para este día.», y debajo sigue lo siguiente. **El ancla de la lista no se mueve** —sigue
+siendo hoy, o el día 1 del mes que se mira—: solo cambia dónde se mira. Un día pasado del mes de hoy
+queda antes del ancla y abre arriba. Solo en el móvil: en escritorio no hay vista Agenda.
+
 **La lista va agrupada por tramos** (`tramoDeAgenda`, en `src/lib/agenda.ts`): "Hoy", "Mañana",
 "Esta semana", "La semana que viene" y después uno por mes. El día de arranque es su propio tramo
 y es lo que sustituye a la tarjeta que tenía. Sin tramos la lista era plana de aquí a 45 días: el
@@ -2658,6 +2669,11 @@ decidió, y lo que se descartó:
   lluvia (206 px) ya no cabe junto al saludo y baja debajo (sin lluvia sigue en la línea; desde ~430 px, siempre).
   No vive en `TopBar` porque los sheets cuelgan de esta pantalla. Se descartó un `+` flotante (la regla de
   `ViewHeader`: el alta va arriba).
+- **El `+` de arriba apunta para hoy, y lo dice** («Apuntar para hoy», a la vista: `BotonAlta` con
+  `conTexto`, 27-12-2026). **El día elegido en «Esta semana» tiene su propia acción**, debajo de su
+  detalle: «Añadir al martes 29», que abre el formulario del plan directamente con esa fecha. Quien
+  había tocado el martes y pulsaba el `+` recibía un formulario para hoy. Con hoy elegido la acción no
+  sale (ya está la de arriba). Cerrar el formulario no cambia el día elegido.
 - **El formulario del plan, sin filas de sobra** (24-12-2026, «que ocupe una fila no me gusta»). El
   **micro va a la derecha del título** (el botón `icono` de 44 px, que se hizo para ir junto a un campo):
   dictar rellena el título, el día y la hora, así que es de donde se empieza, y suelto era una fila
@@ -3137,7 +3153,8 @@ herramienta de trabajo. Al escribir textos nuevos:
   Tareas, que sí son tareas.
 - **Ni de banco**: ni movimientos ni topes. Una casa tiene un día a día y partidas.
 - **En el calendario no se nombra la cosa, se dice qué haces.** La palabra "evento" desapareció de
-  la interfaz: el sheet se titula «Apuntar en el calendario», el `+` es «Apuntar algo» y el vacío
+  la interfaz: el sheet se titula «Apuntar en el calendario», el `+` es «Apuntar algo» (en Inicio,
+  «Apuntar para hoy», porque ahí apunta para hoy) y el vacío
   de la agenda, «Toca para apuntar algo». La razón es que no hay un sustantivo que valga a la vez
   para el dentista y para la barbacoa: "plan" suena a ocio, "cita" a médico, "aviso" a que alguien
   tiene que enterarse y "recordatorio" ya está cogido por las notificaciones diarias. *Apuntar*

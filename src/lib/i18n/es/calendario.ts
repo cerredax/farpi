@@ -154,6 +154,8 @@ export const calendario = {
     sinPlanes: 'Sin planes',
     /** El bloque de quien falta en los días de la agenda: cada periodo una vez, con su nombre y sus fechas. */
     ausencias: 'Ausencias',
+    /** La fila del día elegido cuando no tiene nada: se entra en la agenda con él y debajo sigue lo siguiente. */
+    diaSinNada: 'No hay planes ni tareas para este día.',
   },
 
   /** El nombre accesible de «2 tareas» en el eje, que abre las de ese día. */

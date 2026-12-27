@@ -1,4 +1,4 @@
-import { addDays, addWeeks, compareAsc, eachDayOfInterval, endOfWeek, format, isSameDay, parseISO, type Locale } from 'date-fns'
+import { addDays, addWeeks, compareAsc, eachDayOfInterval, endOfWeek, format, isSameDay, parseISO, startOfDay, type Locale } from 'date-fns'
 import { assigneeKeyOf } from './assignees'
 import { extractDate, getLocalDateString } from './date-utils'
 import { eventCoversDay, isAbsence, isPlan } from './events'
@@ -93,6 +93,40 @@ export function diasConAgenda(desde: Date, hoy: Date, eventos: Event[], pendient
       }
     })
     .filter(dia => dia.events.length > 0 || dia.tasks.length > 0)
+}
+
+/**
+ * Adónde va la agenda **al entrar en ella** con un día elegido (27-12-2026). La página conservaba el
+ * desplazamiento de la vista anterior: en Semana el eje baja hasta la hora actual, y al pasar a Agenda la
+ * lista aparecía empezada varios días más tarde.
+ *
+ * - **`arriba`**: el día elegido es hoy, o cae fuera de lo que pinta la lista (antes de su ancla, que es hoy
+ *   en el mes de hoy, o después de sus 45 días). Se ve la cabecera, el buscador y el primer tramo.
+ * - **`dia`**: el día tiene su fila, y esa fila va al principio de la pantalla.
+ * - **`vacio`**: el día no tiene nada. La lista pinta en su sitio una fila que lo dice (`conDiaVacio`), y
+ *   debajo sigue lo siguiente que haya.
+ *
+ * El ancla de la lista **no se mueve** (ver `desdeAgenda` en `CalendarView`): solo dónde se mira.
+ */
+export type DestinoEnLaAgenda =
+  | { tipo: 'arriba' }
+  | { tipo: 'dia' | 'vacio'; dia: Date }
+
+export function destinoEnLaAgenda(elegido: Date, desde: Date, hoy: Date, dias: { day: Date }[]): DestinoEnLaAgenda {
+  const fecha = getLocalDateString(elegido)
+  if (fecha === getLocalDateString(hoy)) return { tipo: 'arriba' }
+  if (fecha < getLocalDateString(desde) || fecha > getLocalDateString(addDays(desde, DIAS_POR_DELANTE))) return { tipo: 'arriba' }
+  const dia = startOfDay(elegido)
+  return dias.some(d => getLocalDateString(d.day) === fecha) ? { tipo: 'dia', dia } : { tipo: 'vacio', dia }
+}
+
+/** Los días de la lista con uno vacío metido en su sitio, por orden de fecha: la fila que dice «no hay nada». */
+export function conDiaVacio<E, T>(dias: DiaDeAgenda<E, T>[], dia: Date): DiaDeAgenda<E, T>[] {
+  const fecha = getLocalDateString(dia)
+  if (dias.some(d => getLocalDateString(d.day) === fecha)) return dias
+  const despues = dias.findIndex(d => getLocalDateString(d.day) > fecha)
+  const vacio = { day: startOfDay(dia), events: [], tasks: [] }
+  return despues === -1 ? [...dias, vacio] : [...dias.slice(0, despues), vacio, ...dias.slice(despues)]
 }
 
 /**

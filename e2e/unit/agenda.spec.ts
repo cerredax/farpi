@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { agruparAusenciasPorPersona, agruparPorPersona, ausenciasDeLaAgenda, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
+import { agruparAusenciasPorPersona, agruparPorPersona, ausenciasDeLaAgenda, conDiaVacio, destinoEnLaAgenda, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
 import { getLocalDateString } from '@/lib/date-utils'
 import { event, task } from './fixtures'
 
@@ -185,5 +185,55 @@ test.describe('agruparAusenciasPorPersona', () => {
 
   test('sin ausencias no hay grupos', () => {
     expect(agruparAusenciasPorPersona([], [FAMILIA, MARTA])).toEqual([])
+  })
+})
+
+// Entrar en la agenda con un día elegido: hoy va arriba, un día con algo va a su fila y uno sin nada
+// se dice en su sitio. Fuera de lo que pinta la lista, arriba.
+test.describe('destinoEnLaAgenda', () => {
+  const DOMINGO = new Date(2026, 11, 27, 21, 15)
+  const dias = [{ day: new Date(2026, 11, 27) }, { day: new Date(2026, 11, 30) }, { day: new Date(2027, 0, 4) }]
+
+  test('con hoy elegido, arriba aunque hoy tenga cosas', () => {
+    expect(destinoEnLaAgenda(new Date(2026, 11, 27, 8), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'arriba' })
+  })
+
+  test('un día con algo va a su fila, y uno sin nada se dice', () => {
+    expect(destinoEnLaAgenda(new Date(2026, 11, 30, 18), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'dia', dia: new Date(2026, 11, 30) })
+    expect(destinoEnLaAgenda(new Date(2026, 11, 29), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'vacio', dia: new Date(2026, 11, 29) })
+  })
+
+  test('cruzando el año, el día sigue siendo suyo', () => {
+    expect(destinoEnLaAgenda(new Date(2027, 0, 4), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'dia', dia: new Date(2027, 0, 4) })
+    expect(destinoEnLaAgenda(new Date(2027, 0, 2), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'vacio', dia: new Date(2027, 0, 2) })
+  })
+
+  test('antes del ancla de la lista o más allá de sus 45 días, arriba', () => {
+    expect(destinoEnLaAgenda(new Date(2026, 11, 20), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'arriba' })
+    // 27 de diciembre + 45 días es el 10 de febrero: el último día de la lista todavía cuenta.
+    expect(destinoEnLaAgenda(new Date(2027, 1, 10), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'vacio', dia: new Date(2027, 1, 10) })
+    expect(destinoEnLaAgenda(new Date(2027, 1, 11), DOMINGO, DOMINGO, dias)).toEqual({ tipo: 'arriba' })
+  })
+
+  test('mirando otro mes, el día 1 es el primero de la lista y no hoy', () => {
+    expect(destinoEnLaAgenda(new Date(2027, 1, 1), new Date(2027, 1, 1), DOMINGO, [])).toEqual({ tipo: 'vacio', dia: new Date(2027, 1, 1) })
+  })
+})
+
+test.describe('conDiaVacio', () => {
+  const lleno = (d: Date) => ({ day: d, events: ['plan'], tasks: [] as string[] })
+
+  test('mete el día vacío en su sitio, al principio, en medio o al final', () => {
+    const dias = [lleno(new Date(2026, 11, 28)), lleno(new Date(2026, 11, 30))]
+    const fechas = (d: Date) => conDiaVacio(dias, d).map(x => getLocalDateString(x.day))
+    expect(fechas(new Date(2026, 11, 27))).toEqual(['2026-12-27', '2026-12-28', '2026-12-30'])
+    expect(fechas(new Date(2026, 11, 29, 17))).toEqual(['2026-12-28', '2026-12-29', '2026-12-30'])
+    expect(fechas(new Date(2027, 0, 2))).toEqual(['2026-12-28', '2026-12-30', '2027-01-02'])
+    expect(conDiaVacio(dias, new Date(2026, 11, 29))[1]).toEqual({ day: new Date(2026, 11, 29), events: [], tasks: [] })
+  })
+
+  test('si el día ya tiene fila, la lista no cambia', () => {
+    const dias = [lleno(new Date(2026, 11, 28))]
+    expect(conDiaVacio(dias, new Date(2026, 11, 28, 9))).toBe(dias)
   })
 })

@@ -65,6 +65,12 @@ export function HomeView() {
   /** El menú del `+` de la tarjeta (qué apuntar), y los dos formularios que abre además del de la cesta. */
   const [altaAbierta, setAltaAbierta] = useState(false)
   const [creandoPlan, setCreandoPlan] = useState(false)
+  /** El día del plan que se apunta: el elegido en «Esta semana», o ninguno (hoy) desde el `+` de la tarjeta. */
+  const [diaDelPlanNuevo, setDiaDelPlanNuevo] = useState<Date | undefined>(undefined)
+  function apuntarPlan(dia?: Date) {
+    setDiaDelPlanNuevo(dia)
+    setCreandoPlan(true)
+  }
   const [dictandoCompra, setDictandoCompra] = useState(false)
   /**
    * El día tocado en «Esta semana» (`null`: mañana). Lo leen la semana y «Lo demás por hacer».
@@ -128,7 +134,7 @@ export function HomeView() {
 
   function elegirAlta(que: QueApuntar) {
     setAltaAbierta(false)
-    if (que === 'plan') setCreandoPlan(true)
+    if (que === 'plan') apuntarPlan()
     else if (que === 'tarea') tareaAMano.crear()
     else setApuntandoEnCesta(true)
   }
@@ -269,6 +275,7 @@ export function HomeView() {
               <BotonAlta
                 onClick={() => setAltaAbierta(true)}
                 label={t.inicio.alta.boton}
+                conTexto
                 aria-haspopup="dialog"
                 className="col-start-2 row-start-1 -my-2 ml-auto lg:my-0"
               />
@@ -281,7 +288,7 @@ export function HomeView() {
               ancho** (`grid-flow-col`: tantas como bloques) y los filetes pasan a ser verticales. `empty:hidden`
               apaga el recuadro cuando ningún bloque tiene nada que decir —un día solo con un cumpleaños—. */}
           <div className="divide-y divide-hairline border-t border-hairline empty:hidden lg:grid lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-            <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} onApuntar={() => setCreandoPlan(true)} ahora={ahora} />
+            <TodayEvents events={todayEvents} kids={kids} members={members} calmMessage={calmMessage} onOpen={setEventoAbierto} onApuntar={() => apuntarPlan()} ahora={ahora} />
             <TodayTasks tasks={tareasHoy} kids={kids} members={members} onToggle={handleTaskToggle} onEdit={tareaAMano.editar} />
             <TodayMealsRow meals={todayMeals} />
           </div>
@@ -311,6 +318,7 @@ export function HomeView() {
               tocado={diaTocado}
               onTocar={setDiaTocado}
               ciudad={family?.weather_city?.split(',')[0]}
+              onApuntar={apuntarPlan}
             />
           </div>
         )}
@@ -342,8 +350,9 @@ export function HomeView() {
 
           La `key` cuelga del evento para que el formulario arranque con lo que
           tiene ese plan y no con lo del anterior, igual que en el calendario. Al
-          crear no hay día elegido ni franja pulsada: es hoy, y el resto se cambia
-          en el propio formulario. */}
+          crear, el día es hoy desde el `+` de la tarjeta («Apuntar para hoy») y el
+          elegido desde «Añadir al martes 29» de «Esta semana»; la `key` lleva la
+          fecha para que cada uno arranque con la suya. */}
       {/* El tiempo de hoy, que abre tocar el de la cabecera: encima de la página, sin moverla ni cambiar
           el día elegido en «Esta semana». */}
       <TiempoDelDiaSheet
@@ -357,10 +366,11 @@ export function HomeView() {
       />
 
       <EventSheet
-        key={eventoAbierto ? `edit-${eventoAbierto.id}` : creandoPlan ? 'crear-plan' : 'sin-evento'}
+        key={eventoAbierto ? `edit-${eventoAbierto.id}` : creandoPlan ? `crear-plan-${diaDelPlanNuevo ? getLocalDateString(diaDelPlanNuevo) : 'hoy'}` : 'sin-evento'}
         open={!!eventoAbierto || creandoPlan}
         mode={eventoAbierto ? 'edit' : 'create'}
         initial={eventoAbierto}
+        defaultDate={creandoPlan ? diaDelPlanNuevo : undefined}
         kids={kids}
         members={members}
         onClose={() => { setEventoAbierto(null); setCreandoPlan(false) }}

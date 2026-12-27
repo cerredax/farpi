@@ -19,7 +19,7 @@ export const inicio: typeof es = {
   },
 
   alta: {
-    boton: 'Add something',
+    boton: 'Add for today',
     titulo: 'What do you want to add?',
     plan: 'A plan',
     tarea: 'A task',
@@ -98,6 +98,7 @@ export const inicio: typeof es = {
 
   semana: {
     titulo: 'This week',
+    anadirAl: (dia: string) => `Add to ${dia}`,
   },
 
   cumples: {

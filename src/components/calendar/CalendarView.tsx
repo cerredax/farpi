@@ -85,6 +85,8 @@ export function CalendarView() {
   /** La hora con la que abre el formulario al pulsar una franja del eje (Día o Semana); vacía en los demás casos. */
   const [horaInicial, setHoraInicial] = useState<string | undefined>(undefined)
   const [busqueda, setBusqueda] = useState('')
+  /** Cuántas veces se ha entrado en la vista Agenda: cada entrada coloca la lista en el día elegido (ver `AgendaList`). */
+  const [entradaAgenda, setEntradaAgenda] = useState(0)
 
   /**
    * Qué enseña el calendario: **dos estados y no uno**, porque móvil y escritorio no
@@ -182,6 +184,7 @@ export function CalendarView() {
   function cambiarVista(nueva: VistaCalendario) {
     const dia = startOfDay(selectedDay)
     if (nueva === 'semana' && (dia < inicioSemana || dia > addDays(inicioSemana, 6))) setInicioSemana(dia)
+    if (nueva === 'agenda') setEntradaAgenda(n => n + 1)
     setVista(nueva)
   }
 
@@ -473,7 +476,7 @@ export function CalendarView() {
                   <div className="border-t border-hairline px-3 lg:hidden">
                     <button
                       type="button"
-                      onClick={() => setVista('agenda')}
+                      onClick={() => cambiarVista('agenda')}
                       className="flex min-h-11 w-full items-center gap-0.5 px-1 text-xs font-semibold text-primary-strong"
                     >
                       {t.mes.verTodoLoQueViene}
@@ -527,6 +530,9 @@ export function CalendarView() {
                    delante el panel del día que se acaba de abrir. Se usa `dosColumnas`
                    (corte de 1400) y no el `lg` de siempre. */
                 focusDay={dosColumnas ? selectedDay : undefined}
+                /* Entrar en la vista Agenda (solo existe en el móvil) la coloca en el día elegido. */
+                entrada={!esEscritorio && vista === 'agenda' ? entradaAgenda : undefined}
+                elegido={!esEscritorio && vista === 'agenda' ? selectedDay : undefined}
                 events={eventos}
                 kids={kids}
                 members={members}

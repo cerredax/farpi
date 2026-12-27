@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
 import { format, isSameMonth, isToday, parseISO } from 'date-fns'
 import { Droplet } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchField } from '@/components/ui/SearchField'
 import type { Event, Child, FamilyMember, Task } from '@/types'
-import { agruparAusenciasPorPersona, agruparPorPersona, ausenciasDeLaAgenda, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
+import { agruparAusenciasPorPersona, agruparPorPersona, ausenciasDeLaAgenda, conDiaVacio, destinoEnLaAgenda, diasConAgenda, tramoDeAgenda } from '@/lib/agenda'
 import { buildAssignees, coloresDelPlan, fondoDePersona, fondoDePersonaApagado, resolveAssignee } from '@/lib/assignees'
 import { getLocalDateString, parseLocalDate } from '@/lib/date-utils'
 import type { CoincidenciaDeAgenda } from '@/lib/selectors'
@@ -36,6 +36,14 @@ interface AgendaListProps {
   desde: Date
   /** Día al que deslizarse cuando cambia: tocar un día en el mes desliza la lista hasta él en vez de reencuadrarla. */
   focusDay?: Date
+  /**
+   * **Entrar en la agenda** (vista Agenda del móvil): cambia cada vez que se entra, desde el selector de vista o
+   * desde «Ver todo lo que viene» del mes, y entonces la lista coloca la página en `elegido` (ver
+   * `destinoEnLaAgenda`). Sin ella, la lista no mueve la página.
+   */
+  entrada?: number
+  /** El día elegido en el calendario: al entrar, la página se coloca en él, o arriba si es hoy. Si no tiene nada, se dice en su sitio. */
+  elegido?: Date
   events: Event[]
   kids: Child[]
   members: FamilyMember[]
@@ -143,6 +151,9 @@ export function EventRow({ event, kids, members, onEdit, mostrarPersona = true, 
   )
 }
 
+/** Dónde queda el día elegido al entrar en la agenda: bajo la cabecera fija de la app (56 px) y 8 de aire. */
+const TECHO_AL_ENTRAR = 56 + 8
+
 const TARJETA = 'overflow-hidden rounded-2xl border border-line bg-white shadow-sm'
 const ROTULO = 'px-1 text-xs font-bold uppercase tracking-widest text-muted'
 
@@ -222,6 +233,10 @@ function FilaDia({ day, events, tasks, tiempo, horas, kids, members, hoyStr, onE
       </time>
 
       <div className="min-w-0">
+        {/* El día elegido sin nada (`conDiaVacio`): se dice, y debajo sigue lo siguiente. */}
+        {events.length === 0 && tasks.length === 0 && (
+          <p data-dia-sin-nada className="px-1.5 py-2.5 text-sm text-muted">{t.agenda.diaSinNada}</p>
+        )}
         {events.map(event => (
           <EventRow key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={mostrarPersona} lluvia={lluviaDelPlan(event, getLocalDateString(day), horas)} />
         ))}
@@ -241,7 +256,7 @@ function FilaDia({ day, events, tasks, tiempo, horas, kids, members, hoyStr, onE
   )
 }
 
-export function AgendaList({ desde, focusDay, events, kids, members, tasks = [], tiempo = SIN_TIEMPO, tiempoHoras = SIN_HORAS, onToggleTask, onEditTask, buscador, onEdit, onAdd }: AgendaListProps) {
+export function AgendaList({ desde, focusDay, entrada, elegido, events, kids, members, tasks = [], tiempo = SIN_TIEMPO, tiempoHoras = SIN_HORAS, onToggleTask, onEditTask, buscador, onEdit, onAdd }: AgendaListProps) {
   /**
    * **El eje de la lista**: por días, o por persona ("¿qué hay el jueves?" y "¿qué
    * lleva cada uno?"). Es la misma lista y el mismo tramo de cuarenta y cinco días;
@@ -253,7 +268,10 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
   const locale = localeDeFechas(useIdioma())
   const hoy = new Date()
   const hoyStr = getLocalDateString(hoy)
-  const dias = diasConAgenda(desde, hoy, events, tasks)
+  const diasConAlgo = diasConAgenda(desde, hoy, events, tasks)
+  /** Adónde va la página al entrar en la agenda. Un día elegido sin nada se pinta igual, con una fila que lo dice. */
+  const destino = elegido ? destinoEnLaAgenda(elegido, desde, hoy, diasConAlgo) : null
+  const dias = destino?.tipo === 'vacio' ? conDiaVacio(diasConAlgo, destino.dia) : diasConAlgo
   /** Quien falta en esos días, cada periodo una vez: va en su bloque, encima de los días (por persona, en su grupo). */
   const ausencias = ausenciasDeLaAgenda(desde, events)
 
@@ -299,7 +317,7 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
   /** El interruptor solo aparece cuando hay a quién repartir (`personas` siempre trae a la familia). */
   const mereceEje = personas.length > 2
 
-  const todoVacio = dias.length === 0 && ausencias.length === 0
+  const todoVacio = diasConAlgo.length === 0 && ausencias.length === 0
 
   /**
    * Deslizar hasta el día elegido cuando cambia. Se salta el primer render (hoy ya
@@ -320,6 +338,29 @@ export function AgendaList({ desde, focusDay, events, kids, members, tasks = [],
 
   const buscando = !!buscador && buscador.valor.trim().length > 0
   const coincidencias = buscador?.coincidencias ?? []
+
+  /**
+   * **Al entrar en la agenda, la página se coloca en el día elegido** (27-12-2026). Hasta entonces conservaba el
+   * desplazamiento de la vista anterior: Semana baja hasta la hora actual, y la lista aparecía empezada varios
+   * días más tarde. Con hoy elegido, o buscando, o con el día fuera de la lista, va **arriba del todo**: la
+   * cabecera, el `+`, el buscador y el primer tramo. Con otro día, su fila va **justo debajo de la cabecera fija**
+   * (56 px, más un respiro), y con su rótulo si es la primera de su tramo.
+   *
+   * Antes de pintar (`useLayoutEffect`), para que no se vea un instante la posición vieja, y sin animación: es
+   * entrar en una pantalla, no deslizarse por ella. Solo en el móvil: en escritorio no hay vista Agenda y lo que
+   * se desplaza es `main`, no la ventana.
+   */
+  const colocar = useEffectEvent(() => {
+    const arriba = () => window.scrollTo({ top: 0, behavior: 'instant' })
+    if (buscando || !destino || destino.tipo === 'arriba') return arriba()
+    const fila = document.getElementById(idDeDia(destino.dia))
+    if (!fila) return arriba()
+    const bloque = fila.previousElementSibling ? fila : (fila.closest('section') ?? fila)
+    window.scrollBy({ top: bloque.getBoundingClientRect().top - TECHO_AL_ENTRAR, behavior: 'instant' })
+  })
+  useLayoutEffect(() => {
+    if (entrada) colocar()
+  }, [entrada])
 
   return (
     <div className="flex-1 space-y-4 px-4 pt-4 lg:px-0 lg:pt-0">

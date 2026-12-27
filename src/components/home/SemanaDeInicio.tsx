@@ -1,6 +1,7 @@
 'use client'
 
-import { format, startOfDay } from 'date-fns'
+import { format, isSameDay, startOfDay } from 'date-fns'
+import { Plus } from 'lucide-react'
 import { DayPanel } from '@/components/calendar/DayPanel'
 import { MonthGrid } from '@/components/calendar/MonthGrid'
 import { HomeSection } from '@/components/ui/HomeSection'
@@ -36,6 +37,8 @@ interface SemanaDeInicioProps {
   onTocar: (dia: Date) => void
   /** La ciudad del tiempo, para que el detalle de hoy diga de dónde es y dónde se cambia. */
   ciudad?: string
+  /** Apuntar un plan en el día elegido: abre el formulario del plan con esa fecha. */
+  onApuntar?: (dia: Date) => void
 }
 
 /**
@@ -61,7 +64,7 @@ interface SemanaDeInicioProps {
  * y obligaba a buscar otra vez el día que ya se tenía elegido. La entrada normal al calendario —la barra
  * de navegación, y «Ver calendario» de la tarjeta de hoy— sigue abriendo la vista de siempre.
  */
-export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, horas = SIN_HORAS, kids, members, onOpen, onToggleTask, onEditTask, tocado, onTocar, ciudad }: SemanaDeInicioProps) {
+export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, horas = SIN_HORAS, kids, members, onOpen, onToggleTask, onEditTask, tocado, onTocar, ciudad, onApuntar }: SemanaDeInicioProps) {
   const tt = useT()
   const t = tt.inicio
   const locale = localeDeFechas(useIdioma())
@@ -69,13 +72,14 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
   const dias = diasDeLaSemanaDeInicio(ahora)
   // Si la pantalla pasa la medianoche abierta, lo elegido puede salirse de la semana: vuelve a mañana.
   const elegido = diaElegidoDeLaSemana(ahora, tocado)
+  const diaEscrito = format(elegido, tt.calendario.formatos.diaYNumero, { locale })
 
   return (
     <HomeSection
       label={t.semana.titulo}
       footer={
         <SectionLink href={`${ROUTES.calendar}?dia=${getLocalDateString(elegido)}`}>
-          {t.verDiaEnCalendario(format(elegido, tt.calendario.formatos.diaYNumero, { locale }))}
+          {t.verDiaEnCalendario(diaEscrito)}
         </SectionLink>
       }
     >
@@ -106,6 +110,22 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
         onEditTask={onEditTask}
         ciudad={ciudad}
       />
+      {/* **Apuntar en el día elegido, junto a su detalle** (27-12-2026). El `+` de arriba apunta para hoy, y quien
+          había tocado el martes 29 lo pulsaba y el formulario proponía el domingo 27. Con hoy elegido no sale: ya
+          está el de arriba. Abre el formulario del plan directamente, con la fecha puesta. */}
+      {onApuntar && !isSameDay(elegido, hoy) && (
+        <div className="border-t border-hairline px-4">
+          <button
+            type="button"
+            data-apuntar-en-el-dia
+            onClick={() => onApuntar(elegido)}
+            className="group inline-flex min-h-11 items-center gap-1.5 -mx-1 rounded-lg px-1 text-sm font-semibold text-primary-strong"
+          >
+            <Plus size={16} strokeWidth={2.6} aria-hidden className="flex-shrink-0" />
+            <span className="group-hover:underline">{t.semana.anadirAl(diaEscrito)}</span>
+          </button>
+        </div>
+      )}
     </HomeSection>
   )
 }

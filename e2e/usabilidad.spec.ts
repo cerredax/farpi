@@ -527,7 +527,7 @@ test.describe('la lluvia y los planes de hoy, con la previsión de la demo', () 
     await expect(tiempo.locator('[data-coincide-con-lluvia]')).toHaveText(`${t.coincideCon} Reunión de vecinos ${t.aLas('18:30')}`)
     // Lo mismo a oídas, y el `+` sigue arriba a la derecha, en la fila del saludo.
     await expect(tiempo).toHaveAttribute('aria-label', new RegExp(`${t.coincideCon} Reunión de vecinos ${t.aLas('18:30')}\\.`))
-    const mas = (await page.getByRole('button', { name: 'Apuntar algo', exact: true }).boundingBox())!
+    const mas = (await page.getByRole('button', { name: 'Apuntar para hoy', exact: true }).boundingBox())!
     const fila1 = (await tiempo.boundingBox())!
     expect(fila1.y, 'el tiempo, en su propia fila bajo el `+`').toBeGreaterThanOrEqual(mas.y + mas.height - 1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

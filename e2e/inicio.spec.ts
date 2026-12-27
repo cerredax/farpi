@@ -102,9 +102,9 @@ test.describe('en el móvil (390 px)', () => {
       expect(m.t.right, 'cabe en la tarjeta').toBeLessThanOrEqual(ancho - 16)
       // El `+` (24-12-2026, «da de alta muchas cosas»): en la cabecera de la tarjeta de hoy, a la derecha, en la línea
       // del saludo, y no en el rótulo de «Esta semana». Mide 44×44.
-      const mas = page.getByRole('button', { name: 'Apuntar algo', exact: true })
+      const mas = page.getByRole('button', { name: 'Apuntar para hoy', exact: true })
       await expect(mas).toHaveCount(1)
-      await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) }).getByRole('button', { name: 'Apuntar algo', exact: true })).toHaveCount(0)
+      await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) }).getByRole('button', { name: 'Apuntar para hoy', exact: true })).toHaveCount(0)
       const b = (await mas.boundingBox())!
       expect(b.width).toBeGreaterThanOrEqual(44)
       expect(b.height).toBeGreaterThanOrEqual(44)
@@ -197,7 +197,7 @@ test.describe('en el móvil (390 px)', () => {
     await expect(page.locator('[data-tiempo]')).toHaveCount(0)
     await expect(lineaSiguiente(page)).toHaveCount(0)
     // El `+` sigue ahí: apuntar algo no depende de nada de lo anterior.
-    await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Apuntar para hoy', exact: true })).toBeVisible()
     // Y sin tiempo la cabecera es el saludo y el `+`: una línea, sin hueco debajo.
     const cabecera = await page.evaluate(() => {
       const saludo = [...document.querySelectorAll('main p')].find(p => /^Buenas/.test(p.textContent ?? ''))!
@@ -366,7 +366,7 @@ test.describe('en el móvil (390 px)', () => {
 
   test.describe('el `+` de la tarjeta', () => {
     const abrirMenu = async (page: Page) => {
-      await page.getByRole('button', { name: 'Apuntar algo', exact: true }).click()
+      await page.getByRole('button', { name: 'Apuntar para hoy', exact: true }).click()
       const menu = page.getByRole('dialog', { name: '¿Qué quieres apuntar?' })
       await expect(menu).toBeVisible()
       return menu
@@ -536,7 +536,7 @@ test.describe('en escritorio', () => {
     await expect(linea).not.toContainText('18:30')
     // El plan se lee entero en su fila, en la columna de los planes de hoy.
     await expect(page.locator('main').getByRole('button', { name: /Reunión de vecinos/ }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Apuntar algo', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Apuntar para hoy', exact: true })).toBeVisible()
   })
 
   // El orden de siempre, que el del móvil no toca: la compra a la izquierda, las tareas a su lado y los cumpleaños debajo de la compra.
@@ -553,7 +553,7 @@ test.describe('en escritorio', () => {
 
   test('el menú de apuntar se abre como modal centrado en escritorio', async ({ page }) => {
     await page.goto('/home')
-    await page.getByRole('button', { name: 'Apuntar algo', exact: true }).click()
+    await page.getByRole('button', { name: 'Apuntar para hoy', exact: true }).click()
     const menu = page.getByRole('dialog', { name: '¿Qué quieres apuntar?' })
     await expect(menu).toBeVisible()
     await menu.getByRole('button', { name: 'Una tarea' }).click()

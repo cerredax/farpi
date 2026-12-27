@@ -25,7 +25,8 @@ interface DB {
   documents: Document[]
 }
 
-export const db: DB = {
+/** Semana de referencia de las pruebas y las capturas. Cada demo trabaja con una copia. */
+export const plantillaDemo: DB = {
   families: [
     // La demo enseña las cinco franjas, comedor incluido: una familia nueva
     // arranca sin él (`DEFAULT_MEAL_SLOTS`), pero aquí hay una niña que come en
@@ -235,3 +236,5 @@ export const db: DB = {
     { id: 'd10', family_id: 'f1', child_id: null, member_id: 'm1', name: 'Tarjeta sanitaria europea',    description: null,                               category: 'viajes',   storage_path: 'mock/tse-carlos.jpg', storage_provider: 'google_drive', storage_owner: 'u1',         mime_type: 'image/jpeg',      size_bytes: 176128, expires_on: '2029-05-18', created_by: 'u1', created_at: '2026-06-14T11:00:00', updated_at: '2026-06-14T11:00:00' },
   ],
 }
+
+export const db: DB = structuredClone(plantillaDemo)

@@ -1,4 +1,6 @@
 import { db } from './db'
+import { crearDemo } from './demo'
+import { getLocalDateString } from '../date-utils'
 
 /** Exportada para la suite e2e (`e2e/demo.ts`), que siembra la demo con ella. */
 export const STORAGE_KEY = 'farpi_store_v1'
@@ -33,12 +35,22 @@ export const SCHEMA_VER  = 20 // v20: la familia trae la ciudad del tiempo (`wea
 // v19: los eventos traen `remind_before_minutes`, la antelación del aviso
 // v18: los apuntes traen `import_ref`, de dónde salieron
 
+/** Solo las demos interactivas nuevas guardan el día en que se estrenaron. */
+export let fechaDeDemo: string | null = null
+
 export function loadFromStorage(): void {
   if (typeof window === 'undefined') return
   migrarClaveVieja()
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return
+    if (!raw) {
+      if (process.env.NEXT_PUBLIC_DEMO_FIJA === '1') return
+      const hoy = new Date()
+      Object.assign(db, crearDemo(hoy))
+      fechaDeDemo = getLocalDateString(hoy)
+      persistAll()
+      return
+    }
     const d = JSON.parse(raw)
 
     if (!d._v || d._v < SCHEMA_VER) {
@@ -46,6 +58,7 @@ export function loadFromStorage(): void {
       return
     }
 
+    fechaDeDemo = typeof d.fechaDeDemo === 'string' ? d.fechaDeDemo : null
     if (Array.isArray(d.families))  db.families  = d.families
     if (Array.isArray(d.members))   db.members   = d.members
     if (Array.isArray(d.invites))   db.invites   = d.invites
@@ -73,6 +86,7 @@ export function persistAll(): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       _v: SCHEMA_VER,
+      fechaDeDemo,
       families:  db.families,
       members:   db.members,
       invites:   db.invites,

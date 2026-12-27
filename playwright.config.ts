@@ -8,6 +8,7 @@ const PORT = 3100
 // 'your-supabase-project-url' lo reconocen como demo tanto el cliente
 // (src/lib/supabase/client.ts) como el proxy (src/lib/supabase/middleware.ts).
 const DEMO_ENV = {
+  NEXT_PUBLIC_DEMO_FIJA: '1',
   NEXT_PUBLIC_SUPABASE_URL: 'your-supabase-project-url',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'your-anon-key',
 }

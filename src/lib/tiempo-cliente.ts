@@ -1,4 +1,5 @@
 import { IS_DEMO_MODE } from './supabase/env'
+import { fechaDeDemo } from './store/persist'
 import { pedirApi } from './supabase-repos/api-farpi'
 import {
   CLAVE_TIEMPO_DE_EJEMPLO,
@@ -27,6 +28,10 @@ export async function pedirPrevisionDelLugar(lat: number, lon: number): Promise<
     const ejemplo = previsionDeEjemplo()
     if (ejemplo) return ejemplo
     const dias = previsionDeDemo(new Date())
+    // El día de estreno, la lluvia de 16 a 19 coincide con la reunión de las 18:30.
+    if (dias[0].fecha === fechaDeDemo) {
+      dias[0] = { ...dias[0], codigo: 61, lluvia: 57 }
+    }
     return { dias, horas: horasDeDemoDe(dias) }
   }
   const { dias, horas } = await pedirApi<{ dias?: TiempoDelDia[]; horas?: TiempoDeLaHora[] }>(

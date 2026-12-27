@@ -44,6 +44,7 @@ const INSTANTE = new Date('2026-06-17T09:40:00')
 const ENTORNO_DEMO = {
   ...process.env,
   NEXT_PUBLIC_SUPABASE_URL: 'your-supabase-project-url',
+  NEXT_PUBLIC_DEMO_FIJA: '1',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'your-anon-key',
 }
 

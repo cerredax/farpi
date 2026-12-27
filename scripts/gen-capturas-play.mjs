@@ -42,6 +42,7 @@ const servidor = spawn(process.execPath, [
   env: {
     ...process.env,
     NEXT_PUBLIC_SUPABASE_URL: 'your-supabase-project-url',
+    NEXT_PUBLIC_DEMO_FIJA: '1',
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'your-anon-key',
   },
   windowsHide: true,

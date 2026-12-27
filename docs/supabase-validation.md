@@ -313,7 +313,11 @@ Dos cosas que aquellas pasadas dejaron escritas y conviene no volver a aprender:
 
 ## Pendiente
 
-**El refuerzo del 27-12-2026 está escrito y sin validar.** `supabase/schema.sql` cambia en
+**El refuerzo del 27-12-2026 está aplicado y sin validar.** El SQL se aplicó en producción el
+27-12-2026, en una transacción. Antes se comprobó que las tres funciones que ya existían tenían
+en la base el mismo código que el `schema.sql` anterior, sin contar comentarios ni espacios.
+Después se comprobó la columna (`false` por defecto: las suscripciones que había siguen enseñando
+el contenido), el cerrojo en las cuatro y que la nueva solo la ejecuta `service_role`. `supabase/schema.sql` cambia en
 cuatro sitios (el bloqueo de la familia en `delete_family`, `remove_family_member` y
 `update_family_member_role`; la RPC nueva `delete_account_families`; la columna
 `push_subscriptions.hide_content`), y el arnés tiene tres secciones nuevas que **no se han
@@ -327,6 +331,5 @@ ejecutado**, porque ese trabajo se hizo con la orden de no tocar la base real:
   role); bloquea a quien es el único admin de una familia compartida; a quien no, le borra
   su familia de una persona y le saca de la compartida; repetida, no hace nada.
 
-Orden: aplicar el delta (`git diff supabase/schema.sql`) en el SQL Editor, ejecutar
-`node scripts/validate-rls.mjs` y anotar aquí el recuento. Después, como siempre, volver a
+Lo que falta: ejecutar `node scripts/validate-rls.mjs` y anotar aquí el recuento. Después, como siempre, volver a
 ejecutarlo la próxima vez que se toque una migración, una policy o una RPC.

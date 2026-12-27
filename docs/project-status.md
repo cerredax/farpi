@@ -426,7 +426,7 @@ recomendado».
   Las RPCs de meses rechazan una familia nula.
 - **Next.js 16.5.1**; `sharp` 0.35.6 y `source-map-js` 1.3.0 en el lockfile.
   `npm audit --omit=dev` a cero (14-12-2026).
-- **Refuerzo del 27-12-2026** (en el código; lo de la base, **sin aplicar**, ver «Para retomar», 0):
+- **Refuerzo del 27-12-2026** (el SQL, aplicado en producción el 27-12-2026; sin validar con el arnés, ver «Para retomar», 00):
   - La regla del último admin aguanta operaciones simultáneas: las RPC de roles y de cerrar
     familia bloquean la fila de la familia antes de contar.
   - Borrar la cuenta va por la RPC `delete_account_families` (solo service role): todo o nada,
@@ -469,8 +469,8 @@ recomendado».
 
 ### Validación Supabase
 
-**Pendiente** desde el 27-12-2026: el SQL del refuerzo de seguridad está en `supabase/schema.sql`
-pero no aplicado, y el arnés tiene comprobaciones nuevas sin ejecutar (§12 bis, §13 bis y §13 ter
+**Pendiente** desde el 27-12-2026: el SQL del refuerzo de seguridad ya está aplicado en
+producción, pero el arnés tiene comprobaciones nuevas sin ejecutar (§12 bis, §13 bis y §13 ter
 de `scripts/validate-rls.mjs`). Última pasada: **226/226** (23-12-2026), con la ciudad del tiempo
 (`families.weather_*`). Las pasadas anteriores, una a una y con
 lo que cada comprobación protege, están en `docs/supabase-validation.md`, que es donde vive el
@@ -487,16 +487,13 @@ pendiente.** Esta es la lista entera y no hay otra; el porqué de cada decisión
 
 En orden. Lo de abajo explica cada punto.
 
-00. **Aplicar el SQL del refuerzo de seguridad (27-12-2026) y validarlo, antes de desplegar.** El
-   código de las rutas ya lo usa: desplegado sin él, **borrar la cuenta falla** (no existe
-   `delete_account_families`) y **los avisos se paran** (los crons piden `hide_content`). Pasos:
-   (1) `git diff supabase/schema.sql` da el trozo: las cuatro funciones (`delete_family`,
-   `remove_family_member`, `update_family_member_role` y la nueva `delete_account_families` con
-   sus `revoke`/`grant`); la columna, que el `create table if not exists` no añade a una tabla que
-   ya existe, va como `alter table public.push_subscriptions add column if not exists hide_content
-   boolean not null default false;`. (2) Pegarlo en el SQL Editor. (3) `node
+00. **Validar el refuerzo de seguridad (27-12-2026).** El SQL **ya está aplicado** en producción
+   (27-12-2026): la columna `push_subscriptions.hide_content` y las cuatro funciones con el
+   cerrojo (`delete_family`, `remove_family_member`, `update_family_member_role` y la nueva
+   `delete_account_families`, que solo ejecuta `service_role`). Antes se comprobó que las tres que
+   ya existían tenían en la base el mismo código que el `schema.sql` anterior. Falta: (1) `node
    scripts/validate-rls.mjs` (§12 bis, §13 bis, §13 ter) y anotar el resultado en
-   `docs/supabase-validation.md`. (4) Desplegar. (5) Con sesión real: borrar una cuenta de prueba
+   `docs/supabase-validation.md`. (2) Con sesión real: borrar una cuenta de prueba
    que esté sola en su familia y otra que sea miembro de una compartida; activar «Ocultar lo que
    dicen» y mandar la prueba; cerrar sesión sin red (modo avión) y ver que lo dice; dos pestañas,
    cerrar en una.

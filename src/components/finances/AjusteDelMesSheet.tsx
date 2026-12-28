@@ -112,6 +112,8 @@ export function AjusteDelMesSheet({
               type="button"
               variant="secondary"
               fullWidth
+              // 44 px como mínimo: con `md` y el borde de `secondary` medía 42 (28-12-2026).
+              className="min-h-11"
               onClick={async () => { if (await onQuitar()) onClose() }}
             >
               {textos.volverA(formatCents(referencia))}

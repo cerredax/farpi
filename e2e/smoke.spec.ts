@@ -1224,6 +1224,8 @@ test('el .txt del Sabadell se lee igual, sin el número de la tarjeta', async ({
 
   await expect(page.getByRole('checkbox', { name: /Panaderia-oviedo/ })).toBeChecked()
   await expect(page.getByText(/5402/)).toHaveCount(0)
+  // «Dejarlo» a 44 px de alto: medía 40 (28-12-2026). `e2e/movil.spec.ts` no llega aquí, solo sale con un fichero leído.
+  expect((await page.getByRole('button', { name: 'Dejarlo', exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
   await expect(page.getByRole('checkbox', { name: /LUZ Compañía Eléctrica/ })).not.toBeChecked()
   await expect(page.getByText('Esto suele estar en «Luz y gas» (74,00 €)')).toBeVisible()

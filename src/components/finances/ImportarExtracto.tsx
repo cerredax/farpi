@@ -261,7 +261,8 @@ export function ImportarExtracto() {
                 ? t.importar.ninguno
                 : t.importar.apuntarN(resumen.entran)}
             </Button>
-            <Button fullWidth variant="ghost" onClick={() => { setFilas([]); setAvisos([]); setNombreDelArchivo(null) }}>
+            {/* 44 px como mínimo: con `md` a secas medía 40 (28-12-2026). */}
+            <Button fullWidth variant="ghost" className="min-h-11" onClick={() => { setFilas([]); setAvisos([]); setNombreDelArchivo(null) }}>
               {t.importar.dejarlo}
             </Button>
           </div>

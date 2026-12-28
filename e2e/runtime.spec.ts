@@ -1548,7 +1548,10 @@ test('un gasto fijo se ajusta en el mes sin mover su referencia', async ({ page 
   // Y el ajuste se deshace desde donde se puso.
   await page.getByRole('tab', { name: 'Este mes', exact: true }).click()
   await resumen.getByRole('button', { name: 'Ajustar Alquiler en este mes' }).click()
-  await sheet.getByRole('button', { name: 'Volver a los 780,00 €' }).click()
+  const volver = sheet.getByRole('button', { name: 'Volver a los 780,00 €' })
+  // 44 px de alto: medía 42 (28-12-2026). `e2e/movil.spec.ts` no llega aquí, solo sale con un ajuste guardado.
+  expect((await volver.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await volver.click()
   await expect(resumen).toContainText('−935,90 €')
   await expect(resumen).not.toContainText('suele ser')
 

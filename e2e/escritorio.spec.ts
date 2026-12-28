@@ -480,6 +480,20 @@ test.describe('escritorio a 1440 px', () => {
     await expect(page.getByRole('region', { name: `Qué hay el ${dia.getDate()} de ${mes}` })).toBeVisible()
   })
 
+  // El tope de ancho de las vistas con eje iba en la caja de toda la pantalla y se llevaba la cabecera:
+  // el selector de vista y el `+` saltaban ~90 px al pasar de Mes a Semana (28-12-2026).
+  test('la cabecera del calendario no se mueve al cambiar de vista', async ({ page }) => {
+    await page.goto('/calendar')
+    await page.waitForTimeout(900)
+    const cabecera = page.locator('[data-cabecera-calendario]')
+    const mas = cabecera.getByRole('button', { name: 'Apuntar algo' })
+    const enMes = await mas.boundingBox()
+    for (const vista of ['Semana', 'Día', 'Mes']) {
+      await cabecera.getByRole('button', { name: vista, exact: true }).click()
+      expect((await mas.boundingBox())?.x, vista).toBe(enMes?.x)
+    }
+  })
+
   test('la sección donde estás se marca en la barra lateral', async ({ page }) => {
     await page.goto('/meals')
     await page.waitForTimeout(800)

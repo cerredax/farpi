@@ -344,9 +344,11 @@ export function CalendarView() {
         * **El mes se lleva todo el ancho de la pantalla y el eje de horas no**: a 1440 px
         * la rejilla topada a `5xl` quedaba en celdas de 81 px con los títulos truncados.
         * El tope se queda en las vistas con eje, donde más ancho no compra nada y separa
-        * la hora de su bloque.
+        * la hora de su bloque. **Va en el eje y no en esta caja** (28-12-2026): aquí movía la
+        * cabecera —el selector Día/Semana/Mes y el `+` saltaban ~90 px al pasar de Mes a Semana—,
+        * y ahora la cabecera ocupa el mismo ancho en las tres vistas.
         */}
-      <div className={`pb-6 lg:mx-auto lg:px-6 lg:py-4 ${conEje ? 'lg:max-w-5xl' : ''}`}>
+      <div className="pb-6 lg:px-6 lg:py-4">
         <CalendarHeader
           titulo={titulo}
           unidad={unidad}
@@ -365,7 +367,7 @@ export function CalendarView() {
         {/* Con el eje de horas delante la pantalla es solo el eje: sin lista al lado, que
             le quitaría el ancho que necesita un bloque para decir algo. */}
         {conEje ? (
-          <div className="mt-2 lg:mt-4">
+          <div className="mt-2 lg:mx-auto lg:mt-4 lg:max-w-5xl">
             {/* **Un día solo con tareas** (27-12-2026), en la vista Día: sin ningún plan con hora, el eje era un
                 papel en blanco con «2 tareas» arriba, pequeño, y lo único que había que hacer ese día quedaba a un
                 toque más. Ahora van **encima del eje**, enteras y con su casilla; el eje vacío sigue debajo con

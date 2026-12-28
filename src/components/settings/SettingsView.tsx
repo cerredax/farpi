@@ -413,9 +413,6 @@ export function SettingsView() {
 
             <div id="panel-casa" role="tabpanel" aria-labelledby="tab-casa" hidden={pestañaActiva !== 'casa'} className="space-y-6 lg:space-y-7">
               <Bloque titulo={t.ajustes.preferenciasDeLaCasa}>
-                {/* Solo aparece cuando el navegador ofrece instalar. */}
-                <InstallPWA />
-
                 <Grupo titulo={t.ajustes.franjasDeComida}>
                   {/* Viven en `families.meal_slots`, así que cambiarlas es
                       actualizar la familia: la policy solo deja hacerlo a un
@@ -454,6 +451,12 @@ export function SettingsView() {
                     <LanguageCard idiomas={idiomas} />
                   </Grupo>
                 )}
+
+                {/* Instalar la app, solo cuando el navegador lo ofrece. **En Cuenta y no en Casa** (28-12-2026), por
+                    lo mismo que el idioma y los avisos: se instala en este dispositivo, no es una preferencia de la
+                    familia. Los paneles se pintan todos (con `hidden`), así que escucha `beforeinstallprompt`
+                    esté donde esté. */}
+                <InstallPWA />
 
                 {/* La copia de seguridad son datos de la familia, no de tu cuenta,
                     pero vive en esta pestaña porque es donde se buscan las cosas de

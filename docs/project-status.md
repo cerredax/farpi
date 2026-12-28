@@ -541,8 +541,9 @@ En orden. Lo de abajo explica cada punto.
 
 000. **Revisión legal (28-12-2026): lo que queda.** La app, el delta de `schema.sql` y el arnés
    (258/258) ya están, y las plantillas de correo pegadas en Supabase (con el icono de la app en
-   vez de la «F»). Falta revisar en Play Console la declaración de seguridad de los datos
-   (`docs/play-store.md`, «Seguridad de los datos: discrepancias»). Al entrar, **todas** las cuentas
+   vez de la «F»), y la declaración de seguridad de los datos de Play corregida (`docs/play-store.md`,
+   «Seguridad de los datos (28-12-2026)»). Falta comprobar en Console que el público objetivo sea
+   solo de 18 años o más. Al entrar, **todas** las cuentas
    verán la pantalla de los Términos una vez. Y quedan decisiones del titular (ver «2. Decisión sin
    tomar»).
 00. **Probar el refuerzo de seguridad (27-12-2026) con sesión real.** El SQL está aplicado y

@@ -19,6 +19,10 @@ orden en que se hace, y lo que ya está hecho en el repositorio para que funcion
 - La declaración corregida de Seguridad de los datos está visible en la ficha pública:
   trece tipos de datos, audio compartido para el dictado, cifrado en tránsito y solicitud de
   borrado (19-10-2026). No se ha confirmado la conservación del audio por su proveedor.
+- Revisada el 28-12-2026 tras la revisión legal: «Sí» a la eliminación de datos a petición, con
+  la URL de borrado parcial, y el audio como **tratado de forma temporal**. El propietario
+  confirma que está hecho en Console; yo no he visto la consola ni la ficha pública después.
+  Detalle en «Seguridad de los datos (28-12-2026)».
 - Las 24 capturas actuales de `google-play/capturas/` están subidas a la ficha: lo confirma el
   propietario (19-10-2026). Yo no he comprobado la ficha pública después de la subida.
 - `/.well-known/assetlinks.json` responde 200 en producción con la huella que muestra Google
@@ -139,22 +143,29 @@ enseña la barra del navegador arriba.
 - **Seguridad de los datos**: ver el apartado siguiente. Las categorías de Play no son las
   del RGPD: aquí se responde a lo que pregunta Play, y `/privacidad` cuenta lo demás.
 
-### Seguridad de los datos: discrepancias y texto propuesto (28-12-2026)
+### Seguridad de los datos (28-12-2026)
 
-Comparación de `data_safety_farpi.csv` (la exportación que hay en la raíz del repositorio)
-con lo que hace el código. **No se ha tocado la consola**: esto es lo que habría que revisar
-allí, y la decisión es del titular.
+Lo que quedó declarado tras la revisión legal, comparando `data_safety_farpi.csv` (la exportación
+del 17-10-2026 que hay en la raíz) con lo que hace el código. Lo cambió el propietario en Console
+el 28-12-2026; el CSV de la raíz **no** se ha vuelto a exportar, así que no refleja los dos cambios.
 
-| Pregunta de Play | En el CSV | Lo que hace la app | Propuesta |
+| Pregunta de Play | Antes | Declarado | Por qué |
 |---|---|---|---|
-| Eliminación de datos a petición (`PSL_SUPPORT_DATA_DELETION_BY_USER`) | En blanco | Se borra cada cosa desde la app y la cuenta entera en Ajustes o por correo | «Sí», con `https://www.farpi.app/borrar-cuenta`. El estado de arriba dice que la ficha pública ya muestra la solicitud de borrado: exportar el CSV otra vez para saber cuál es el vigente |
-| Métodos de creación de cuenta | Usuario y contraseña, y OAuth | OAuth solo si Google está activado en Supabase (`produccion.md` lo daba por desactivado el 03-08-2026) | Marcar OAuth solo si el botón «Continuar con Google» está activo en producción |
-| Audio | Recogido y compartido, no temporal | Farpi no recibe audio: lo transcribe el navegador (en Chrome y Android, Google) y la app solo guarda el texto confirmado | Recogido, **tratado de forma temporal**, opcional. Que sea «compartido» depende de si Play cuenta el reconocimiento del navegador como envío de la app: decisión del titular; mantenerlo es lo conservador |
-| Ubicación aproximada | No declarada | La ciudad del tiempo la elige a mano un administrador; no se lee la ubicación del dispositivo | No declararla. Si se prefiere lo conservador, «ubicación aproximada», opcional, funcionalidad |
-| Información financiera / pagos | No declarados los números de cuenta | Se guardan los cuatro últimos dígitos de la cuenta dentro de la huella de cada apunte importado; ni cuenta ni tarjeta completas | Sin cambio en Play; está explicado en `/privacidad` |
-| Correo (también de terceros) | Recogido, obligatorio | También el de las personas invitadas | Sin cambio |
-| Salud, fotos, archivos, calendario, contenido del usuario, nombre, IDs, ID de dispositivo | Recogidos | Coinciden (el ID de dispositivo es la suscripción de avisos) | Sin cambio |
-| Cifrado en tránsito | Sí | HTTPS y HSTS | Sin cambio |
+| Eliminación de datos a petición (`PSL_SUPPORT_DATA_DELETION_BY_USER`) | En blanco | **Sí** | Cada cosa se borra desde la app, y la cuenta entera en Ajustes o por correo |
+| URL de eliminación de datos (`PSL_DATA_DELETION_URL`) | En blanco | `https://www.farpi.app/borrar-cuenta#borrar-solo-una-parte` | Borrar datos sin borrar la cuenta |
+| URL de eliminación de la cuenta | `https://www.farpi.app/borrar-cuenta` | Sin cambio | |
+| Audio: ¿se trata de forma temporal? | No | **Sí** | Farpi no recibe audio: lo transcribe el navegador (en Android, Google) y solo se guarda el texto confirmado. Se mantiene «recogido y compartido», opcional, funcionalidad: lo prudente, porque el reconocimiento lo hace Google |
+| Métodos de creación de cuenta | Usuario y contraseña, y OAuth | Sin cambio | Google está activo en Supabase Auth (comprobado el 28-12-2026). No hay enlace mágico para entrar: el enlace por correo es solo para recuperar la contraseña |
+| Ubicación | No declarada | Sin cambio | La ciudad del tiempo la escribe un administrador; no se lee la ubicación del dispositivo |
+| Información financiera | Historial de compras y otra información financiera | Sin cambio | Solo los cuatro últimos dígitos de la cuenta, dentro de la huella de cada apunte importado; está en `/privacidad` |
+| Resto de tipos (nombre, correo, IDs, otra información personal, fotos, salud, calendario, archivos, contenido del usuario, ID de dispositivo) | Recogidos, no compartidos, no temporales | Sin cambio | Coinciden con la app. El ID de dispositivo es la suscripción de avisos |
+| Cifrado en tránsito | Sí | Sin cambio | HTTPS y HSTS |
+
+**Público objetivo**: tiene que ser solo 18 años o más, la edad mínima de los Términos desde el
+28-12-2026. No consta qué hay marcado en Console: comprobarlo.
+
+Si se cambia algo de lo que Farpi trata (un tipo de dato nuevo, un proveedor que recibe datos,
+la ubicación del dispositivo), esta tabla y la declaración de Console se revisan a la vez.
 
 Texto propuesto para la ficha, si Play pide una descripción del borrado:
 

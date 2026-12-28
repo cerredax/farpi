@@ -71,10 +71,10 @@ function comprobar(nombre, ok, detalle = '') {
 
 const filas = r => (Array.isArray(r.cuerpo) ? r.cuerpo.length : -1)
 
-async function crearUsuario(email, password) {
+async function crearUsuario(email, password, metadatos) {
   const r = await api('/auth/v1/admin/users', {
     metodo: 'POST',
-    datos: { email, password, email_confirm: true },
+    datos: { email, password, email_confirm: true, ...(metadatos ? { user_metadata: metadatos } : {}) },
   })
   if (r.estado >= 400) throw new Error(`No se pudo crear ${email}: ${JSON.stringify(r.cuerpo)}`)
   return r.cuerpo.id
@@ -87,6 +87,12 @@ async function entrar(email, password) {
 }
 
 const REPRESENTACION = { Prefer: 'return=representation' }
+
+// La versión de los términos con la que aceptan las cuentas de prueba. Da igual cuál: la base solo pide que
+// haya alguna aceptación, y la vigente la pide la app.
+const VERSION_TERMINOS = '2026-12-28'
+const aceptarTerminos = token =>
+  api('/rest/v1/rpc/accept_terms', { metodo: 'POST', token, datos: { p_version: VERSION_TERMINOS, p_via: 'pantalla' } })
 
 async function main() {
   const sufijo = randomUUID().slice(0, 8)
@@ -104,6 +110,41 @@ async function main() {
   const tokA = await entrar(emailA, password)
   const tokB = await entrar(emailB, password)
   const tokC = await entrar(emailC, password)
+
+  // Sin aceptar los términos no se crea familia (28-12-2026). Se prueba **antes** de que acepten, y después
+  // aceptan los tres: si no, las comprobaciones de invitaciones de abajo pasarían por no haber aceptado y no
+  // por lo que dicen probar.
+  console.log('\n== 0. Aceptar los términos')
+  comprobar('Sin aceptar los términos NO se puede crear una familia',
+    (await api('/rest/v1/rpc/create_family_with_admin', { metodo: 'POST', token: tokC, datos: { family_name: 'Sin aceptar' } })).estado >= 400)
+  for (const tok of [tokA, tokB, tokC]) await aceptarTerminos(tok)
+  comprobar('Aceptar dos veces la misma versión no falla ni duplica',
+    (await aceptarTerminos(tokA)).estado < 400 &&
+    filas(await api(`/rest/v1/terms_acceptances?user_id=eq.${uidA}&select=version`, { token: tokA })) === 1)
+  const aceptacionA = (await api(`/rest/v1/terms_acceptances?user_id=eq.${uidA}&select=version,via,accepted_at`, { token: tokA })).cuerpo?.[0]
+  comprobar('A ve su aceptación, con la versión, la vía y la hora del servidor',
+    aceptacionA?.version === VERSION_TERMINOS && aceptacionA?.via === 'pantalla' && !!aceptacionA?.accepted_at)
+  comprobar('B NO ve la aceptación de A',
+    filas(await api(`/rest/v1/terms_acceptances?user_id=eq.${uidA}&select=version`, { token: tokB })) === 0)
+  comprobar('A NO puede apuntarse una aceptación a mano (sin pasar por accept_terms)',
+    (await api('/rest/v1/terms_acceptances', { metodo: 'POST', token: tokA, datos: { user_id: uidA, version: '2027-01-01', via: 'pantalla' } })).estado >= 400)
+  comprobar('A NO puede cambiar ni borrar su aceptación',
+    filas(await api(`/rest/v1/terms_acceptances?user_id=eq.${uidA}`, { metodo: 'PATCH', token: tokA, datos: { version: '2020-01-01' }, cabeceras: REPRESENTACION })) <= 0 &&
+    filas(await api(`/rest/v1/terms_acceptances?user_id=eq.${uidA}`, { metodo: 'DELETE', token: tokA, cabeceras: REPRESENTACION })) <= 0 &&
+    filas(await api(`/rest/v1/terms_acceptances?user_id=eq.${uidA}&select=version`)) === 1)
+  comprobar('accept_terms NO acepta una versión mal formada',
+    (await api('/rest/v1/rpc/accept_terms', { metodo: 'POST', token: tokA, datos: { p_version: 'cualquiera' } })).estado >= 400)
+  // El alta por correo manda la versión en los metadatos y la apunta el trigger de `auth.users`.
+  const emailR = `rls-r-${sufijo}@farpi-test.invalid`
+  const uidR = await crearUsuario(emailR, password, { terms_version: VERSION_TERMINOS })
+  const deR = (await api(`/rest/v1/terms_acceptances?user_id=eq.${uidR}&select=version,via`)).cuerpo?.[0]
+  comprobar('El alta con la versión en los metadatos deja la aceptación apuntada, como «registro»',
+    deR?.version === VERSION_TERMINOS && deR?.via === 'registro', JSON.stringify(deR))
+  const emailS = `rls-s-${sufijo}@farpi-test.invalid`
+  const uidS = await crearUsuario(emailS, password, { terms_version: 'no-es-una-fecha' })
+  comprobar('Un alta con una versión rara se crea igual, sin aceptación apuntada',
+    !!uidS && filas(await api(`/rest/v1/terms_acceptances?user_id=eq.${uidS}&select=version`)) === 0)
+  for (const uid of [uidR, uidS]) await api(`/auth/v1/admin/users/${uid}`, { metodo: 'DELETE' })
 
   const famA = (await api('/rest/v1/rpc/create_family_with_admin', {
     metodo: 'POST', token: tokA, datos: { family_name: 'Familia Test A' },
@@ -444,6 +485,11 @@ async function main() {
     (await api('/rest/v1/rpc/remove_family_member', { metodo: 'POST', token: tokB, datos: { p_member_id: miembroA } })).estado >= 400)
   comprobar('Miembro NO admin no puede invitar',
     (await api('/rest/v1/family_invites', { metodo: 'POST', token: tokB, datos: { family_id: famA, email: 'otro2@test.invalid', invited_by: uidB } })).estado >= 400)
+  // Los correos de las invitaciones, solo para quien invita (28-12-2026). B ya es de la casa y no los ve; A sí.
+  comprobar('Miembro NO admin NO ve las invitaciones de su familia (ni su correo)',
+    filas(await api(`/rest/v1/family_invites?family_id=eq.${famA}&select=email`, { token: tokB })) === 0)
+  comprobar('El admin SÍ las ve',
+    filas(await api(`/rest/v1/family_invites?family_id=eq.${famA}&select=email`, { token: tokA })) >= 1)
 
   // Una invitación no vale para siempre (03-09-2026). El enlace del correo lo
   // caduca Supabase a las pocas horas, pero lo que abre la familia es el
@@ -492,6 +538,8 @@ async function main() {
   })).cuerpo?.[0]?.id
   const uidD = await crearUsuario(emailD, password)
   const tokD = await entrar(emailD, password)
+  // Acepta los términos: el rechazo de abajo tiene que ser por la fecha de la cuenta, no por eso.
+  await aceptarTerminos(tokD)
   comprobar('Una cuenta creada después de la invitación NO puede aceptarla',
     (await api('/rest/v1/rpc/accept_family_invite', { metodo: 'POST', token: tokD, datos: { p_invite_id: invitacionParaD } })).estado >= 400)
   comprobar('Y sigue sin ver nada de la familia',
@@ -1112,6 +1160,31 @@ async function main() {
   // B vuelve a ser miembro normal, como lo dejó la §7.
   await rol(tokA, miembroBenA, 'member')
 
+  // Quitar a alguien deja sin dueño lo que subió **a esa familia** (28-12-2026), para que volver a entrar no
+  // reactive su permiso. Se hace con C, el ajeno, que entra para esto y sale; ya no queda nada debajo que lo
+  // necesite fuera.
+  console.log('\n== 13 bis bis. Quitar a alguien y sus documentos')
+  const invitacionParaC = (await api('/rest/v1/family_invites', {
+    metodo: 'POST', token: tokA, datos: { family_id: famA, email: emailC, invited_by: uidA }, cabeceras: REPRESENTACION,
+  })).cuerpo?.[0]?.id
+  comprobar('C acepta una invitación nueva a la familia de A',
+    (await api('/rest/v1/rpc/accept_family_invite', { metodo: 'POST', token: tokC, datos: { p_invite_id: invitacionParaC } })).estado === 200)
+  await api('/rest/v1/documents', {
+    metodo: 'POST', token: tokC,
+    datos: { family_id: famA, name: 'papel de C', storage_path: 'id-de-drive-de-c', storage_owner: uidC, mime_type: 'application/pdf', size_bytes: 10 },
+  })
+  comprobar('Mientras está, la ficha de C es suya',
+    (await api('/rest/v1/documents?storage_path=eq.id-de-drive-de-c&select=storage_owner')).cuerpo?.[0]?.storage_owner === uidC)
+  comprobar('Un miembro NO puede dejar sin dueño la ficha de alguien que sigue en la familia',
+    (await api('/rest/v1/documents?storage_path=eq.id-de-drive-de-c', { metodo: 'PATCH', token: tokA, datos: { storage_owner: null } })).estado >= 400)
+  const miembroCenA = (await api(`/rest/v1/family_members?family_id=eq.${famA}&user_id=eq.${uidC}&select=id`, { token: tokA })).cuerpo?.[0]?.id
+  comprobar('A quita a C de la familia',
+    (await api('/rest/v1/rpc/remove_family_member', { metodo: 'POST', token: tokA, datos: { p_member_id: miembroCenA } })).estado < 400)
+  comprobar('La ficha de C se queda en la familia, sin dueño',
+    (await api('/rest/v1/documents?storage_path=eq.id-de-drive-de-c&select=storage_owner')).cuerpo?.[0]?.storage_owner === null)
+  comprobar('Y las fichas de A en esa familia siguen siendo de A',
+    (await api('/rest/v1/documents?storage_path=eq.id-de-drive-123&select=storage_owner')).cuerpo?.[0]?.storage_owner === uidA)
+
   // El borrado de cuenta, en una transacción (`delete_account_families`). La llama
   // solo el cliente de servicio; un usuario no puede, ni para sí mismo.
   console.log('\n== 13 ter. Borrar una cuenta (delete_account_families)')
@@ -1130,6 +1203,12 @@ async function main() {
   comprobar('B ya no está en la familia de A, y la familia de A sigue',
     filas(await api(`/rest/v1/family_members?family_id=eq.${famA}&user_id=eq.${uidB}&select=id`)) === 0 &&
     filas(await api(`/rest/v1/families?id=eq.${famA}&select=id`)) === 1)
+  comprobar('Lo que B subió a la familia de A se queda allí, sin dueño',
+    (await api('/rest/v1/documents?storage_path=eq.id-de-drive-de-b&select=storage_owner')).cuerpo?.[0]?.storage_owner === null)
+  comprobar('Y la invitación a su correo ya no está en la familia de A',
+    filas(await api(`/rest/v1/family_invites?family_id=eq.${famA}&email=eq.${emailB}&select=id`)) === 0)
+  comprobar('La invitación a otro correo, la de C, sigue',
+    filas(await api(`/rest/v1/family_invites?family_id=eq.${famA}&email=eq.${emailC}&select=id`)) >= 1)
   const reintento = await api('/rest/v1/rpc/delete_account_families', { metodo: 'POST', datos: { p_user_id: uidB } })
   comprobar('Reintentar no se lleva nada más',
     reintento.cuerpo?.ok === true && reintento.cuerpo?.familias_borradas === 0 && reintento.cuerpo?.familias_dejadas === 0, JSON.stringify(reintento.cuerpo))

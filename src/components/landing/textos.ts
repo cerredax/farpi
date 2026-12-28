@@ -152,7 +152,8 @@ export const PORTADA_ES: TextosPortada = {
       {
         pregunta: '¿Quién ve lo que apuntamos?',
         respuesta:
-          'Vosotros y nadie más. Todo lo que se guarda queda atado a vuestra familia, y el servidor no lo deja salir de ahí. Farpi no es un sitio donde publicar nada.',
+          // No «nadie más» (28-12-2026): lo guardan proveedores, y quien entra en la familia ve también lo de antes.
+          'Las personas con cuenta en vuestra familia, y todas lo mismo, también lo que se apuntó antes de que llegaran. Ninguna otra familia lo ve, y Farpi no es un sitio donde publicar nada. Para funcionar, los datos se guardan en los servidores de los proveedores de Farpi; quiénes son y qué hacen, en la política de privacidad.',
       },
       {
         pregunta: '¿Cuántos podemos ser?',
@@ -180,7 +181,8 @@ export const PORTADA_ES: TextosPortada = {
       {
         pregunta: '¿Y si un día queremos irnos?',
         respuesta:
-          'Os lo lleváis todo. En Ajustes, en Cuenta, descargáis una copia de todo lo que tiene apuntado la familia, y ahí mismo se borra la cuenta.',
+          // Era «Os lo lleváis todo» (hasta el 28-12-2026), y los archivos de Documentos no van en la copia.
+          'En Ajustes → Cuenta puedes descargar una copia de los datos de tu familia. La copia incluye las fichas de los documentos si eliges esa categoría. Para conservar los archivos, descárgalos por separado antes de perder el acceso. Ahí mismo se borra la cuenta.',
       },
     ],
   },

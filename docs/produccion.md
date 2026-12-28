@@ -439,7 +439,23 @@ datos médicos y DNI dentro; mandar trazas a un tercero cuesta más de lo que re
 
 ## 7. Notas y limitaciones conocidas
 
-- **Páginas legales**: `/privacidad`, `/terminos` y `/borrar-cuenta` son públicas (rutas abiertas en `src/lib/supabase/middleware.ts`) y su correo de contacto es `cerredax@gmail.com`. La URL de `/privacidad` es la que pide Google Play. Las tres se revisaron contra el código el 30-09-2026; **lo que dicen tiene que seguir siendo lo que hace la app** (p. ej. `/borrar-cuenta` y `/api/account/delete`), así que si cambia uno, se revisa el otro.
+- **Páginas legales**: `/privacidad`, `/terminos` y `/borrar-cuenta` son públicas (rutas abiertas en `src/lib/supabase/middleware.ts`) y su correo de contacto es `cerredax@gmail.com`. La URL de `/privacidad` es la que pide Google Play. Las tres se reescribieron desde el código el 28-12-2026 (fecha y versión en `src/lib/legal.ts`); **lo que dicen tiene que seguir siendo lo que hace la app** (p. ej. `/borrar-cuenta` y `/api/account/delete`), así que si cambia uno, se revisa el otro.
+- **Solicitudes de privacidad y brechas** (procedimiento interno mínimo, 28-12-2026):
+  - *Solicitudes* (acceso, rectificación, supresión, oposición, limitación, portabilidad; también
+    de personas sin cuenta o de quien represente a un menor) llegan a `cerredax@gmail.com`.
+    Apuntar el día de llegada: el plazo es **un mes**, ampliable dos más si es compleja, avisando
+    dentro del primero. Borrar una cuenta por correo: **30 días**, lo que promete `/borrar-cuenta`.
+    Comprobar la identidad con lo justo (que escriba desde el correo de la cuenta, o una
+    pregunta sobre su familia), nunca pidiendo el DNI por sistema. Al contestar, no entregar
+    datos de otras personas de la familia: el acceso es a lo suyo. El borrado de una cuenta se
+    hace con la misma RPC que la app (`delete_account_families` y después `deleteUser`), desde el
+    SQL Editor o un script con la service role, nunca a mano tabla a tabla.
+  - *Brechas*: apuntar qué pasó, cuándo se supo, qué datos y de cuántas familias, y qué se
+    hizo. Valorar el riesgo; si lo hay, notificarlo a la AEPD **sin dilación y, si se puede,
+    dentro de las 72 horas** desde que se supo, y si el riesgo es alto, avisar también a las
+    personas afectadas. Lo primero es cortar: rotar la service role key de Supabase,
+    `DOCS_TOKEN_KEY` (invalida las conexiones de Drive) o las claves VAPID, según lo que se haya
+    expuesto. El registro de incidentes se guarda fuera del repositorio.
 - **Modo demo**: si faltan credenciales, la app funciona con datos en `localStorage`. La sección "Reiniciar datos de demo" en Ajustes solo aparece en ese modo.
 - **Regla del último admin**: se valida en el servidor (RPCs `security definer` y borrado de cuenta) y la UI la refuerza; el mock no la valida (asume un único admin).
 - **Comandos útiles**: `npm run dev` (arranca), `npm run build`, `npm run lint`, `npm run test:e2e`.

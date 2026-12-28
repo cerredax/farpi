@@ -488,8 +488,11 @@ export function SettingsView() {
                   <Link href="/privacidad" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-ink hover:bg-canvas transition-colors border-b border-surface">
                     {t.ajustes.privacidad} <ChevronRight size={16} strokeWidth={2.4} className="flex-shrink-0 text-muted" />
                   </Link>
-                  <Link href="/terminos" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-ink hover:bg-canvas transition-colors">
+                  <Link href="/terminos" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-ink hover:bg-canvas transition-colors border-b border-surface">
                     {t.ajustes.terminos} <ChevronRight size={16} strokeWidth={2.4} className="flex-shrink-0 text-muted" />
+                  </Link>
+                  <Link href="/borrar-cuenta" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-ink hover:bg-canvas transition-colors">
+                    {t.ajustes.paginaBorrarCuenta} <ChevronRight size={16} strokeWidth={2.4} className="flex-shrink-0 text-muted" />
                   </Link>
                 </div>
               </Bloque>

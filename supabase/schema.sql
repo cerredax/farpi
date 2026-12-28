@@ -699,6 +699,24 @@ create table if not exists public.event_reminders_sent (
   primary key (event_id, fire_at)
 );
 
+-- Qué versión de los Términos de servicio aceptó cada cuenta, y cuándo (28-12-2026). Es la prueba del alta:
+-- la cuenta, la versión exacta (la fecha de `TERMS_VERSION`, en `src/lib/legal.ts`), la hora **del servidor**
+-- y por dónde se aceptó —`registro`, el botón «Crear cuenta» con el aviso delante, o `pantalla`, la de
+-- aceptar al entrar, que es por donde pasan las altas de Google y de invitación y las cuentas de antes—. Ni IP
+-- ni huella del dispositivo: no hacen falta para saber que esa cuenta pulsó ese botón.
+--
+-- Se escribe **solo por `accept_terms`**, que pone `auth.uid()` y `now()` sin dejar elegirlos, y no tiene
+-- policy de `update` ni de `delete`: nadie puede cambiar ni borrar su prueba, ni la de otro. Cada aceptación
+-- es una fila nueva y repetir la misma no hace nada (clave primaria + `on conflict do nothing`). Se va con la
+-- cuenta: es la prueba de un contrato que se termina al borrarla.
+create table if not exists public.terms_acceptances (
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  version     text not null check (version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  via         text not null check (via in ('registro', 'pantalla')),
+  accepted_at timestamptz not null default now(),
+  primary key (user_id, version)
+);
+
 -- Los pendientes. Lo atrasado no se marca en rojo y ya: la app lo arrastra a hoy,
 -- que es donde hay que verlo.
 create table if not exists public.tasks (
@@ -1034,8 +1052,21 @@ begin
     -- Dentro de este `if`, `new` nulo implica `old` no nulo, así que las dos
     -- condiciones de abajo bastan. Es `security definer` solo para poder leer
     -- `auth.users`, que `authenticated` no ve; no escribe nada.
+    --
+    -- **La segunda salida, del 28-12-2026: el dueño ya no está en la familia de la ficha.** Al quitar a
+    -- alguien, `remove_family_member` deja sin dueño los documentos que subió a **esa** familia, para que
+    -- volver a entrar no reactive en silencio un permiso que se retiró al salir (lo mismo hace
+    -- `delete_account_families` al salir de las compartidas). Tampoco es una grieta: un miembro solo puede
+    -- dejar sin dueño la ficha de alguien que ya no está en la familia, y esa ficha ya no abre nada
+    -- (`contextoDeAlmacen` comprueba la pertenencia en cada uso).
     if new.storage_owner is not null
-      or exists (select 1 from auth.users where id = old.storage_owner)
+      or (
+        exists (select 1 from auth.users where id = old.storage_owner)
+        and exists (
+          select 1 from public.family_members
+          where family_id = old.family_id and user_id = old.storage_owner
+        )
+      )
     then
       raise exception 'documents: storage_owner no se puede cambiar';
     end if;
@@ -1248,6 +1279,7 @@ alter table public.push_subscriptions enable row level security;
 alter table public.storage_connections enable row level security;
 alter table public.invite_sends       enable row level security;
 alter table public.event_reminders_sent enable row level security;
+alter table public.terms_acceptances  enable row level security;
 
 -- --- families ---------------------------------------------------------------
 --
@@ -1438,13 +1470,24 @@ create policy "Miembros CRUD tareas de su familia"
 
 -- --- family_invites ---------------------------------------------------------
 --
--- Ver, cualquier miembro; crear, cancelar y modificar, solo un admin. Aceptar no
--- está aquí: lo hace `accept_family_invite`, porque quien acepta todavía no es
--- miembro de esa familia y ninguna policy le dejaría tocar la fila.
+-- Todo, solo un admin: ver, crear, cancelar y modificar. Aceptar no está aquí: lo hace
+-- `accept_family_invite`, porque quien acepta todavía no es miembro de esa familia y ninguna policy le
+-- dejaría tocar la fila.
+--
+-- **Ver también es solo de admins** desde el 28-12-2026. Cualquier miembro podía leer por PostgREST todas
+-- las filas de su familia —las aceptadas y las canceladas incluidas, cada una con el correo de alguien que
+-- puede no haber entrado nunca— aunque la interfaz solo enseñara las pendientes, y solo en Ajustes → Familia,
+-- que es de quien invita. El correo de un invitado se usa para invitarle, y eso lo hace un admin.
 drop policy if exists "Miembros ven invitaciones de su familia" on public.family_invites;
-create policy "Miembros ven invitaciones de su familia"
+drop policy if exists "Admins ven invitaciones de su familia" on public.family_invites;
+create policy "Admins ven invitaciones de su familia"
   on public.family_invites for select
-  using (family_id in (select public.my_family_ids()));
+  using (
+    family_id in (
+      select family_id from public.family_members
+      where user_id = auth.uid() and role = 'admin'
+    )
+  );
 
 drop policy if exists "Admins gestionan invitaciones" on public.family_invites;
 create policy "Admins gestionan invitaciones"
@@ -1501,6 +1544,14 @@ create policy "Usuario gestiona sus push"
 -- tabla: para eso está `/api/documents/providers`.
 drop policy if exists "Usuario gestiona sus conexiones" on public.storage_connections;
 
+-- --- terms_acceptances ------------------------------------------------------
+-- Leer las tuyas, para saber si falta aceptar la versión vigente. Escribir, solo `accept_terms`; cambiar o
+-- borrar, nadie (se van con la cuenta, en cascada).
+drop policy if exists "Usuario ve sus aceptaciones" on public.terms_acceptances;
+create policy "Usuario ve sus aceptaciones"
+  on public.terms_acceptances for select
+  using (user_id = auth.uid());
+
 -- `invite_sends` tampoco lleva ninguna, y por la misma clase de razón: es la cuenta
 -- del tope de invitaciones, y una tabla de la que alguien puede borrar sus filas
 -- no cuenta nada. Solo la toca el service role, desde `/api/invite`.
@@ -1550,6 +1601,12 @@ declare
 begin
   if caller_uid is null then
     raise exception 'Acceso denegado: el usuario no está autenticado';
+  end if;
+
+  -- Sin haber aceptado los términos no se empieza a usar Farpi (28-12-2026): la interfaz lo pide antes, y
+  -- esto cierra la vía directa por la API. Cualquier versión vale aquí; que sea la vigente lo pide la app.
+  if not exists (select 1 from public.terms_acceptances where user_id = caller_uid) then
+    raise exception 'Antes de crear una familia hay que aceptar los Términos de servicio';
   end if;
 
   clean_family_name := nullif(trim(coalesce(family_name, '')), '');
@@ -1697,6 +1754,7 @@ declare
   v_family_id   uuid;
   v_caller_uid  uuid := auth.uid();
   v_admin_count int;
+  v_member_uid  uuid;
 begin
   if v_caller_uid is null then
     raise exception 'Acceso denegado: usuario no autenticado';
@@ -1729,7 +1787,18 @@ begin
     end if;
   end if;
 
+  select user_id into v_member_uid from public.family_members where id = p_member_id;
+
   delete from public.family_members where id = p_member_id;
+
+  -- Los documentos que subió a **esta** familia se quedan sin dueño (28-12-2026). La ficha sigue —nombre,
+  -- carpeta, caducidad—, el archivo no se borra de su Drive, y Farpi ya no puede abrirlo ni borrarlo con su
+  -- permiso. Sin esto, volver a invitarle reactivaba en silencio el acceso a todo lo que subió antes de irse.
+  -- En sus otras familias no cambia nada.
+  if v_member_uid is not null then
+    update public.documents set storage_owner = null
+    where family_id = v_family_id and storage_owner = v_member_uid;
+  end if;
 end;
 $$;
 
@@ -1823,7 +1892,7 @@ create or replace function public.delete_account_families(p_user_id uuid)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, auth
 as $$
 declare
   v_bloqueadas text[];
@@ -1867,6 +1936,15 @@ begin
   delete from public.family_members where user_id = p_user_id;
   get diagnostics v_dejadas = row_count;
 
+  -- Lo mismo que al quitar a alguien (28-12-2026): sus documentos en las familias que siguen se quedan sin
+  -- dueño ya, y no al borrarse `auth.users`, que puede fallar después (`cuenta-pendiente`).
+  update public.documents set storage_owner = null where storage_owner = p_user_id;
+
+  -- Y las invitaciones a su correo, en cualquier familia y en cualquier estado: son su dato personal, y una
+  -- invitación aceptada ya cumplió su papel. Sin esto el correo de quien se fue seguía en la familia.
+  delete from public.family_invites
+  where lower(email) = (select lower(email) from auth.users where id = p_user_id);
+
   return jsonb_build_object('ok', true, 'familias_borradas', v_borradas, 'familias_dejadas', v_dejadas);
 end;
 $$;
@@ -1902,6 +1980,12 @@ begin
   select email, invited_at, created_at
     into v_caller_email, v_caller_invited_at, v_caller_created_at
   from auth.users where id = v_caller_uid;
+
+  -- Como `create_family_with_admin`: sin aceptar los términos no se entra en una familia (28-12-2026). La
+  -- pantalla de la invitación los pide antes de llamar aquí.
+  if not exists (select 1 from public.terms_acceptances where user_id = v_caller_uid) then
+    raise exception 'Antes de entrar en una familia hay que aceptar los Términos de servicio';
+  end if;
 
   select * into v_invite from public.family_invites where id = p_invite_id;
   if not found then
@@ -1998,6 +2082,66 @@ end;
 $$;
 
 grant execute on function public.accept_family_invite(uuid) to authenticated;
+
+-- Aceptar una versión de los Términos de servicio (28-12-2026). Pone la cuenta y la hora él, no quien llama:
+-- lo único que se elige es qué versión y desde dónde. Repetirla no hace nada.
+create or replace function public.accept_terms(p_version text, p_via text default 'pantalla')
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Acceso denegado: usuario no autenticado';
+  end if;
+  insert into public.terms_acceptances (user_id, version, via)
+  values (auth.uid(), p_version, coalesce(p_via, 'pantalla'))
+  on conflict (user_id, version) do nothing;
+end;
+$$;
+
+revoke all on function public.accept_terms(text, text) from public;
+revoke all on function public.accept_terms(text, text) from anon;
+grant execute on function public.accept_terms(text, text) to authenticated;
+
+-- La aceptación del alta por correo, **en el mismo momento del alta** (28-12-2026). El formulario manda la
+-- versión que se enseñaba junto a «Crear cuenta» en los metadatos del `signUp`, y aquí se apunta con la hora
+-- del servidor; no se puede hacer después porque hasta confirmar el correo no hay sesión. Las altas sin esa
+-- versión —Google, invitación— no apuntan nada y aceptan en pantalla al entrar.
+--
+-- **No puede tumbar un alta**: si la versión no tiene la forma esperada, no se apunta y ya está.
+create or replace function public.record_signup_terms()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_version text := new.raw_user_meta_data ->> 'terms_version';
+begin
+  if v_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+    insert into public.terms_acceptances (user_id, version, via)
+    values (new.id, v_version, 'registro')
+    on conflict (user_id, version) do nothing;
+  end if;
+  return new;
+exception when others then
+  -- Un alta no se cae por esto: sin la fila, la cuenta se crea igual y la pantalla de aceptación
+  -- (`PuertaDeTerminos`) se la pide al entrar.
+  raise warning 'record_signup_terms: %', sqlerrm;
+  return new;
+end;
+$$;
+
+revoke all on function public.record_signup_terms() from public;
+revoke all on function public.record_signup_terms() from anon;
+revoke all on function public.record_signup_terms() from authenticated;
+
+drop trigger if exists trg_record_signup_terms on auth.users;
+create trigger trg_record_signup_terms
+  after insert on auth.users
+  for each row execute function public.record_signup_terms();
 
 -- Copiar la plantilla a un mes. **Es el único sitio que escribe la foto**, y no
 -- comprueba nada más allá del formato: quién puede y qué meses valen lo deciden

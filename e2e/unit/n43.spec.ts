@@ -281,3 +281,34 @@ test('la huella no se lleva el número de cuenta a la base', () => {
   expect(huella).not.toContain('0182')
   expect(huella).not.toContain('001234')
 })
+
+// El concepto de la Norma 43 pasa por el mismo filtro que el Sabadell y el BBVA (28-12-2026). Hasta entonces el
+// texto libre de un registro 23 llegaba a «Qué fue» tal cual, y `/privacidad` promete que ni la cuenta ni la
+// tarjeta enteras se guardan.
+test.describe('el concepto N43 no se lleva números de cuenta ni de tarjeta', () => {
+  function conceptoLeido(texto: string): string {
+    const lectura = leerN43([
+      cabecera({ saldo: 100000 }),
+      movimiento({ fecha: '260903', comun: '04', signo: '1', importe: 5000 }),
+      concepto(texto),
+      final({ apuntesDebe: 1, totalDebe: 5000, saldo: 95000 }),
+      finFichero,
+    ].join('\n'))
+    if (!lectura.ok) throw new Error(lectura.error)
+    return lectura.extracto.cuentas[0].movimientos[0].concepto
+  }
+
+  test('una cuenta de destino entera se quita', () => {
+    const leido = conceptoLeido('TRASPASO A ES91 2100 0418 4502 0005 1332')
+    expect(leido).toContain('TRASPASO A')
+    expect(leido.replace(/\D/g, '')).not.toContain('21000418')
+  })
+
+  test('una tarjeta entera se quita', () => {
+    expect(conceptoLeido('PAGO TARJETA 4539 1488 0343 6467 FARMACIA')).toBe('PAGO TARJETA FARMACIA')
+  })
+
+  test('un teléfono o una fecha se quedan: no son una cuenta', () => {
+    expect(conceptoLeido('RECIBO 912345678 DEL 03092026')).toBe('RECIBO 912345678 DEL 03092026')
+  })
+})

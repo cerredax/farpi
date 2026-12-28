@@ -7,8 +7,21 @@ import { Button } from '@/components/ui/Button'
 import { writeActiveFamilyId } from '@/lib/family-config'
 import { supabaseRepos } from '@/lib/supabase-repos'
 import { useT } from '@/lib/i18n/contexto'
+import { PuertaDeTerminos } from '@/components/legal/PuertaDeTerminos'
 
+/**
+ * Crear la familia pide antes los Términos aceptados: la RPC no la crea sin ellos, y la puerta los pide aquí para
+ * que eso no llegue a ser un error.
+ */
 export default function OnboardingPage() {
+  return (
+    <PuertaDeTerminos>
+      <CrearFamilia />
+    </PuertaDeTerminos>
+  )
+}
+
+function CrearFamilia() {
   const router = useRouter()
   const t = useT().acceso.onboarding
   const [familyName, setFamilyName] = useState('')

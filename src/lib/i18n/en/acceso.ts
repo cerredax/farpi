@@ -34,11 +34,14 @@ export const acceso: typeof es = {
     recuperarContrasena: 'Forgot your password?',
 
     escribeTuCorreo: 'Enter your email.',
-    escribeTuCorreoPrimero: 'Enter your email first.',
+    ayudaRecuperacion: 'Enter the email for your account and we’ll send you a link to reset your password.',
+    enviarEnlace: 'Send link',
+    volverAEntrar: 'Back to sign in',
+    noSeEnvio: 'We could not send the link. Try again in a few minutes.',
     escribeTuNombre: 'Enter your name.',
     revisaTuCorreo: 'Check your email',
     enlaceDeConfirmacion: (correo: string) => `We sent a link to ${correo}. Open it in this same browser to confirm your account and continue.`,
-    enlaceDeRecuperacion: 'We have sent you a link to reset your password.',
+    enlaceDeRecuperacion: (correo: string) => `If there is an account for ${correo}, you’ll receive a link. Open it in this same browser.`,
 
     errores: {
       credenciales: 'Wrong email or password.',
@@ -75,6 +78,9 @@ export const acceso: typeof es = {
     noHasEntrado: 'You have not joined the family',
     seguirAFarpi: 'Continue to Farpi',
     noHemosPodidoAbrir: 'We could not open the link',
+    guardarContrasena: 'Save password',
+    noSeGuardoContrasena: 'We could not change your password. Try a different one or request a new link.',
+    sesionCambiada: 'Your session has changed. Request a new link to reset your password.',
     irAIniciarSesion: 'Go to sign in',
     vasAEntrarComo: 'You are about to sign in to Farpi as',
     siNoEsTuCorreo: 'If this is not your email, stop here: this link belongs to someone else.',
@@ -106,5 +112,32 @@ export const acceso: typeof es = {
     texto:
       'The service where your data is stored is not responding right now. Nothing has been lost: as soon as it is back, everything will be where you left it.',
     reintentar: 'Try again',
+  },
+
+  terminos: {
+    altaAntes: 'By creating your account you accept the ',
+    google: 'If this is your first visit, we’ll ask you to accept the ',
+    altaEntre: '. Read the ',
+    altaDespues: ' to learn how we handle your data.',
+    terminos: 'Terms of service',
+    privacidad: 'Privacy policy',
+    borrarCuenta: 'Delete your account',
+    confirmoEdad: (edad: number) => `I am ${edad} or older`,
+    faltaEdad: (edad: number) => `You must be ${edad} or older to use Farpi.`,
+
+    titulo: 'Before you continue',
+    tituloInvitacion: 'Before you join the family',
+    queEs: 'Farpi is free and helps the people in a family organise their home.',
+    quienVe:
+      'Whatever is added to a family (calendar, tasks, lists, meals, notes, finances and documents) is seen by everyone with an account in it, including what was added before they joined. Assigning something to someone does not hide it from the others.',
+    invitacion:
+      'Once you join you will see everything that family has in Farpi, including what was added before you arrived, and the others will see what you add.',
+    condiciones: (fecha: string, edad: number) =>
+      `To use Farpi you must be ${edad} or older and accept the Terms of service (version of ${fecha}). The Privacy policy explains what data we handle, who sees it and how to exercise your rights.`,
+    aceptar: 'Accept and continue',
+    aceptando: 'One moment…',
+    noSeGuardo: 'Your acceptance could not be saved. Please try again.',
+    siNoQuieres: 'If you do not want to accept them, you do not have to continue: you can sign out or delete your account.',
+    cerrarSesion: 'Sign out',
   },
 }

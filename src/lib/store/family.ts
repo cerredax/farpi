@@ -117,7 +117,14 @@ export function updateMemberProfile(id: string, name: string, color: string | nu
 }
 
 export function removeMember(id: string): void {
+  const quien = db.members.find(m => m.id === id)
   db.members = db.members.filter(m => m.id !== id)
+  // Imita a `remove_family_member` (28-12-2026): lo que subió a **esta** familia se queda sin dueño, y en sus
+  // otras familias no cambia nada.
+  if (quien?.user_id) {
+    db.documents = db.documents.map(d =>
+      d.family_id === quien.family_id && d.storage_owner === quien.user_id ? { ...d, storage_owner: null } : d)
+  }
   // Imita el ON DELETE SET NULL de Supabase: lo que tuviera asignado esa
   // persona pasa a ser de toda la familia, en vez de quedar colgando.
   db.events = db.events.map(e => e.member_id === id ? { ...e, member_id: null } : e)

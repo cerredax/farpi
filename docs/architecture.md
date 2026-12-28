@@ -215,6 +215,13 @@ mismo, así que tiene tres partes que no se negocian:
 Hasta el 27-12-2026 la ruta leía, comprobaba y borraba familia a familia con el cliente de
 servicio: sin cerrojo, y con la primera familia ya borrada si fallaba la segunda.
 
+Desde el 28-12-2026 la RPC deja además **sin dueño** las fichas de documentos que subió esa
+cuenta en las familias que siguen, y borra las invitaciones **hechas a su correo** en cualquier
+familia: eran los restos identificables que la página `/borrar-cuenta` no podía nombrar. Y la
+ruta, antes de borrar la cuenta, **retira el permiso de Drive también en Google**, como hace
+«Desconectar» (la fila de `storage_connections` ya se iba sola, `on delete cascade`, pero el
+permiso seguía vivo en la cuenta de Google). Si Google no contesta, se borra igual.
+
 ### Invitaciones
 
 Entrar en una familia va por `accept_family_invite(p_invite_id uuid)`, que:
@@ -228,7 +235,19 @@ Entrar en una familia va por `accept_family_invite(p_invite_id uuid)`, que:
    (`invited_at`). Cotejar el correo da por hecho que tener la cuenta prueba tener el correo,
    y eso lo decide un interruptor del panel de Supabase: con «Confirm email» apagado, quien
    viera un `invite_id` podía registrarse con el correo ajeno.
-5. Crea el `family_member`, marca la invitación como `accepted` y devuelve el `family_id`.
+5. Comprueba que la cuenta ha **aceptado los Términos** vigentes (`terms_acceptances`). La
+   pantalla de la invitación los pide antes de llamar a la RPC; esto es la cerradura.
+6. Crea el `family_member`, marca la invitación como `accepted` y devuelve el `family_id`.
+
+**Quién ve las invitaciones: solo los administradores** (28-12-2026). Hasta entonces la policy
+de lectura dejaba a cualquier miembro ver los correos de todas las invitaciones de su familia,
+también las aceptadas y canceladas, aunque la interfaz solo enseñara las pendientes. Ahora la
+policy es de admins y `MembersList` no las pinta a quien no gestiona. **Y no se borran solas**:
+caducar a los 30 días no es borrarse. Una invitación aceptada, cancelada o caducada se queda con
+su correo mientras exista la familia; se va al borrar la familia o la cuenta de la persona
+invitada. Una limpieza periódica está propuesta y sin decidir (ver `project-status.md`).
+`inviteUserByEmail` crea además la cuenta de la persona invitada antes de que acepte, y si la
+invitación se cancela esa cuenta se queda sin usar.
 
 Canal de entrega: **magic link** vía `admin.auth.admin.inviteUserByEmail` en `/api/invite`,
 con `redirectTo` a `/auth/callback?invite_id=...`.
@@ -492,6 +511,14 @@ y lo reconoce por de dónde sale y no por quién lo pide: que el dueño anterior
 `auth.users`, un estado que nadie puede fabricar porque nadie puede borrarle la cuenta a
 otro. El detalle está comentado en `schema.sql`, junto a la función.
 
+**Y una segunda excepción, del 28-12-2026**: poner a nulo el dueño cuando ese dueño **ya no es
+miembro de la familia del documento**. Es lo que hacen `remove_family_member` y
+`delete_account_families` al sacar a alguien, y es lo que impide que volver a invitarle reactive
+en silencio el acceso a sus archivos: la ficha se queda sin dueño y para volver a tener el
+archivo hay que subirlo otra vez, que es la forma consciente de volver a compartirlo. Un miembro
+no puede usarla contra un papel de alguien que sigue en la familia: el trigger mira la
+pertenencia, no quién lo pide.
+
 Estuvo todo en una sola policy `for all` con el `with check` del dueño, y **eso rompía el
 renombrado**: Postgres aplica el `with check` a la fila nueva de cualquier escritura, y la de
 un renombrado sigue llevando dentro el dueño de quien subió el papel, así que nadie podía
@@ -523,8 +550,29 @@ y **no se borra nada**, ni la conexión ni las fichas ni el archivo.
   identificadores de archivo no cambian.
 - Es distinto de que el dueño borre el archivo en su Drive (`archivo_no_esta`), que no tiene
   arreglo desde la app. Los dos mensajes son distintos a propósito.
-- Quitar a un miembro de la familia tiene el mismo efecto, y el sheet lo avisa antes con el
-  recuento de documentos que se quedarán sin poder abrirse.
+- **Quitar a un miembro de la familia corta el acceso a sus archivos en esa familia**, y no en
+  las demás donde siga. Lo comprueba el servidor antes de cada lectura, verificación o borrado
+  (`sigueEnLaFamilia` en `contextoDeAlmacen`, causa `dueno_fuera`), y la RPC deja la ficha sin
+  dueño. Las dos cosas a propósito: la comprobación funciona aunque el esquema aún no tenga la
+  RPC nueva, y la ficha sin dueño hace que una reinvitación no lo reactive. El sheet lo avisa
+  antes con el recuento de documentos que se quedarán sin poder abrirse. Hasta el 28-12-2026 la
+  lectura solo miraba que **quien pide** fuera de la familia, así que la familia seguía usando el
+  permiso de quien ya se había ido.
+
+### Borrar un documento: dos acciones
+
+Hasta el 28-12-2026 «Eliminar» quitaba la ficha y llamaba a `files.delete` en el Drive de quien
+lo subió, **lo pidiera quien lo pidiera**: cualquier miembro borraba para siempre, sin pasar por
+la papelera, un archivo de la cuenta de Google de otro. Ahora son dos:
+
+- **Quitar de Farpi** (cualquiera de la familia, `DELETE /api/documents/[id]`): solo la ficha.
+- **Eliminar también de mi Google Drive** (solo quien lo subió, `?archivo=1`): primero el
+  archivo, **a la papelera** (`trashed: true`, recuperable), comprobando antes que es de esa
+  familia; después la ficha. Si Google falla, no se quita nada y se dice por qué, así que no se
+  pierde la referencia. Si el archivo ya no estaba, se sigue. La ruta devuelve 403 a quien no es
+  el dueño: que la interfaz no ofrezca el botón no protege el archivo.
+
+En la demo no hay Drive y las dos quitan la ficha.
 
 ### Publicación en Google
 
@@ -532,6 +580,38 @@ La pantalla de consentimiento tiene que estar **"In production"**. En **"Testing
 caduca los refresh tokens a los **7 días** y solo deja entrar a las cuentas de la lista de
 prueba: las dos cosas rompen el sistema en silencio y con retraso. Con solo `drive.file` no
 hace falta verificación para publicarla.
+
+## Textos legales y aceptación de los Términos
+
+Desde el 28-12-2026. `/terminos`, `/privacidad` y `/borrar-cuenta` se reescribieron **desde el
+código**: cada afirmación tiene detrás un sitio del repositorio, y lo que no está acreditado (las
+garantías de cada transferencia, por ejemplo) no se afirma, se ofrece a quien lo pida. Si cambia
+el código, se revisa la página; la lista de qué sale de dónde está en los comentarios de cada una.
+
+**Están escritos para el caso de hoy: un proyecto personal, gratuito y sin actividad
+económica.** Si un día hay ingresos —de pago, publicidad o cualquier contraprestación, también
+indirecta— cambian cosas de fondo y no se arreglan con una frase: la información del artículo
+10 de la LSSI, el régimen de consumo del TRLGDCU (información previa, desistimiento,
+confirmación en soporte duradero), las cláusulas de responsabilidad y, probablemente, el papel
+de Farpi frente a los datos.
+
+**La aceptación** es un acto y queda apuntada:
+
+- Al registrarse con correo, el botón «Crear cuenta» con el aviso y sus enlaces a la vista y la
+  casilla de la edad (18) marcada. `signUp` manda `terms_version` en los metadatos y el trigger
+  `record_signup_terms` (sobre `auth.users`) lo apunta con la hora del servidor.
+- Quien entra con Google, por una invitación o tenía cuenta de antes, en la pantalla
+  `AceptarTerminos`, que pone delante `PuertaDeTerminos` (en `(app)/layout.tsx` y el onboarding)
+  y el callback de la invitación antes de `accept_family_invite`. Escribe la RPC `accept_terms`.
+- La tabla `terms_acceptances` guarda cuenta, versión, fecha y vía, **nada más** (ni IP ni
+  dispositivo). Cada cuenta lee las suyas y nadie escribe a mano: no hay policy de escritura.
+- La puerta **deja pasar si la consulta falla**: la cerradura de verdad son
+  `create_family_with_admin` y `accept_family_invite`, que no funcionan sin la aceptación. Una red
+  caída no puede dejar a una familia fuera de su casa.
+- `TERMS_VERSION` (`src/lib/legal.ts`) es la fecha de edición. Cambiarla hace que **todas** las
+  cuentas tengan que volver a aceptarlos; solo con cambios relevantes.
+- En la demo, la clave `farpi_demo_terminos`: sin ella cuenta como aceptado, para que la suite no
+  tenga que aceptar en cada test.
 
 ## Las personas: quién hay en la casa y de quién es cada cosa
 

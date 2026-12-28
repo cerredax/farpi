@@ -67,7 +67,7 @@ test('la portada enseña el acceso y las capturas cargan', async ({ page }) => {
   await page.getByText('Leer la historia', { exact: true }).click()
   await expect(page.locator('#por-que a[href^="mailto:"]')).toBeVisible()
   await page.getByText('¿Quién ve lo que apuntamos?', { exact: true }).click()
-  await expect(page.getByText(/Vosotros y nadie más/)).toBeVisible()
+  await expect(page.getByText(/Las personas con cuenta en vuestra familia/)).toBeVisible()
 })
 
 test('la pantalla de login muestra el modo demo', async ({ page }) => {

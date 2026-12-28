@@ -209,6 +209,26 @@ export async function revocarEnGoogle(refreshToken: string): Promise<void> {
 }
 
 /**
+ * Si `userId` es miembro de `familyId`. Con el cliente de servicio porque quien pregunta puede no ser esa
+ * persona, y ante un fallo de lectura **no presta el permiso**: mejor un documento que no abre que uno que abre
+ * con un permiso que ya no vale.
+ */
+async function sigueEnLaFamilia(userId: string, familyId: string): Promise<boolean> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('family_members')
+    .select('id')
+    .eq('family_id', familyId)
+    .eq('user_id', userId)
+    .limit(1)
+  if (error) {
+    console.error('[document-storage] comprobación de pertenencia:', error.message)
+    throw new ErrorAlmacen('desconocido', 'No se pudo comprobar quién subió el archivo')
+  }
+  return (data?.length ?? 0) > 0
+}
+
+/**
  * Un contexto listo para dárselo al proveedor, con el token vigente.
  *
  * Aquí se decide qué pasa cuando el permiso se ha caído, y por eso los errores
@@ -225,6 +245,14 @@ export async function revocarEnGoogle(refreshToken: string): Promise<void> {
  * «conecta tu Drive», que suena a que conectando se arregla. No se arregla.
  * Cortarlo aquí y no en cada ruta es lo que cierra la puerta para la siguiente
  * que se escriba.
+ *
+ * **Y el dueño tiene que seguir en la familia de la ficha** (28-12-2026). La conexión cuelga de la cuenta, no
+ * de la familia, así que quitar a alguien de una casa no la tocaba: los demás seguían abriendo —y borrando— los
+ * archivos de su Drive con el permiso de alguien que ya no estaba, mientras la confirmación de quitarle decía
+ * que dejarían de abrirse. Se mira aquí, con el cliente de servicio y en cada uso, y no se guarda: la salida
+ * corta el acceso **en esa familia** y en ninguna otra, y en las demás familias donde siga, su permiso vale
+ * igual. Que vuelva a entrar no reactiva nada en cuanto se aplique el delta de `remove_family_member`, que deja
+ * esas fichas sin dueño al salir; hasta entonces, esto es lo que cierra la puerta mientras está fuera.
  */
 export async function contextoDeAlmacen(opciones: {
   ownerId: string | null
@@ -235,6 +263,9 @@ export async function contextoDeAlmacen(opciones: {
   const provider = opciones.provider ?? 'google_drive'
   if (!opciones.ownerId) {
     throw new ErrorAlmacen('sin_dueno', 'La ficha no tiene dueño: no hay almacenamiento al que preguntar')
+  }
+  if (!(await sigueEnLaFamilia(opciones.ownerId, opciones.familyId))) {
+    throw new ErrorAlmacen('dueno_fuera', 'Quien subió el archivo ya no está en la familia de la ficha')
   }
   const conexion = await leerConexion(opciones.ownerId, provider)
   if (!conexion) throw new ErrorAlmacen('sin_conexion', 'No hay almacenamiento conectado')

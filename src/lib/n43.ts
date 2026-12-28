@@ -251,7 +251,7 @@ export function leerN43(contenido: string, textos: TextosDeExtracto = TEXTOS_DE_
         // espacio —«…CON UN| NOMBRE…»— recortar antes de juntar pega las dos
         // palabras. Los espacios sobrantes los quita `limpiar` después, cuando ya
         // no hay ninguna frontera que respetar.
-        const texto = limpiar(`${crudo(linea, 5, 42)}${crudo(linea, 43, 80)}`)
+        const texto = sinNumerosPrivados(limpiar(`${crudo(linea, 5, 42)}${crudo(linea, 43, 80)}`))
         if (texto) {
           const puesto = movimiento.concepto === CONCEPTOS_COMUNES[movimiento.conceptoComun]
           movimiento.concepto = puesto ? texto : `${movimiento.concepto} ${texto}`
@@ -422,4 +422,33 @@ function fecha(crudo: string): string {
 /** Los bancos rellenan con espacios y parten palabras: se deja un texto legible. */
 function limpiar(texto: string): string {
   return texto.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * El texto sin números de tarjeta ni de cuenta.
+ *
+ * Todo esto acaba en «Qué fue», y Farpi promete en `/privacidad` que no guarda
+ * números de cuenta ni de tarjeta. Los bancos los meten en el concepto:
+ *
+ * - La tarjeta enmascarada del Sabadell, «COMPRA TARJ. 5402XXXXXXXX3026
+ *   MERCADONA…». En las compras se va también el prefijo, porque lo que se
+ *   quiere leer es dónde fue, y en las devoluciones la fecha corta («18.09») que
+ *   va detrás del número.
+ * - **Cualquier tira de doce dígitos o más**, con o sin guiones o espacios: la
+ *   tarjeta entera que el BBVA pone en «Adeudo mensual de tarjeta», la cuenta del
+ *   préstamo o la de destino de un traspaso. Doce es más que cualquier otra cosa
+ *   que se escribe en un concepto —un teléfono son nueve, una fecha ocho— y menos
+ *   que una tarjeta (dieciséis) o una cuenta (veinte).
+ *
+ * Vive aquí y no en `extractos.ts` desde el 28-12-2026, cuando empezó a pasar también por el concepto de la
+ * Norma 43: hasta entonces solo lo limpiaban el Sabadell y el BBVA, y el texto libre de un registro 23 llegaba
+ * a «Qué fue» tal cual, con lo que el banco hubiera escrito dentro.
+ */
+export function sinNumerosPrivados(texto: string): string {
+  return texto
+    .replace(/^COMPRA TARJ\.?\s*\d{4}X+\d{4}\s*/, '')
+    .replace(/\s*\d{4}X+\d{4}(\s+\d{2}\.\d{2})?/g, '')
+    .replace(/\d[\d\s-]*\d/g, tira => (tira.replace(/\D/g, '').length >= 12 ? '' : tira))
+    .replace(/\s+/g, ' ')
+    .trim()
 }

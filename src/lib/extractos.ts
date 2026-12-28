@@ -1,5 +1,5 @@
 import {
-  leerN43, TEXTOS_DE_EXTRACTO, type CuentaN43, type LecturaN43, type MovimientoN43, type TextosDeExtracto,
+  leerN43, sinNumerosPrivados, TEXTOS_DE_EXTRACTO, type CuentaN43, type LecturaN43, type MovimientoN43, type TextosDeExtracto,
 } from './n43'
 import { normalizaParaBuscar } from './text'
 import { esZip, leerXlsx, type FilasXlsx } from './xlsx'
@@ -310,31 +310,6 @@ function cuentaConSaldos(leidos: ConSaldo[], entidad: string, textos: TextosDeEx
     movimientos,
   }
   return { cuentas: [cuenta], avisos }
-}
-
-/**
- * El texto sin números de tarjeta ni de cuenta.
- *
- * Todo esto acaba en «Qué fue», y Farpi promete en `/privacidad` que no guarda
- * números de cuenta ni de tarjeta. Los bancos los meten en el concepto:
- *
- * - La tarjeta enmascarada del Sabadell, «COMPRA TARJ. 5402XXXXXXXX3026
- *   MERCADONA…». En las compras se va también el prefijo, porque lo que se
- *   quiere leer es dónde fue, y en las devoluciones la fecha corta («18.09») que
- *   va detrás del número.
- * - **Cualquier tira de doce dígitos o más**, con o sin guiones o espacios: la
- *   tarjeta entera que el BBVA pone en «Adeudo mensual de tarjeta», la cuenta del
- *   préstamo o la de destino de un traspaso. Doce es más que cualquier otra cosa
- *   que se escribe en un concepto —un teléfono son nueve, una fecha ocho— y menos
- *   que una tarjeta (dieciséis) o una cuenta (veinte).
- */
-function sinNumerosPrivados(texto: string): string {
-  return texto
-    .replace(/^COMPRA TARJ\.?\s*\d{4}X+\d{4}\s*/, '')
-    .replace(/\s*\d{4}X+\d{4}(\s+\d{2}\.\d{2})?/g, '')
-    .replace(/\d[\d\s-]*\d/g, tira => (tira.replace(/\D/g, '').length >= 12 ? '' : tira))
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 /** `DD/MM/AAAA` a `YYYY-MM-DD`, como texto y sin pasar por `Date`. */

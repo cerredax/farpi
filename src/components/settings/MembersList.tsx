@@ -63,7 +63,10 @@ export function MembersList({ members, invites, kids, puedeGestionar, miMemberId
         )
       })}
 
-      {invites.map((invite, i) => {
+      {/* Las invitaciones, solo para quien gestiona (28-12-2026): llevan el correo de alguien que puede no haber
+          entrado nunca, y desde esa fecha la RLS solo se las da a un admin. Un miembro no tenía nada que hacer
+          con ellas: no puede cancelarlas ni volver a invitar. */}
+      {puedeGestionar && invites.map((invite, i) => {
         // Una invitación caducada seguía diciendo «Pendiente», y quien la mandó
         // esperaba a alguien que ya no podía llegar: pasados los 30 días la RPC
         // `accept_family_invite` no la acepta. Sabiéndolo, se cancela y se vuelve

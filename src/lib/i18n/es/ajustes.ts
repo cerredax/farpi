@@ -52,6 +52,7 @@ export const ajustes = {
 
   privacidad: 'Política de privacidad',
   terminos: 'Términos de servicio',
+  paginaBorrarCuenta: 'Borrar tu cuenta',
 
   modoDemo: 'Modo demo',
   datosDePrueba: 'Los datos son de prueba y viven en este navegador.',
@@ -122,7 +123,7 @@ export const ajustes = {
         ? 'El documento que subió está en su Google Drive, así que '
         : `Los ${n} documentos que subió están en su Google Drive, así que `,
     documentosFuerte: 'dejarán de abrirse en Farpi',
-    documentosDespues: '. La ficha se queda en Documentos, pero el archivo ya no se puede servir.',
+    documentosDespues: '. La ficha se queda en Documentos y el archivo no se borra de su Drive, pero desde aquí ya no se puede abrir.',
     email: 'Email',
     emailEjemplo: 'correo@ejemplo.com',
     enModoDemo: 'En modo demo, la invitación no se envía. El email queda guardado como referencia.',
@@ -221,7 +222,7 @@ export const ajustes = {
     cadaDispositivo: 'Cada dispositivo tiene los suyos: lo que elijas aquí no cambia los demás.',
     queAvisar: 'Qué quieres recibir',
     resumen: 'Resumen de cada mañana',
-    resumenDetalle: 'A las 7: tus planes y tareas de hoy y los papeles que caducan.',
+    resumenDetalle: 'A las 7: los planes y tareas de hoy de la familia y los papeles que caducan.',
     eventos: 'Antes de cada plan',
     eventosDetalle: 'Solo los planes en los que se pidió «Avisar».',
     cumples: 'Cumpleaños',

@@ -306,8 +306,14 @@ export async function sincronizarPush(): Promise<void> {
  * `sincronizarPush` la guarde otra vez con la cuenta que entre.
  *
  * Tiene que ir **antes** de cerrar la sesión, porque la ruta la pide. Y con reloj:
- * salir no puede quedarse esperando a una red lenta. Si falla, la fila se va sola
- * el día que ese navegador deje de existir.
+ * salir no puede quedarse esperando a una red lenta.
+ *
+ * **Si el servidor no confirma la baja, se cancela también la del navegador**
+ * (28-12-2026). Antes la fila se quedaba «hasta que el navegador dejara de existir», y
+ * mientras tanto un móvil compartido seguía recibiendo el resumen de la familia de la
+ * cuenta que había salido. Cancelada aquí, el servicio de entrega contesta 410 al
+ * siguiente envío y el cron borra la fila (`enviarNotificacion`). Lo que se pierde es
+ * que, al volver a entrar, los avisos de este dispositivo hay que activarlos otra vez.
  */
 export async function darDeBajaEsteDispositivo(): Promise<void> {
   sincronizada = false
@@ -316,10 +322,11 @@ export async function darDeBajaEsteDispositivo(): Promise<void> {
     const registration = await navigator.serviceWorker.getRegistration()
     const subscription = await registration?.pushManager.getSubscription()
     if (!subscription) return
-    await Promise.race([
-      pedirApi('/api/push', { endpoint: subscription.endpoint }, 'DELETE'),
-      new Promise(resolve => setTimeout(resolve, 3000)),
+    const confirmada = await Promise.race([
+      pedirApi('/api/push', { endpoint: subscription.endpoint }, 'DELETE').then(() => true, () => false),
+      new Promise<boolean>(resolve => setTimeout(() => resolve(false), 3000)),
     ])
+    if (!confirmada) await subscription.unsubscribe().catch(() => false)
   } catch {
     // Salir tiene que funcionar igual.
   }

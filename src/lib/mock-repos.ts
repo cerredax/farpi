@@ -12,7 +12,25 @@ import { db } from './store/db'
 import type { Repos } from './repos/types'
 import { textosDelNavegador } from './i18n'
 
+/**
+ * La demo no tiene cuenta, pero sí tiene la puerta de los términos, para que se pueda ver y probar. La versión
+ * aceptada vive en su propia clave y **sin ella se da por aceptada**: la demo se abre para enseñar la app, no
+ * un formulario. Una versión vieja guardada ahí es lo que ve quien tiene que volver a aceptar.
+ */
+export const CLAVE_TERMINOS_DEMO = 'farpi_demo_terminos'
+
 export const mockRepos: Repos = {
+  legal: {
+    terminosAceptados: (version) => {
+      const guardada = typeof window === 'undefined' ? null : window.localStorage.getItem(CLAVE_TERMINOS_DEMO)
+      return Promise.resolve(guardada === null || guardada === version)
+    },
+    aceptarTerminos: (version) => {
+      if (typeof window !== 'undefined') window.localStorage.setItem(CLAVE_TERMINOS_DEMO, version)
+      return Promise.resolve()
+    },
+  },
+
   family: {
     getFamily:     (familyId) => Promise.resolve(store.getFamily(familyId)),
     getFamilies:   ()         => Promise.resolve(store.getFamilies()),
@@ -156,6 +174,7 @@ export const mockRepos: Repos = {
     getDocuments:    (familyId) => Promise.resolve(store.getDocuments(familyId)),
     createDocument:  (familyId, draft) => Promise.resolve(store.createDocument(familyId, draft)),
     updateDocument:  (id, draft) => Promise.resolve(store.updateDocument(id, draft)),
+    // En la demo no hay Drive: las dos acciones quitan la ficha y nada más.
     deleteDocument:  (id) => Promise.resolve(store.deleteDocument(id)),
     getDownloadUrl:  () => Promise.reject(new Error(textosDelNavegador().comun.datos.demoSinArchivos)),
   },

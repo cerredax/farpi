@@ -152,8 +152,17 @@ export const googleDrive: DocumentStorageProvider = {
     }
   },
 
+  /**
+   * A la **papelera** de su Drive, no fuera de él (28-12-2026). `files.delete` lo quitaba para siempre y sin
+   * pasar por la papelera; ahora solo lo pide su dueño, desde Farpi y confirmando, y aun así un toque de más no
+   * tiene que costar un papel: desde la papelera de Google lo recupera él mismo.
+   */
   async borrar(ctx: ContextoAlmacen, ref: string): Promise<void> {
-    await pedir(ctx, `${API}/files/${encodeURIComponent(ref)}`, { method: 'DELETE' })
+    await pedir(ctx, `${API}/files/${encodeURIComponent(ref)}?fields=id`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashed: true }),
+    })
   },
 
   async listar(ctx: ContextoAlmacen): Promise<ArchivoGuardado[]> {

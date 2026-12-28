@@ -12,23 +12,20 @@ export type { AuthMode }
  * llevó todo a `components/auth/AuthCard.tsx`. Lo que queda es la maqueta, que
  * es lo único que esta pantalla tiene de propio.
  *
- * Sigue existiendo aunque la portada ya no la enlace: es donde aterrizan las
- * invitaciones por correo, la confirmación de la cuenta y los enlaces de
- * recuperar contraseña, y `?modo=registro` la abre en la pestaña de registro.
+ * En móvil el formulario va justo debajo de la marca, tanto al entrar como
+ * al crear una cuenta. El modo inicial solo decide qué pestaña se abre.
  */
 export function LoginForm({ modoInicial }: { modoInicial: AuthMode }) {
-  const registroDirecto = modoInicial === 'signup'
-
   return (
     <div className="min-h-dvh bg-canvas text-ink">
-      <div className={`mx-auto grid min-h-dvh max-w-7xl lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_440px] ${registroDirecto ? 'grid-rows-[auto_1fr] lg:grid-rows-1' : ''}`}>
-        <LoginHero compactoEnMovil={registroDirecto} />
+      <div className="mx-auto grid min-h-dvh max-w-7xl grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1 xl:grid-cols-[minmax(0,1fr)_440px]">
+        <LoginHero />
 
-        <aside className={`flex justify-center border-t border-line bg-white px-6 lg:items-center lg:border-l lg:border-t-0 lg:px-10 lg:py-8 ${registroDirecto ? 'items-start py-5' : 'items-center py-8'}`}>
+        <main className="flex items-start justify-center border-t border-line bg-white px-6 py-5 lg:items-center lg:border-l lg:border-t-0 lg:px-10 lg:py-8">
           <div className="w-full max-w-sm">
-            <AuthCard modoInicial={modoInicial} tituloPrincipal={registroDirecto} />
+            <AuthCard modoInicial={modoInicial} tituloPrincipal />
           </div>
-        </aside>
+        </main>
       </div>
     </div>
   )

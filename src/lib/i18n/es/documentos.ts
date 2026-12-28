@@ -41,7 +41,14 @@ export const documentos = {
     guardarDocumento: 'Guardar documento',
     guardarCambios: 'Guardar cambios',
     eliminar: 'Eliminar documento',
-    confirmarEliminacion: 'Confirmar eliminación',
+    /** La pregunta de borrar: detrás del nombre del documento en negrita. */
+    seQuitaLaFicha: ' sale de Documentos para toda la familia: su nombre, carpeta, a quién va y caducidad.',
+    archivoDeOtro: 'El archivo no se toca: sigue en el Google Drive de quien lo subió, que es quien puede borrarlo de ahí.',
+    archivoTuyo:
+      'El archivo está en tu Google Drive. «Quitar de Farpi» lo deja ahí. «Eliminar también de mi Google Drive» lo manda a la papelera de tu Drive, desde donde puedes recuperarlo.',
+    soloQuedaLaFicha: 'De este documento solo queda la ficha: Farpi ya no puede abrir ni borrar su archivo.',
+    quitarDeFarpi: 'Quitar de Farpi',
+    eliminarTambienDeDrive: 'Eliminar también de mi Google Drive',
     nombreObligatorio: 'El nombre es obligatorio.',
     conectaParaSubir: 'Conecta tu Google Drive para poder subir el documento.',
     seleccionaArchivo: 'Selecciona un archivo.',
@@ -94,7 +101,9 @@ export const documentos = {
     conexionRevocada: (dueno: string) =>
       `Este documento lo subió ${dueno} y su almacenamiento ya no está conectado. Pídele que vuelva a entrar en Documentos y lo conecte otra vez.`,
     sinDueno:
-      'De este documento solo queda la ficha: su archivo no está en el Google Drive de nadie. Para volver a tenerlo, hay que subirlo otra vez.',
+      'De este documento solo queda la ficha: Farpi ya no puede abrir su archivo. Para volver a tenerlo, hay que subirlo otra vez.',
+    duenoFuera:
+      'Este documento lo subió alguien que ya no está en la familia, y su archivo ya no se puede abrir desde Farpi. La ficha se queda; para volver a tenerlo, hay que subirlo otra vez.',
     archivoNoEsta: (dueno: string) =>
       `El archivo ya no está en el Google Drive de ${dueno}. La ficha se queda, pero el documento no se puede abrir.`,
     archivoRechazado: 'El archivo no se pudo guardar: revisa que sea un PDF, JPG o PNG de menos de 20 MB.',

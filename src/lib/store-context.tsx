@@ -187,7 +187,8 @@ interface StoreValue {
   /** Como los demás formularios, espera la escritura y conserva el borrador si falla. */
   createDocument: (draft: DocumentDraft) => Promise<boolean>
   updateDocument: (id: string, draft: DocumentDraft) => Promise<boolean>
-  deleteDocument: (id: string) => Promise<boolean>
+  /** `tambienArchivo`: además a la papelera del Drive de quien lo subió; solo lo puede pedir él. */
+  deleteDocument: (id: string, opciones?: { tambienArchivo?: boolean }) => Promise<boolean>
   getDocumentUrl: (document: Document) => Promise<string>
   /**
    * Si quien mira tiene su almacenamiento conectado. `null` mientras no se ha
@@ -825,7 +826,8 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
           mensajes().noSeGuardoDocumento,
           ['documents'],
         ),
-      deleteDocument: (id: string) => runMutation(() => repos.documents.deleteDocument(id), ['documents']),
+      deleteDocument: (id: string, opciones?: { tambienArchivo?: boolean }) =>
+        runMutation(() => repos.documents.deleteDocument(id, opciones), ['documents']),
       getDocumentUrl: (document: Document) => repos.documents.getDownloadUrl(document),
       storageConnection,
       reloadStorageConnection,

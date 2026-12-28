@@ -5,6 +5,7 @@ import {
   accionAlBorrarCuenta, confirmacionDeBorradoValida, ordenarFamiliasDelBorrado,
   type ContenidoDeFamilia, type FamiliaAlBorrarCuenta, type MiembroParaBorrar, type VistaPreviaDelBorrado,
 } from '@/lib/borrado-cuenta'
+import { FALTA_CONFIG_DRIVE, leerConexion, revocarEnGoogle } from '@/lib/document-storage/tokens'
 
 export const runtime = 'nodejs'
 
@@ -147,6 +148,19 @@ export async function POST(req: NextRequest) {
       },
       { status: 409 },
     )
+  }
+
+  // El permiso de Drive, también del lado de Google (28-12-2026), como al pulsar «Desconectar». La fila de
+  // `storage_connections` se va sola con la cuenta (`on delete cascade`), pero el permiso seguiría vivo en Google
+  // hasta que alguien lo quitara a mano. Si falla, se sigue: lo que se ha pedido es borrar la cuenta, y Farpi ya no
+  // guarda con qué usarlo.
+  if (!FALTA_CONFIG_DRIVE) {
+    try {
+      const conexion = await leerConexion(user.id)
+      if (conexion) await revocarEnGoogle(conexion.refreshToken)
+    } catch (err) {
+      console.warn('[account/delete] no se pudo revocar el permiso de Drive:', err instanceof Error ? err.message : err)
+    }
   }
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(user.id)

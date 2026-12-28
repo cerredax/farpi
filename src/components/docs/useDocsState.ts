@@ -10,7 +10,7 @@ import type { DocCategory, Document, DocumentDraft } from '@/types'
 export function useDocsState() {
   const {
     documents, kids, members, createDocument, updateDocument, deleteDocument, getDocumentUrl,
-    storageConnection, reloadStorageConnection, connectStorageUrl,
+    storageConnection, reloadStorageConnection, connectStorageUrl, currentMember,
   } = useStore()
 
   const [sheetOpen,    setSheetOpen]    = useState(false)
@@ -95,6 +95,8 @@ export function useDocsState() {
     sheetOpen, setSheetOpen, sheetMode, sheetKey, editingDoc,
     openCreate, openEdit, handleSave,
     deleteDocument, getDocumentUrl,
+    /** Si el documento que se edita está en el Drive de quien mira: solo él puede borrarlo también de ahí. */
+    editandoUnoMio: !!editingDoc?.storage_owner && editingDoc.storage_owner === currentMember?.user_id,
     storageConnection, connectStorageUrl, avisoDrive, cerrarAvisoDrive,
   }
 }

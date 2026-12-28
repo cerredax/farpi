@@ -58,7 +58,7 @@ def esqueleto(preview, titulo, cuerpo, accion, nota):
         </tr>
         <tr>
           <td align="center" style="font-family:{FUENTE};font-size:12px;line-height:20px;color:#6E6861;padding:28px 16px 8px 16px;">
-            Farpi es un espacio privado para tu familia.<br>Solo vosotros veis vuestros datos.
+            Farpi es una app para organizar la casa en familia.<br>Cómo tratamos los datos: <a href="{{{{ .SiteURL }}}}/privacidad" style="color:#597656;">política de privacidad</a>.
           </td>
         </tr>
       </table>
@@ -113,9 +113,12 @@ PLANTILLAS = {
     'invitacion.html': dict(
         preview='Te han invitado a la familia en Farpi.',
         titulo='Te han invitado a Farpi',
-        cuerpo='Alguien de tu familia quiere compartir contigo su calendario, sus listas, las comidas y los documentos de casa. Pulsa el botón para entrar y unirte.',
+        # Quién dio el correo y qué se ve al entrar (28-12-2026): es el primer contacto con alguien cuyos datos no
+        # nos ha dado él. Sin el nombre de quien invita ni el de la familia: para ponerlos habría que guardarlos en la
+        # cuenta que se prepara para la persona invitada, y eso está por decidir.
+        cuerpo='Una persona que administra una familia en Farpi ha dado tu correo para invitarte a unirte a ella. Si entras, verás lo que esa familia tiene apuntado (calendario, listas, comidas, finanzas y documentos), también lo de antes de que llegaras, y las demás personas verán lo que apuntes tú.',
         accion=boton('Unirme a la familia'),
-        nota='El enlace caduca y solo puede usarse una vez. Si no esperabas esta invitación, puedes ignorar este mensaje sin hacer nada.',
+        nota='El enlace caduca y solo puede usarse una vez. Si no esperabas esta invitación, puedes ignorar este mensaje. Tu correo solo se ha usado para enviártela; si quieres que lo borremos, escribe a cerredax@gmail.com.',
     ),
     'magic-link.html': dict(
         preview='Tu enlace para entrar en Farpi.',

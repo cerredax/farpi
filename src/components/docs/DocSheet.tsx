@@ -6,6 +6,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { Field } from '@/components/ui/Field'
 import { SheetFooter } from '@/components/ui/SheetFooter'
+import { ConfirmDeleteBody, ConfirmDeleteFooter } from '@/components/ui/ConfirmDelete'
 import type { Child, Document, DocumentDraft, DocMimeType, FamilyMember, StorageConnection } from '@/types'
 import { CategoryChip } from './CategoryChip'
 import { ConnectStorage } from './ConnectStorage'
@@ -15,7 +16,7 @@ import { DOC_CATEGORIES, MAX_DOC_SIZE, VALID_MIME_TYPES } from '@/lib/constants'
 import { etiquetaDeTipo, formatFileSize } from '@/lib/text'
 import { guardaBorrador, recuperaBorrador } from '@/lib/borrador-documento'
 import { validateDocumentFile } from '@/lib/validators'
-import { useSheetDelete, useSheetForm } from '@/hooks/useSheetForm'
+import { useSheetDeleteDialog, useSheetForm } from '@/hooks/useSheetForm'
 import { useT } from '@/lib/i18n/contexto'
 
 const EMPTY_DRAFT: DocumentDraft = {
@@ -54,14 +55,17 @@ interface DocSheetProps {
   onClose: () => void
   /** Devuelve si se guardó. El sheet no se cierra hasta saberlo. */
   onSave: (draft: DocumentDraft) => Promise<boolean>
-  onDelete?: (id: string) => void
+  /** `tambienArchivo`: además a la papelera de su Drive. Solo se ofrece si `esMio`, y el servidor lo comprueba. */
+  onDelete?: (id: string, opciones?: { tambienArchivo?: boolean }) => void
+  /** Si el archivo está en el Drive de quien mira: solo entonces se ofrece borrarlo también de ahí. */
+  esMio?: boolean
   onOpenFile?: (doc: Document) => Promise<string>
   /** `null` mientras no se sabe: se da por conectada y no se estorba. */
   conexion?: StorageConnection | null
   connectUrl?: string | null
 }
 
-export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, onDelete, onOpenFile, conexion = null, connectUrl = null }: DocSheetProps) {
+export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, onDelete, esMio = false, onOpenFile, conexion = null, connectUrl = null }: DocSheetProps) {
   const tt = useT()
   const t = tt.documentos.sheet
   const { draft, setDraft, patch, formError, setFormError, firstFieldRef, submitHandler } = useSheetForm<DocumentDraft>({
@@ -69,11 +73,24 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
     initialDraft: () => initDraft(mode, initial),
     validate: d => (d.name.trim() ? null : t.nombreObligatorio),
   })
-  const { confirming: confirmDelete, handleDelete } = useSheetDelete({
+  /**
+   * **Borrar pregunta en el propio sheet** (28-12-2026), y no con el doble toque de antes: lo que se borra no
+   * está en pantalla. Cualquiera puede quitar la ficha de Farpi; borrar el archivo es de su dueño y se pide
+   * aparte, con su nombre escrito. Antes el doble toque quitaba la ficha **y** el archivo del Drive de quien lo
+   * subió, fuera quien fuera quien pulsaba, y sin decirlo.
+   */
+  const { preguntando, preguntar, cancelar, confirmar } = useSheetDeleteDialog({
+    open,
     initial,
-    onDelete: onDelete ?? (() => {}),
+    onDelete: id => onDelete?.(id),
     onClose,
   })
+  function borrarTambienArchivo() {
+    if (!initial) return
+    onDelete?.(initial.id, { tambienArchivo: true })
+    cancelar()
+    onClose()
+  }
   const [fileName, setFileName] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState('')
@@ -199,9 +216,16 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
   return (
     <BottomSheet
       open={open}
-      title={mode === 'create' ? t.anadir : t.editar}
-      onClose={onClose}
-      footer={
+      title={preguntando ? t.eliminar : mode === 'create' ? t.anadir : t.editar}
+      onClose={preguntando ? cancelar : onClose}
+      footer={preguntando ? (
+        <ConfirmDeleteFooter
+          confirmLabel={t.quitarDeFarpi}
+          onConfirm={confirmar}
+          onCancel={cancelar}
+          masFuerte={esMio ? { label: t.eliminarTambienDeDrive, onClick: borrarTambienArchivo } : undefined}
+        />
+      ) : (
         <SheetFooter
           form="doc-form"
           submitLabel={
@@ -213,12 +237,20 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
           }
           error={formError}
           disabled={guardando}
-          onDelete={mode === 'edit' && onDelete
-            ? { confirming: confirmDelete, onClick: handleDelete, idleLabel: t.eliminar, confirmLabel: t.confirmarEliminacion }
-            : undefined}
+          onDelete={mode === 'edit' && onDelete ? { onClick: preguntar, idleLabel: t.eliminar } : undefined}
         />
-      }
+      )}
     >
+      {preguntando ? (
+        <ConfirmDeleteBody>
+          <p>
+            <strong translate="no" className="text-ink">{initial?.name}</strong>{t.seQuitaLaFicha}
+          </p>
+          <p>
+            {!initial?.storage_owner ? t.soloQuedaLaFicha : esMio ? t.archivoTuyo : t.archivoDeOtro}
+          </p>
+        </ConfirmDeleteBody>
+      ) : (
       <form id="doc-form" onSubmit={handleSubmit} className="px-5 pt-1 pb-2 space-y-5">
         <Field label={t.archivo} spacing="group">
           {faltaConectar && conexion ? (
@@ -359,6 +391,7 @@ export function DocSheet({ open, mode, initial, kids, members, onClose, onSave, 
           />
         </Field>
       </form>
+      )}
     </BottomSheet>
   )
 }

@@ -260,7 +260,11 @@ export interface DocumentsRepo {
   getDocuments(familyId: string): Promise<Document[]>
   createDocument(familyId: string, draft: DocumentDraft): Promise<Document>
   updateDocument(id: string, draft: DocumentDraft): Promise<void>
-  deleteDocument(id: string): Promise<void>
+  /**
+   * Quita la ficha de Farpi. Con `tambienArchivo`, además manda el archivo a la papelera del Drive de quien lo
+   * subió, y **solo puede pedirlo él** (lo comprueba el servidor): ver `DELETE /api/documents/[id]`.
+   */
+  deleteDocument(id: string, opciones?: { tambienArchivo?: boolean }): Promise<void>
   /**
    * A dónde ir para ver el archivo. Ya no es una URL firmada del proveedor sino
    * una ruta de la propia app (`/api/documents/{id}/file`): los archivos viven en
@@ -291,7 +295,18 @@ export interface StorageProvidersRepo {
 
 // ─── Aggregate ────────────────────────────────────────────────────────────────
 
+/**
+ * La aceptación de los Términos de servicio de quien está usando la app (28-12-2026). No es de una familia sino
+ * de la cuenta: la pide `PuertaDeTerminos` antes de dejar usar nada, y la base la exige para crear una familia
+ * o entrar en una.
+ */
+export interface LegalRepo {
+  terminosAceptados(version: string): Promise<boolean>
+  aceptarTerminos(version: string): Promise<void>
+}
+
 export interface Repos {
+  legal: LegalRepo
   family: FamilyRepo
   members: MembersRepo
   invites: InvitesRepo

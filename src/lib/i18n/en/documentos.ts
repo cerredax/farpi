@@ -36,7 +36,13 @@ export const documentos: typeof es = {
     guardarDocumento: 'Save document',
     guardarCambios: 'Save changes',
     eliminar: 'Delete document',
-    confirmarEliminacion: 'Confirm deletion',
+    seQuitaLaFicha: ' leaves Documents for the whole family: its name, folder, who it is for and expiry date.',
+    archivoDeOtro: 'The file is not touched: it stays in the Google Drive of whoever uploaded it, who is the one who can delete it there.',
+    archivoTuyo:
+      'The file is in your Google Drive. “Remove from Farpi” leaves it there. “Also delete from my Google Drive” moves it to your Drive bin, where you can restore it.',
+    soloQuedaLaFicha: 'Only the record is left of this document: Farpi can no longer open or delete its file.',
+    quitarDeFarpi: 'Remove from Farpi',
+    eliminarTambienDeDrive: 'Also delete from my Google Drive',
     nombreObligatorio: 'The name is required.',
     conectaParaSubir: 'Connect your Google Drive to upload the document.',
     seleccionaArchivo: 'Choose a file.',
@@ -85,7 +91,9 @@ export const documentos: typeof es = {
     conexionRevocada: (dueno: string) =>
       `This document was uploaded by ${dueno} and their storage is no longer connected. Ask them to go back to Documents and connect it again.`,
     sinDueno:
-      'Only the record of this document is left: its file is not in anyone’s Google Drive. To have it again, it needs to be uploaded again.',
+      'Only the record of this document is left: Farpi can no longer open its file. To have it again, it needs to be uploaded again.',
+    duenoFuera:
+      'This document was uploaded by someone who is no longer in the family, and its file can no longer be opened from Farpi. The record stays; to have it again, it needs to be uploaded again.',
     archivoNoEsta: (dueno: string) =>
       `The file is no longer in the Google Drive of ${dueno}. The record stays, but the document cannot be opened.`,
     archivoRechazado: 'The file could not be saved: check that it is a PDF, JPG or PNG under 20 MB.',

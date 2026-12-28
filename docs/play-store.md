@@ -133,17 +133,37 @@ enseña la barra del navegador arriba.
   pueden borrar datos sin borrar la cuenta: sí, cada cosa se borra desde la app.
 - **Clasificación de contenido**: el cuestionario de IARC. Sin violencia, sin juego, sin
   contenido generado que se comparta con desconocidos: todo queda dentro de la familia.
-- **Público objetivo**: adultos. La app no está dirigida a menores (lo dice
-  `/privacidad`), aunque guarde datos de los hijos que meten los padres.
-- **Seguridad de los datos**. Lo que se recoge, sacado de `/privacidad`:
-  - Información personal: correo y nombre. Para el funcionamiento de la app.
-  - Información financiera: ingresos, gastos, nóminas si se apuntan. Sin datos bancarios.
-  - Salud e identidad: documentos (DNI, informes médicos), cuyo archivo vive en el Google
-    Drive de quien lo sube; en Farpi solo queda la ficha.
-  - Calendario, tareas, notas, listas: contenido de la app.
-  - Cifrados en tránsito: sí (HTTPS, HSTS). Se comparten con terceros: no; los
-    proveedores (Supabase, Vercel, Google Drive) tratan datos por cuenta de Farpi, que no
-    es «compartir» a efectos de Play. Se pueden borrar: sí, en `/borrar-cuenta`.
+- **Público objetivo**: adultos. Para tener cuenta hay que tener 18 años o más (desde el
+  28-12-2026 se confirma con una casilla al registrarse o al entrar), aunque la app guarde
+  datos de los hijos que meten los padres.
+- **Seguridad de los datos**: ver el apartado siguiente. Las categorías de Play no son las
+  del RGPD: aquí se responde a lo que pregunta Play, y `/privacidad` cuenta lo demás.
+
+### Seguridad de los datos: discrepancias y texto propuesto (28-12-2026)
+
+Comparación de `data_safety_farpi.csv` (la exportación que hay en la raíz del repositorio)
+con lo que hace el código. **No se ha tocado la consola**: esto es lo que habría que revisar
+allí, y la decisión es del titular.
+
+| Pregunta de Play | En el CSV | Lo que hace la app | Propuesta |
+|---|---|---|---|
+| Eliminación de datos a petición (`PSL_SUPPORT_DATA_DELETION_BY_USER`) | En blanco | Se borra cada cosa desde la app y la cuenta entera en Ajustes o por correo | «Sí», con `https://www.farpi.app/borrar-cuenta`. El estado de arriba dice que la ficha pública ya muestra la solicitud de borrado: exportar el CSV otra vez para saber cuál es el vigente |
+| Métodos de creación de cuenta | Usuario y contraseña, y OAuth | OAuth solo si Google está activado en Supabase (`produccion.md` lo daba por desactivado el 03-08-2026) | Marcar OAuth solo si el botón «Continuar con Google» está activo en producción |
+| Audio | Recogido y compartido, no temporal | Farpi no recibe audio: lo transcribe el navegador (en Chrome y Android, Google) y la app solo guarda el texto confirmado | Recogido, **tratado de forma temporal**, opcional. Que sea «compartido» depende de si Play cuenta el reconocimiento del navegador como envío de la app: decisión del titular; mantenerlo es lo conservador |
+| Ubicación aproximada | No declarada | La ciudad del tiempo la elige a mano un administrador; no se lee la ubicación del dispositivo | No declararla. Si se prefiere lo conservador, «ubicación aproximada», opcional, funcionalidad |
+| Información financiera / pagos | No declarados los números de cuenta | Se guardan los cuatro últimos dígitos de la cuenta dentro de la huella de cada apunte importado; ni cuenta ni tarjeta completas | Sin cambio en Play; está explicado en `/privacidad` |
+| Correo (también de terceros) | Recogido, obligatorio | También el de las personas invitadas | Sin cambio |
+| Salud, fotos, archivos, calendario, contenido del usuario, nombre, IDs, ID de dispositivo | Recogidos | Coinciden (el ID de dispositivo es la suscripción de avisos) | Sin cambio |
+| Cifrado en tránsito | Sí | HTTPS y HSTS | Sin cambio |
+
+Texto propuesto para la ficha, si Play pide una descripción del borrado:
+
+> Puedes borrar tu cuenta desde Ajustes → Cuenta → Borrar mi cuenta, o escribiendo a
+> cerredax@gmail.com si no puedes entrar. Se borran tu cuenta, tu pertenencia a cada familia,
+> las familias en las que eres la única persona, tus avisos y la conexión con Google Drive.
+> En una familia compartida, lo que apuntaste para todos se queda para las demás personas.
+> Los archivos de tus documentos siguen en tu Google Drive. Detalle en
+> https://www.farpi.app/borrar-cuenta
 - **Acceso para revisión**: Play pide una cuenta con la que entrar. Hay que crearla en
   la base real, porque no hay otro entorno; una familia de prueba con datos inventados, y
   borrarla después de la revisión.

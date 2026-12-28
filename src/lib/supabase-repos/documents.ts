@@ -82,8 +82,9 @@ export const documentsRepo: DocumentsRepo = {
     assertNoError(error)
   },
 
-  async deleteDocument(id: string): Promise<void> {
-    await pedirApi<{ ok: true }>(`/api/documents/${id}`, undefined, 'DELETE')
+  async deleteDocument(id: string, opciones?: { tambienArchivo?: boolean }): Promise<void> {
+    const archivo = opciones?.tambienArchivo ? '?archivo=1' : ''
+    await pedirApi<{ ok: true }>(`/api/documents/${id}${archivo}`, undefined, 'DELETE')
   },
 
   /**

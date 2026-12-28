@@ -166,6 +166,7 @@ export function DocsView() {
         onClose={() => s.setSheetOpen(false)}
         onSave={s.handleSave}
         onDelete={s.deleteDocument}
+        esMio={s.editandoUnoMio}
         onOpenFile={s.getDocumentUrl}
         conexion={s.storageConnection}
         connectUrl={s.connectStorageUrl}

@@ -31,7 +31,7 @@ Detalles que conviene no romper al editarlas:
 
 ## Variables
 
-Supabase ofrece `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .TokenHash }}`, `{{ .Email }}`, `{{ .SiteURL }}` y `{{ .NewEmail }}`. De esas, aquí se usan cuatro: `{{ .ConfirmationURL }}` en las cuatro plantillas con enlace, `{{ .Token }}` en la de reautenticación, y `{{ .Email }}` y `{{ .NewEmail }}` en el cambio de dirección, que enseña las dos direcciones para que se vea de dónde a dónde va el cambio. Ninguna plantilla escribe un dominio a pelo: el enlace siempre sale de la variable, así que un cambio de dominio no obliga a volver por aquí.
+Supabase ofrece `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .TokenHash }}`, `{{ .Email }}`, `{{ .SiteURL }}` y `{{ .NewEmail }}`. De esas, aquí se usan cinco: `{{ .ConfirmationURL }}` en las cuatro plantillas con enlace, `{{ .Token }}` en la de reautenticación, `{{ .Email }}` y `{{ .NewEmail }}` en el cambio de dirección, que enseña las dos direcciones para que se vea de dónde a dónde va el cambio, y `{{ .SiteURL }}` en el pie de todas, para enlazar la política de privacidad (desde el 28-12-2026; el pie decía «Solo vosotros veis vuestros datos», que no era exacto). Ninguna plantilla escribe un dominio a pelo: el enlace siempre sale de la variable, así que un cambio de dominio no obliga a volver por aquí.
 
 `reautenticacion.html` es la única que **no** lleva enlace: muestra el código de un solo uso, que es como funciona esa operación.
 

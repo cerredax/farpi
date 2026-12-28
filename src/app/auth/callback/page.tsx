@@ -7,6 +7,10 @@ import { vueltaTrasEntrar } from '@/lib/validators'
 import { sesionDeInvitacion, type SesionDeInvitacion } from '@/lib/peticiones'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n/contexto'
+import { supabaseRepos } from '@/lib/supabase-repos'
+import { TERMS_VERSION } from '@/lib/legal'
+import { AceptarTerminos } from '@/components/legal/AceptarTerminos'
+import { NuevaContrasena } from '@/components/auth/NuevaContrasena'
 
 /**
  * Punto de aterrizaje de todos los enlaces de correo de Supabase.
@@ -37,6 +41,8 @@ function CallbackHandler() {
   const [pendiente, setPendiente] = useState<SesionDeInvitacion | null>(null)
   const [entrando, setEntrando] = useState(false)
   const [invitacionFallida, setInvitacionFallida] = useState<string | null>(null)
+  const [pidiendoTerminos, setPidiendoTerminos] = useState(false)
+  const [cuentaRecuperada, setCuentaRecuperada] = useState<string | null>(null)
 
   /** Lo que se hace ya con la sesión abierta: entrar en la familia y seguir. */
   async function terminar() {
@@ -45,6 +51,13 @@ function CallbackHandler() {
     // así que repetir el enlace no rompe nada.
     const inviteId = params.get('invite_id')
     if (inviteId) {
+      // Antes de entrar en la familia, los Términos (28-12-2026): la RPC no acepta la invitación sin ellos, y aquí
+      // se piden para que eso no salga como un error. Si la consulta falla, se sigue y decide la RPC.
+      const aceptados = await supabaseRepos.legal.terminosAceptados(TERMS_VERSION).catch(() => true)
+      if (!aceptados) {
+        setPidiendoTerminos(true)
+        return
+      }
       const { error: rpcError } = await supabase.rpc('accept_family_invite', { p_invite_id: inviteId })
       // Ya aceptada es volver a abrir el mismo enlace: se está dentro y se sigue.
       if (rpcError && !rpcError.message.includes('ya fue aceptada')) {
@@ -112,11 +125,23 @@ function CallbackHandler() {
 
       const supabase = createClient()
 
-      // `detectSessionInUrl` canjea por su cuenta el `?code=` de PKCE, que es el
-      // flujo del cliente; esto solo espera a que termine. El fragmento de una
-      // invitación **no** lo abre: con PKCE, supabase-js lo rechaza.
-      const { data: { session } } = await supabase.auth.getSession()
+      // El cliente canjea el código PKCE al arrancar. Solo el aviso de recuperación
+      // de Supabase permite cambiar la contraseña. Una sesión anterior puede seguir
+      // abierta aunque el enlace haya caducado o se haya abierto en otro navegador.
+      const recuperacion: { usuario?: string } = {}
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((evento, sesion) => {
+        if (evento === 'PASSWORD_RECOVERY' && sesion) recuperacion.usuario = sesion.user.id
+      })
+      const { data: { session } } = await supabase.auth.getSession().finally(() => subscription.unsubscribe())
       if (cancelado) return
+      if (recuperacion.usuario && session?.user.id === recuperacion.usuario) {
+        setCuentaRecuperada(recuperacion.usuario)
+        return
+      }
+      if (params.get('recuperar') === '1') {
+        setError(t.enlaceInvalido)
+        return
+      }
       if (session) {
         await terminar()
         return
@@ -139,6 +164,14 @@ function CallbackHandler() {
     // `router`, que ya están aquí.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, router])
+
+  if (cuentaRecuperada) {
+    return <NuevaContrasena usuario={cuentaRecuperada} onContinuar={() => void terminar()} />
+  }
+
+  if (pidiendoTerminos) {
+    return <AceptarTerminos invitacion onAceptado={() => { setPidiendoTerminos(false); void terminar() }} />
+  }
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-canvas px-6 text-center">

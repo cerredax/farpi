@@ -138,11 +138,16 @@ export interface ContenidoArchivo {
  * borró su cuenta (`storage_owner` queda a nulo por el `on delete set null`) o
  * es de antes del 27-08-2026, cuando el archivo vivía en el bucket de Farpi.
  * Las dos acaban igual —solo queda la ficha— y por eso comparten causa.
+ *
+ * `dueno_fuera` es la ficha cuyo dueño **ya no está en esa familia** (28-12-2026): lo quitaron o se fue. Su
+ * Drive sigue conectado —puede estar en otras familias—, pero el permiso que prestó era para la familia de la
+ * que salió, y con él el resto ya no puede leer ni borrar nada. No se arregla conectando: se vuelve a subir.
  */
 export type CausaAlmacen =
   | 'sin_conexion'
   | 'conexion_revocada'
   | 'sin_dueno'
+  | 'dueno_fuera'
   | 'archivo_no_esta'
   | 'archivo_rechazado'
   | 'cuota'

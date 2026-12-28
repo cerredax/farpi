@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react'
 import { createClient, IS_DEMO_MODE } from '@/lib/supabase/client'
 import { isAuthProviderEnabled } from '@/lib/supabase/auth-providers'
@@ -11,6 +12,7 @@ import { Garantias } from '@/components/ui/Garantias'
 import { useT } from '@/lib/i18n/contexto'
 import type { Diccionario } from '@/lib/i18n'
 import { vueltaTrasEntrar } from '@/lib/validators'
+import { EDAD_MINIMA, TERMS_VERSION } from '@/lib/legal'
 
 export type AuthMode = 'signin' | 'signup'
 
@@ -72,24 +74,30 @@ export function AuthCard({
   subtituloRegistro?: string
 }) {
   const router = useRouter()
-  const t = useT().acceso.tarjeta
+  const todo = useT().acceso
+  const t = todo.tarjeta
+  const tl = todo.terminos
 
   const [authMode, setAuthMode] = useState<AuthMode>(modoInicial)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [fullName, setFullName] = useState('')
+  const [mayorDeEdad, setMayorDeEdad] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [recuperando, setRecuperando] = useState(false)
+  const [enlaceEnviado, setEnlaceEnviado] = useState(false)
+  const correo = useRef<HTMLInputElement>(null)
   const [correoPendiente, setCorreoPendiente] = useState<string | null>(null)
   const [googleEnabled, setGoogleEnabled] = useState(false)
   const confirmacion = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (correoPendiente) confirmacion.current?.focus()
-  }, [correoPendiente])
+    if (correoPendiente || enlaceEnviado) confirmacion.current?.focus()
+    else if (recuperando) correo.current?.focus()
+  }, [correoPendiente, enlaceEnviado, recuperando])
 
   // El botón de Google solo aparece si el proveedor está habilitado en Supabase.
   useEffect(() => {
@@ -118,27 +126,31 @@ export function AuthCard({
     if (!passwordIsValid) return t.errores.contrasenaCorta
     if (isSignup && !fullName.trim()) return t.escribeTuNombre
     if (!passwordsMatch) return t.contrasenasNoCoinciden
+    if (isSignup && !mayorDeEdad) return tl.faltaEdad(EDAD_MINIMA)
     return null
   }
 
   function switchMode(mode: AuthMode) {
     setAuthMode(mode)
     setError(null)
-    setNotice(null)
     setCorreoPendiente(null)
+    setRecuperando(false)
+    setEnlaceEnviado(false)
+    setShowPassword(false)
+    setPassword('')
+    setConfirmPassword('')
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const motivo = motivoInvalido()
-    if (motivo) { setError(motivo); setNotice(null); return }
+    if (motivo) { setError(motivo); return }
 
     const supabase = createClient()
     const cleanEmail = email.trim().toLowerCase()
 
     setLoading(true)
     setError(null)
-    setNotice(null)
 
     if (isSignup) {
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -146,7 +158,10 @@ export function AuthCard({
         password,
         options: {
           emailRedirectTo: urlDeVuelta(),
-          data: { full_name: fullName.trim() },
+          // `terms_version` es la prueba de la aceptación (28-12-2026): el trigger `record_signup_terms` la apunta
+          // en `terms_acceptances` con la hora del servidor al crearse la cuenta. El acto es pulsar «Crear cuenta»
+          // con el aviso de debajo a la vista y la casilla de la edad marcada.
+          data: { full_name: fullName.trim(), terms_version: TERMS_VERSION },
         },
       })
 
@@ -170,26 +185,25 @@ export function AuthCard({
     router.refresh()
   }
 
-  async function handlePasswordReset() {
-    const cleanEmail = email.trim().toLowerCase()
-    if (!cleanEmail) { setError(t.escribeTuCorreoPrimero); return }
-
-    const supabase = createClient()
+  async function enviarEnlace(e: React.FormEvent) {
+    e.preventDefault()
     setLoading(true)
     setError(null)
-
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: urlDeVuelta(),
-    })
-
-    setLoading(false)
-    if (resetError) { setError(authErrorMessage(resetError.message, t.errores)); return }
-    setNotice(t.enlaceDeRecuperacion)
+    try {
+      const { error } = await createClient().auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: `${urlDeVuelta()}&recuperar=1`,
+      })
+      if (error) setError(t.noSeEnvio)
+      else setEnlaceEnviado(true)
+    } catch {
+      setError(t.noSeEnvio)
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleGoogle() {
     setError(null)
-    setNotice(null)
     const supabase = createClient()
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -202,10 +216,10 @@ export function AuthCard({
     <div>
       <div className="mb-6">
         <Titulo className="text-2xl font-black tracking-tight text-ink">
-          {isSignup ? t.tituloRegistro : t.tituloEntrar}
+          {recuperando ? t.recuperarContrasena : isSignup ? t.tituloRegistro : t.tituloEntrar}
         </Titulo>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          {isSignup ? (subtituloRegistro ?? t.subtituloRegistro) : t.subtituloEntrar}
+          {recuperando ? t.ayudaRecuperacion : isSignup ? (subtituloRegistro ?? t.subtituloRegistro) : t.subtituloEntrar}
         </p>
       </div>
 
@@ -222,6 +236,40 @@ export function AuthCard({
               </p>
             </div>
           </div>
+        </div>
+      ) : recuperando ? (
+        <div className="space-y-4 rounded-[1.5rem] border border-line bg-white p-5 shadow-sm">
+          {enlaceEnviado ? (
+            <div ref={confirmacion} tabIndex={-1} role="status" className="rounded-2xl bg-primary-tint p-4 text-sm text-ink">
+              <p className="font-extrabold">{t.revisaTuCorreo}</p>
+              <p className="mt-2 wrap-anywhere">{t.enlaceDeRecuperacion(email.trim().toLowerCase())}</p>
+            </div>
+          ) : (
+            <form onSubmit={enviarEnlace} className="space-y-4">
+              <Field label={t.correo} htmlFor="correo-recuperacion">
+                <InputIcon icon={<Mail size={15} />}>
+                  <input
+                    ref={correo}
+                    id="correo-recuperacion"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder={t.correoPlaceholder}
+                    className="form-input"
+                  />
+                </InputIcon>
+              </Field>
+              {error && <Alert>{error}</Alert>}
+              <Button type="submit" fullWidth size="lg" disabled={loading}>
+                {loading ? t.unMomento : t.enviarEnlace}
+              </Button>
+            </form>
+          )}
+          <Button type="button" variant="ghost" size="sm" fullWidth disabled={loading} onClick={() => switchMode('signin')}>
+            {t.volverAEntrar}
+          </Button>
         </div>
       ) : (
         <div className="rounded-[1.5rem] border border-line bg-white p-5 shadow-[0_12px_45px_rgba(37,37,37,0.08)]">
@@ -260,6 +308,7 @@ export function AuthCard({
               <button
                 type="button"
                 onClick={handleGoogle}
+                disabled={loading}
                 /* **El único sitio de la app con azul, y con el de Google.** El
                    resto de la interfaz es crema y verde salvia, así que al pasar
                    por encima y al pulsar este botón se va a la paleta de Google:
@@ -289,6 +338,7 @@ export function AuthCard({
                 {t.continuarConGoogle}
               </button>
 
+              <AvisoLegal google />
               <div className="mb-4 flex items-center gap-3">
                 <div className="h-px flex-1 bg-line" />
                 <span className="text-[11px] font-semibold uppercase tracking-widest text-muted">{t.o}</span>
@@ -384,8 +434,25 @@ export function AuthCard({
               </Field>
             )}
 
-            {error && <Alert tone="error">{error}</Alert>}
-            {notice && <Alert tone="success">{notice}</Alert>}
+            {isSignup && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-ink">
+                <input
+                  type="checkbox"
+                  checked={mayorDeEdad}
+                  onChange={e => setMayorDeEdad(e.target.checked)}
+                  className="h-11 w-11 flex-shrink-0 accent-[var(--color-primary-strong)]"
+                />
+                {tl.confirmoEdad(EDAD_MINIMA)}
+              </label>
+            )}
+
+            {/* El aviso va **antes de pulsar** y pegado al botón: los enlaces se abren en otra pestaña para no
+                perder lo escrito. */}
+            {isSignup && (
+              <AvisoLegal />
+            )}
+
+            {error && <Alert>{error}</Alert>}
 
             <Button type="submit" fullWidth size="lg" disabled={loading}>
               {loading ? (
@@ -403,7 +470,10 @@ export function AuthCard({
             {!isSignup && (
               <button
                 type="button"
-                onClick={handlePasswordReset}
+                onClick={() => {
+                  switchMode('signin')
+                  setRecuperando(true)
+                }}
                 disabled={loading}
                 /* `min-h-11`: medía 20 px de alto, un renglón de letra pequeña. */
                 className="flex min-h-11 w-full items-center justify-center text-xs font-semibold text-primary-strong hover:underline disabled:opacity-40"
@@ -417,7 +487,7 @@ export function AuthCard({
 
       {/* Debajo del formulario, que es donde se duda: quien está a punto de
           escribir su correo quiere saber quién lo va a ver y si esto cuesta. */}
-      {conGarantias && <Garantias className="mt-5 justify-center" />}
+      {conGarantias && !recuperando && <Garantias className="mt-5 justify-center lg:hidden" />}
 
       <style jsx>{`
         .form-input {
@@ -463,13 +533,24 @@ function InputIcon({
   )
 }
 
-function Alert({ tone, children }: { tone: 'error' | 'success'; children: React.ReactNode }) {
+function AvisoLegal({ google = false }: { google?: boolean }) {
+  const t = useT().acceso.terminos
+  const enlace = 'inline-flex min-h-11 items-center font-semibold text-primary-strong underline underline-offset-2'
+
   return (
-    <div className={`rounded-2xl border px-4 py-3 text-sm font-medium ${
-      tone === 'error'
-        ? 'border-danger-line bg-danger-soft text-danger-strong'
-        : 'border-primary-line bg-primary-tint text-primary-strong'
-    }`}>
+    <p className="text-sm leading-relaxed text-muted">
+      {google ? t.google : t.altaAntes}
+      <Link href="/terminos" target="_blank" rel="noopener" className={enlace}>{t.terminos}</Link>
+      {t.altaEntre}
+      <Link href="/privacidad" target="_blank" rel="noopener" className={enlace}>{t.privacidad}</Link>
+      {t.altaDespues}
+    </p>
+  )
+}
+
+function Alert({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="alert" className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-medium text-danger-strong">
       {children}
     </div>
   )

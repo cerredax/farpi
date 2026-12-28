@@ -535,8 +535,14 @@ verdad, que es que el otro vea el documento sin conectar nada.
       subida vaya directa del navegador a Google: por el servidor no cabría.
 - [ ] Abrirlo desde **la otra cuenta** de la familia, que no tiene Drive conectado:
       se abre igual y en ningún momento se le pide nada.
-- [ ] La otra cuenta borra el documento: desaparece de la lista y también del Drive
-      del dueño.
+- [ ] La otra cuenta borra el documento: solo le sale **«Quitar de Farpi»**. Desaparece de la
+      lista y el archivo **sigue** en el Drive del dueño.
+- [ ] El dueño borra uno suyo con **«Eliminar también de mi Google Drive»**: desaparece de la
+      lista y el archivo está en la **papelera** de su Drive, no borrado para siempre.
+- [ ] Una llamada directa a `DELETE /api/documents/<id>?archivo=1` desde la cuenta que no es
+      dueña devuelve 403 y no toca nada.
+- [ ] Quitar de la familia a quien subió un documento: la familia ya no puede abrirlo («ya no
+      está en la familia») y la ficha se puede quitar. Volver a invitarle **no** lo reactiva.
 - [ ] En Ajustes → Cuenta y seguridad, la tarjeta de Google Drive dice con qué correo
       está conectado. A la otra cuenta, que no ha conectado nada, **no le sale**.
 - [ ] Desconectar desde Ajustes. Los archivos siguen en el Drive del dueño.
@@ -982,6 +988,26 @@ con la de la familia real.
 - [ ] Con dos pestañas abiertas, cerrar sesión en una manda la otra a la portada.
 - [ ] Tras cerrar sesión, `caches.keys()` no tiene `farpi-paginas-*` con contenido y en
       `localStorage` no queda `farpi_active_family`.
+- [ ] Cerrar sesión **sin red** con avisos activados: al volver la red, ese móvil ya no recibe el
+      resumen de la mañana de esa cuenta.
+- [ ] Borrar la cuenta con Drive conectado: en «Terceros con acceso a tu cuenta» de Google ya no
+      aparece Farpi.
+
+## 11.3 Términos y alta (28-12-2026)
+
+La puerta se ve en la demo (la suite lo hace con `farpi_demo_terminos`); el alta y la
+invitación solo con credenciales reales, en una cuenta de prueba.
+
+- [ ] Registrarse con correo: el aviso enlaza Términos y Privacidad (se abren en otra pestaña y
+      el formulario sigue relleno), la casilla de 18 años sale sin marcar y sin ella no se crea
+      la cuenta. Creada, entrar **no** vuelve a pedir los Términos.
+- [ ] Entrar con Google por primera vez: sale la pantalla de los Términos antes de la app.
+- [ ] Una cuenta de antes del cambio: sale la pantalla una vez, y después ya no.
+- [ ] Abrir una invitación con una cuenta nueva: antes de entrar sale «Antes de entrar en la
+      familia», sin el nombre de la familia; al aceptar se entra en ella.
+- [ ] En la pantalla, «Cerrar sesión» saca a la portada y «Borrar tu cuenta» abre la página.
+- [ ] Un miembro que no es admin no ve la lista de invitaciones de Ajustes → Familia.
+- [ ] Las tres páginas legales se abren sin sesión, a 390 px, con el índice funcionando.
 
 ## 12. Reset demo
 

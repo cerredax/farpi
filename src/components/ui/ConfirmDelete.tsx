@@ -31,6 +31,12 @@ interface ConfirmDeleteFooterProps {
   confirmLabel: string
   onConfirm: () => void
   onCancel: () => void
+  /**
+   * Una segunda forma de borrar, **más fuerte** que la primera y debajo de ella (28-12-2026): la usa un
+   * documento propio, que se puede quitar de Farpi o además mandar a la papelera de tu Drive. Va en rojo lleno y
+   * la primera pasa a contorno: lo que más se lleva por delante es lo que más se tiene que ver.
+   */
+  masFuerte?: { label: string; onClick: () => void }
 }
 
 /**
@@ -47,16 +53,24 @@ interface ConfirmDeleteFooterProps {
  * «Cancelar» va debajo y sin color: es lo que se pulsa por descuido, y el orden
  * pone primero lo que se vino a hacer.
  */
-export function ConfirmDeleteFooter({ confirmLabel, onConfirm, onCancel }: ConfirmDeleteFooterProps) {
+export function ConfirmDeleteFooter({ confirmLabel, onConfirm, onCancel, masFuerte }: ConfirmDeleteFooterProps) {
+  const lleno = 'w-full rounded-2xl bg-danger-strong py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90'
   return (
     <div className="space-y-2 px-5 pb-8 pt-3">
       <button
         type="button"
         onClick={onConfirm}
-        className="w-full rounded-2xl bg-danger-strong py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+        className={masFuerte
+          ? 'w-full rounded-2xl border-2 border-danger-strong py-3 text-sm font-semibold text-danger-strong transition-colors hover:bg-surface'
+          : lleno}
       >
         {confirmLabel}
       </button>
+      {masFuerte && (
+        <button type="button" onClick={masFuerte.onClick} className={lleno}>
+          {masFuerte.label}
+        </button>
+      )}
       <button
         type="button"
         onClick={onCancel}

@@ -49,6 +49,7 @@ export const ajustes: typeof es = {
 
   privacidad: 'Privacy policy',
   terminos: 'Terms of service',
+  paginaBorrarCuenta: 'Delete your account',
 
   modoDemo: 'Demo mode',
   datosDePrueba: 'This is sample data and it lives in this browser.',
@@ -113,7 +114,7 @@ export const ajustes: typeof es = {
         ? 'The document they uploaded is in their Google Drive, so it '
         : `The ${n} documents they uploaded are in their Google Drive, so they `,
     documentosFuerte: 'will no longer open in Farpi',
-    documentosDespues: '. The record stays in Documents, but the file can no longer be served.',
+    documentosDespues: '. The record stays in Documents and the file is not deleted from their Drive, but it can no longer be opened from here.',
     email: 'Email',
     emailEjemplo: 'email@example.com',
     enModoDemo: 'In demo mode, the invitation is not sent. The email is kept for reference.',
@@ -206,7 +207,7 @@ export const ajustes: typeof es = {
     cadaDispositivo: 'Each device has its own: what you choose here does not change the others.',
     queAvisar: 'What you want to get',
     resumen: 'Morning summary',
-    resumenDetalle: 'At 7: your plans and tasks for today and papers about to expire.',
+    resumenDetalle: "At 7: the family's plans and tasks for today and papers about to expire.",
     eventos: 'Before each plan',
     eventosDetalle: 'Only the plans where “Alert” was asked for.',
     cumples: 'Birthdays',

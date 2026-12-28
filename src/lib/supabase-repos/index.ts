@@ -2,6 +2,7 @@ import { documentsRepo } from './documents'
 import { eventsRepo } from './events'
 import { familyRepo, invitesRepo, membersRepo } from './family'
 import { childrenRepo } from './kids'
+import { legalRepo } from './legal'
 import { listItemsRepo, listsRepo } from './lists'
 import { mealsRepo } from './meals'
 import {
@@ -19,6 +20,7 @@ import type { Repos } from '../repos/types'
  * forma, así que añadir una operación es abrir el mismo archivo en cada lado.
  */
 export const supabaseRepos: Repos = {
+  legal: legalRepo,
   family: familyRepo,
   members: membersRepo,
   invites: invitesRepo,

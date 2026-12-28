@@ -4,6 +4,38 @@ Qué comprueba `scripts/validate-rls.mjs`, cómo lo comprueba y qué dio la últ
 relato de cada pasada —qué se rompió, qué se aprendió— está en el cuerpo del commit de ese
 día; aquí queda el recuento y lo que sigue vigilándose.
 
+## Pendiente: la revisión legal (28-12-2026), **sin aplicar ni ejecutar**
+
+`schema.sql` lleva un delta que **no está en la base real** y `validate-rls.mjs` lleva las
+comprobaciones que lo cubren, que **no se han ejecutado**: el script escribe en el proyecto de
+producción (crea y borra sus propios usuarios) y necesita autorización expresa.
+
+**El orden es primero la app y después el delta**, seguidos. La app nueva funciona sin el delta:
+la puerta de los Términos deja pasar si la tabla no existe, y las RPC viejas no piden nada. Al
+revés no: con el delta puesto y la app vieja, nadie que se registre puede crear una familia ni
+aceptar una invitación, porque la app vieja no registra la aceptación. Después del delta, el
+arnés. Mientras no esté aplicado, dos frases de `/privacidad` y `/terminos` («los correos de las
+invitaciones solo los ven los administradores» y lo que se borra con la cuenta) van por delante
+de la base.
+
+Lo que cambia y lo que el arnés comprueba de ello:
+
+- **§0, aceptar los Términos (nueva)**: sin aceptación no se crea una familia; aceptar es
+  idempotente; cada cuenta ve solo las suyas; no se pueden insertar, cambiar ni borrar a mano;
+  una versión mal formada se rechaza; un alta con `terms_version` en los metadatos queda apuntada
+  como «registro», y una con versión rara se crea igual, sin aceptación.
+- **§7, invitaciones**: un miembro que no es admin no ve las invitaciones de su familia; el admin
+  sí.
+- **§13 bis bis, salir de la familia con documentos (nueva)**: C entra, sube un papel y A le
+  quita. La ficha de C queda sin dueño, las de A no cambian, y un miembro no puede dejar sin dueño
+  la ficha de alguien que sigue en la familia.
+- **§13 ter, ampliada**: al borrar la cuenta de B, su documento queda sin dueño y la invitación a
+  su correo desaparece; la de C sigue.
+- La comprobación existente de «una cuenta creada después de la invitación no puede aceptarla»
+  hace que D acepte antes los Términos, para que siga fallando por su motivo y no por el nuevo.
+
+Cuando se ejecute, este apartado pasa a ser «Última ejecución» con su recuento.
+
 ## Última ejecución: 238/238 (27-12-2026, el refuerzo de seguridad)
 
 **238/238 comprobaciones correctas**: las 226 anteriores y 12 nuevas. Se ejecutó con el SQL del

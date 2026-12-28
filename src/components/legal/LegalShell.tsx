@@ -16,10 +16,13 @@ export function legalSectionId(heading: string): string {
 export function LegalShell({
   title,
   updated,
+  vigor,
   children,
 }: {
   title: string
   updated: string
+  /** Desde cuándo rige, si no es lo mismo que la fecha de edición (28-12-2026). */
+  vigor?: string
   children: React.ReactNode
 }) {
   // El índice se saca de los hijos en vez de pedirlo por props: así las dos
@@ -44,6 +47,7 @@ export function LegalShell({
         </Link>
         <h1 className="mt-4 text-2xl font-extrabold text-ink">{title}</h1>
         <p className="mt-1 text-xs text-muted">Última actualización: {updated}</p>
+        {vigor && <p className="mt-0.5 text-xs text-muted">En vigor: {vigor}</p>}
 
         {secciones.length > 0 && (
           <nav aria-label="Secciones de esta página" className="mt-5 rounded-2xl border border-line bg-white px-4 py-3.5">

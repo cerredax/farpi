@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última revisión: 2026-10-17.
+Última revisión: 2026-12-28.
 
 Este documento cuenta **cómo está** Farpi y **qué falta**. El relato de cada cierre (qué estaba
 mal, qué se decidió, qué se descartó) vive en el **cuerpo de su commit** (`git log`), y el porqué
@@ -379,18 +379,20 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1581 tests con el runner de Playwright** (único runner): **1091 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **490 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1597 tests con el runner de Playwright** (único runner): **1099 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **498 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
   cabecera pegada, la casilla y su confirmación desde Inicio, Tareas y Agenda, «N tareas», «Una
   tarea», el buscador con tareas, el tiempo de hoy en su sheet y el de cada día hora a hora, de Inicio al día del calendario con
   cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
-  demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `calendario-ausencias.spec.ts` (quién falta y cuánto hay cada día en Mes, Semana, Día y Agenda, a 320, 390, 430 y 1440 px), `dia-elegido.spec.ts` (entrar en Agenda con el día elegido y apuntar desde Inicio para hoy o para el día elegido, con cambio de mes y de año, a 390 y 1440 px), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
+  demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `legal.spec.ts` (la puerta de los Términos, las dos formas de borrar un documento y las tres páginas legales), `calendario-ausencias.spec.ts` (quién falta y cuánto hay cada día en Mes, Semana, Día y Agenda, a 320, 390, 430 y 1440 px), `dia-elegido.spec.ts` (entrar en Agenda con el día elegido y apuntar desde Inicio para hoy o para el día elegido, con cambio de mes y de año, a 390 y 1440 px), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1581 pruebas correctas y ninguna saltada** (28-12-2026),
-  lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
+  Validación actual (28-12-2026, con la revisión legal): **1569 correctas y 28 fallidas**, ninguna
+  saltada; lint, tipos y build correctos. Las 28 fallan igual sin los cambios del día y dependen de
+  la fecha de hoy (Finanzas «a mediados de septiembre», el tiempo, tareas que vencen hoy, la
+  caducidad de un documento, la portada según la hora): **hay que fijar el reloj en esos tests**. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`
   de `Garantias`). Reglas: el verde de marca no es color de texto (`primary-strong`), `faint` y
@@ -475,6 +477,25 @@ recomendado».
     puede verlo.
   - CSP estricta (nonce + `strict-dynamic`) preparada para **ensayo** en modo solo informe
     (`CSP_ESTRICTA=ensayo`, apagado por defecto). La que se aplica no ha cambiado.
+- **Revisión legal del 28-12-2026** (en local, **sin desplegar**; el SQL sin aplicar ni validar):
+  - Quitar a alguien de una familia corta el acceso a sus archivos de Drive **en esa familia**:
+    el servidor comprueba la pertenencia del dueño en cada uso y la RPC deja sus fichas sin dueño,
+    para que reinvitarle no lo reactive.
+  - Borrar un documento son dos acciones: «Quitar de Farpi» (cualquiera, solo la ficha) y
+    «Eliminar también de mi Google Drive» (solo quien lo subió, a la papelera). Antes cualquier
+    miembro borraba para siempre el archivo del Drive de otro.
+  - Las invitaciones solo las ven los administradores (policy y pantalla).
+  - Aceptación de los Términos registrada (`terms_acceptances`), con 18 años confirmados por
+    casilla: en el alta y, para Google, invitaciones y cuentas antiguas, en una pantalla al entrar.
+  - `/terminos`, `/privacidad` y `/borrar-cuenta` reescritas desde el código; la portada ya no dice
+    «nadie más» ni «Os lo lleváis todo»; el correo de invitación dice quién dio el correo y enlaza
+    la política.
+  - Borrar la cuenta retira también el permiso de Drive en Google, quita las invitaciones a su
+    correo y deja sin dueño sus fichas en las familias que siguen.
+  - Si al cerrar sesión no se confirma la baja de los avisos, se cancela la suscripción del
+    navegador: un móvil compartido ya no sigue recibiendo los de la cuenta que salió.
+  - El concepto de un apunte importado de un extracto N43 ya no guarda números de cuenta ni de
+    tarjeta (como ya pasaba con los otros formatos).
 - **Abierto a propósito** (decisiones de producto o no compensan): el registro sigue abierto a
   cualquiera; `/api/invite` distingue por código de respuesta si un correo ya tiene cuenta; borrar
   la cuenta no vuelve a pedir la contraseña (se confirma escribiendo el correo, que **no** verifica
@@ -501,6 +522,9 @@ recomendado».
 
 ### Validación Supabase
 
+**Pendiente**: el delta de la revisión legal (28-12-2026) y sus comprobaciones nuevas, sin aplicar
+ni ejecutar (`docs/supabase-validation.md`, «Pendiente»).
+
 Última pasada: **238/238** (27-12-2026), con el SQL del refuerzo de seguridad aplicado:
 `hide_content` (§12 bis), el último admin con dos degradaciones a la vez (§13 bis) y
 `delete_account_families` (§13 ter). Las pasadas anteriores, una a una y con
@@ -518,6 +542,15 @@ pendiente.** Esta es la lista entera y no hay otra; el porqué de cada decisión
 
 En orden. Lo de abajo explica cada punto.
 
+000. **Revisión legal (28-12-2026): desplegar en este orden.** (1) La app. (2) El delta de
+   `schema.sql` en el SQL Editor (`git diff`), justo después: al revés, las altas nuevas no
+   podrían crear familia. (3) `node scripts/validate-rls.mjs`, con autorización, y anotar el
+   recuento en `docs/supabase-validation.md` («Pendiente»). (4) Pegar en Supabase → Auth → Emails
+   las plantillas regeneradas (`supabase/email-templates/`): cambia el pie de todas y el texto de
+   la invitación. (5) Revisar en Play Console la declaración de seguridad de los datos
+   (`docs/play-store.md`, «Seguridad de los datos: discrepancias»). Al entrar, **todas** las cuentas
+   verán la pantalla de los Términos una vez. Y quedan decisiones del titular (ver «2. Decisión sin
+   tomar»).
 00. **Probar el refuerzo de seguridad (27-12-2026) con sesión real.** El SQL está aplicado y
    validado (238/238). Falta, en la app desplegada: borrar una cuenta de prueba
    que esté sola en su familia y otra que sea miembro de una compartida; activar «Ocultar lo que
@@ -640,6 +673,25 @@ Es lo único que no ve ninguna herramienta.
   correos no saben el idioma de cada móvil, las RPC lanzan frases en castellano, el dinero se escribe a
   la española y hay títulos por defecto que se guardan o se comparan por su texto
   («Vacaciones», «Festivo»; el detalle, en `docs/architecture.md`).
+- **De la revisión legal (28-12-2026)**, del titular:
+  - **Datos de salud**: se apuntan (citas, informes, medicamentos) y la demo los enseña. Falta
+    decidir con qué base del artículo 9.2 del RGPD los trata Farpi, o dejar de promover ese uso; y
+    con ello si hace falta una evaluación de impacto. Hasta entonces la política solo recomienda
+    apuntar lo imprescindible.
+  - **Transferencias y contratos**: comprobar qué acuerdos de tratamiento (DPA) y garantías hay de
+    verdad con Supabase, Vercel y Google (Gmail se usa con una cuenta personal como SMTP) y en qué
+    región está cada cosa. La política no afirma garantías: ofrece la información a quien la pida.
+  - **Limpieza de invitaciones**: hoy una invitación aceptada, cancelada o caducada se queda con su
+    correo mientras exista la familia, y la cuenta que crea `inviteUserByEmail` se queda si nadie
+    acepta. Propuesta: anonimizar el correo de las no pendientes pasado un plazo y borrar las
+    cuentas sin usar de invitaciones canceladas o caducadas. `invite_sends` tampoco caduca.
+  - **El nombre de quien invita en el correo**: haría falta guardarlo en los metadatos de la cuenta
+    que se prepara para la persona invitada.
+  - **La huella de los apuntes importados** lleva los cuatro últimos dígitos de la cuenta y la
+    referencia del banco. Se puede guardar resumida (un hash) sin perder la detección de duplicados,
+    pero cambia la huella de lo ya importado.
+  - **Salir de una familia por cuenta propia**: no existe; solo un admin quita a alguien.
+  - **Delegado de protección de datos**: no está nombrado ni evaluado si hace falta.
 - **Del refuerzo de seguridad (27-12-2026)**, tres cosas que son del propietario:
   - **Documentos privados**: hoy toda la familia ve todos. La propuesta (base, API, copia e
     interfaz) está en `docs/architecture.md`, «Documentos privados (propuesta)»; no se ha tocado

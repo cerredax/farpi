@@ -35,7 +35,11 @@ export default defineConfig({
   webServer: SOLO_UNITARIOS ? undefined : {
     command: `npm run dev -- --port ${PORT}`,
     url: `http://localhost:${PORT}/auth/login`,
-    reuseExistingServer: !process.env.CI,
+    // Nunca se reutiliza un servidor que ya esté en el puerto: no se sabe con qué
+    // entorno arrancó. Uno sin DEMO_ENV crea la demo con la fecha de hoy en vez de
+    // esperar a la que siembra cada test, y la suite da fallos que no son de la app.
+    // Con el puerto ocupado, Playwright se niega a empezar y lo dice.
+    reuseExistingServer: false,
     timeout: 120_000,
     env: DEMO_ENV,
   },

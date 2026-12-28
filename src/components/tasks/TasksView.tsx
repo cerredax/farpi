@@ -10,6 +10,7 @@ import { ViewHeader } from '@/components/ui/ViewHeader'
 import { TaskItem } from './TaskItem'
 import { useTareaAMano } from './useTareaAMano'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Button } from '@/components/ui/Button'
 import { SelectChip } from '@/components/ui/SelectChip'
 import type { Task } from '@/types'
 
@@ -111,14 +112,16 @@ export function TasksView() {
                habido nunca nada" no son lo mismo, y una familia que estrena la
                app se encontraba un "Todo al día" felicitándola por lo que no
                había hecho. La diferencia la lleva el título; la explicación de
-               para qué sirve la pantalla se fue con las demás el 09-09-2026. */
+               para qué sirve la pantalla se fue con las demás el 09-09-2026.
+               Sin nada pendiente, el vacío ofrece **crear una** (28-12-2026), como «Lo que falta» en Listas:
+               el `+` de arriba sigue, pero el vacío era lo único que se veía y no hacía nada. */
             <div className="bg-white rounded-2xl border border-line shadow-sm lg:col-span-2">
               {buscando ? (
                 <EmptyState emoji="🔍" title={t.sinCoincidencias} description={t.ningunaPendienteCon(busqueda.trim())} />
               ) : tasks.length === 0 ? (
-                <EmptyState emoji="🗒️" title={t.sinTareas} />
+                <EmptyState emoji="🗒️" title={t.sinTareas} action={<Button size="sm" onClick={openCreate}>{t.crearTarea}</Button>} />
               ) : (
-                <EmptyState emoji="✅" title={t.todoAlDia} />
+                <EmptyState emoji="✅" title={t.todoAlDia} action={<Button size="sm" onClick={openCreate}>{t.crearTarea}</Button>} />
               )}
             </div>
           ) : (

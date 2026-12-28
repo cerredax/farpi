@@ -23,6 +23,8 @@ export const tareas = {
   ningunaPendienteCon: (busqueda: string) => `Ninguna tarea pendiente con «${busqueda}»`,
   sinTareas: 'Sin tareas todavía',
   todoAlDia: 'Todo al día',
+  /** El botón del vacío de Tareas: abre el formulario de siempre, como «Apuntar algo» en «Lo que falta». */
+  crearTarea: 'Crear tarea',
 
   tarjeta: {
     hoy: 'Hoy',

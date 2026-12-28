@@ -14,6 +14,7 @@ export const tareas: typeof es = {
   ningunaPendienteCon: (busqueda: string) => `No pending task matches “${busqueda}”`,
   sinTareas: 'No tasks yet',
   todoAlDia: 'All caught up',
+  crearTarea: 'Create task',
 
   tarjeta: {
     hoy: 'Today',

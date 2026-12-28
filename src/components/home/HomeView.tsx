@@ -57,7 +57,7 @@ function leerDiaTocado(): Date | null {
 
 export function HomeView() {
   const t = useT()
-  const { family, kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleListItem, createListItem, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
+  const { isLoading, family, kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleListItem, createListItem, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
   // Marcar, abrir y apuntar tareas: lo mismo que en Tareas y en el calendario.
   const tareaAMano = useTareaAMano()
   /** Si está abierto el sheet de apuntar algo en la cesta. */
@@ -191,7 +191,9 @@ export function HomeView() {
     tareasPendientes: pendingTasks.length,
     itemsPendientes: pendingItems.length,
   })
-  const calmMessage = calma === 'total' ? t.inicio.calmaTotal : calma === 'sinAgenda' ? t.inicio.sinAgenda : null
+  // **Ni una frase de calma mientras carga** (28-12-2026): la familia llega antes que lo demás, y con los planes y los
+  // cumpleaños todavía de camino el día parecía vacío; salía «Hoy pinta tranquilo» y al poco lo sustituía el cumpleaños.
+  const calmMessage = isLoading ? null : calma === 'total' ? t.inicio.calmaTotal : calma === 'sinAgenda' ? t.inicio.sinAgenda : null
 
   // El saludo abre la tarjeta del día en lugar del rótulo en mayúsculas que había
   // ("Lo que hay que hacer hoy"): dicen lo mismo y son cercanos. **La fecha ya no

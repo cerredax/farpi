@@ -16,6 +16,13 @@ FUENTE = "'Trebuchet MS',Verdana,sans-serif"
 # frase entera. Ahora va en `muted`, como el resto (5,15:1).
 
 
+# El logo es el icono de la app, `icon-192.png`, servido desde `{{ .SiteURL }}` (28-12-2026). Hasta entonces
+# era una celda verde con la letra `F`, porque hay clientes que bloquean las imágenes externas hasta que se
+# pulsa «mostrar imágenes» (Outlook de escritorio, correos de empresa). Gmail, el Mail de Apple y los móviles
+# las enseñan de entrada. Es PNG porque Gmail no muestra SVG, y va con `alt` vacío porque el nombre ya está
+# escrito debajo: bloqueada, deja un hueco en vez de repetir «Farpi».
+
+
 def esqueleto(preview, titulo, cuerpo, accion, nota):
     """accion: HTML del bloque central (botón + enlace, o código)."""
     return f'''<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF7F2;margin:0;padding:0;">
@@ -27,7 +34,7 @@ def esqueleto(preview, titulo, cuerpo, accion, nota):
           <td align="center" style="padding:8px 0 28px 0;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
               <tr>
-                <td width="56" height="56" align="center" valign="middle" bgcolor="#3D5C3A" style="width:56px;height:56px;border-radius:16px;font-family:{FUENTE};font-size:26px;font-weight:bold;color:#FFFFFF;line-height:56px;">F</td>
+                <td width="64" height="64" align="center" valign="middle" style="width:64px;height:64px;"><img src="{{{{ .SiteURL }}}}/icon-192.png" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border:0;outline:none;text-decoration:none;"></td>
               </tr>
             </table>
             <div style="font-family:{FUENTE};font-size:20px;font-weight:bold;color:#252525;padding-top:12px;letter-spacing:-0.2px;">Farpi</div>

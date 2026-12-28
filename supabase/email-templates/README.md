@@ -23,7 +23,7 @@ Con **tablas y estilos en línea**, que es lo único que soportan todos los clie
 
 Detalles que conviene no romper al editarlas:
 
-- **El logo no es una imagen.** Es una celda de tabla con fondo y la letra `F`. Los clientes de correo bloquean las imágenes externas por defecto, así que un `<img>` con `app-icon.svg` desaparecería justo en la primera impresión, que es cuando más importa. Fue una `N` —de Nido— hasta el 15-09-2026, con «Farpi» escrito debajo: el último resto del cambio de nombre, y caía en el primer correo que ve alguien invitado.
+- **El logo es el icono de la app**, `{{ .SiteURL }}/icon-192.png`, desde el 28-12-2026. PNG y no `app-icon.svg`, porque Gmail no muestra SVG. Va con `alt` vacío: «Farpi» ya está escrito debajo, así que en un cliente que bloquea las imágenes externas (Outlook de escritorio, correos de empresa) queda un hueco en vez del nombre repetido. Gmail, el Mail de Apple y los móviles las enseñan de entrada. **En la vista previa del panel de Supabase no se ve**: la variable se rellena al enviar, no ahí. Antes fue una celda verde con la letra `F`, y antes del 15-09-2026 una `N`, de Nido.
 - **El botón es una tabla con `bgcolor`**, no un `<div>` con fondo. Es lo que hace que también se vea en Outlook.
 - **El enlace aparece dos veces**: en el botón y como texto copiable. Hay clientes y filtros corporativos que desactivan los botones.
 - **El primer `<div>` oculto** es el texto de vista previa que se lee en la bandeja de entrada, antes de abrir el mensaje.
@@ -31,7 +31,7 @@ Detalles que conviene no romper al editarlas:
 
 ## Variables
 
-Supabase ofrece `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .TokenHash }}`, `{{ .Email }}`, `{{ .SiteURL }}` y `{{ .NewEmail }}`. De esas, aquí se usan cinco: `{{ .ConfirmationURL }}` en las cuatro plantillas con enlace, `{{ .Token }}` en la de reautenticación, `{{ .Email }}` y `{{ .NewEmail }}` en el cambio de dirección, que enseña las dos direcciones para que se vea de dónde a dónde va el cambio, y `{{ .SiteURL }}` en el pie de todas, para enlazar la política de privacidad (desde el 28-12-2026; el pie decía «Solo vosotros veis vuestros datos», que no era exacto). Ninguna plantilla escribe un dominio a pelo: el enlace siempre sale de la variable, así que un cambio de dominio no obliga a volver por aquí.
+Supabase ofrece `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .TokenHash }}`, `{{ .Email }}`, `{{ .SiteURL }}` y `{{ .NewEmail }}`. De esas, aquí se usan cinco: `{{ .ConfirmationURL }}` en las cuatro plantillas con enlace, `{{ .Token }}` en la de reautenticación, `{{ .Email }}` y `{{ .NewEmail }}` en el cambio de dirección, que enseña las dos direcciones para que se vea de dónde a dónde va el cambio, y `{{ .SiteURL }}` en el pie de todas, para enlazar la política de privacidad, y en el logo (desde el 28-12-2026; el pie decía «Solo vosotros veis vuestros datos», que no era exacto). Ninguna plantilla escribe un dominio a pelo: el enlace siempre sale de la variable, así que un cambio de dominio no obliga a volver por aquí.
 
 `reautenticacion.html` es la única que **no** lleva enlace: muestra el código de un solo uso, que es como funciona esa operación.
 

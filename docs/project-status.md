@@ -540,9 +540,8 @@ pendiente.** Esta es la lista entera y no hay otra; el porqué de cada decisión
 En orden. Lo de abajo explica cada punto.
 
 000. **Revisión legal (28-12-2026): lo que queda.** La app, el delta de `schema.sql` y el arnés
-   (258/258) ya están. (1) Pegar en Supabase → Auth → Emails
-   las plantillas regeneradas (`supabase/email-templates/`): cambia el pie de todas y el texto de
-   la invitación. (2) Revisar en Play Console la declaración de seguridad de los datos
+   (258/258) ya están, y las plantillas de correo pegadas en Supabase (con el icono de la app en
+   vez de la «F»). Falta revisar en Play Console la declaración de seguridad de los datos
    (`docs/play-store.md`, «Seguridad de los datos: discrepancias»). Al entrar, **todas** las cuentas
    verán la pantalla de los Términos una vez. Y quedan decisiones del titular (ver «2. Decisión sin
    tomar»).

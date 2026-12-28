@@ -118,8 +118,8 @@ mostrar el aviso. En un Android real, con el build publicado:
       tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
       hoy en «Tareas de hoy». «Listas de casa» no lleva «Ir a Listas». El botón atrás del móvil cierra el formulario y no saca de Inicio.
 - [ ] **«Esta semana» arranca en hoy**: hoy marcado, y su detalle sin los planes, las tareas ni los cumpleaños
-      de la tarjeta de arriba (sí el tiempo, un festivo o quien falte). A 390 px no sale la línea «El tiempo de…,
-      la ciudad de la casa · Se cambia en Ajustes → Casa», ni ahí ni en el sheet del tiempo de hoy; en escritorio, sí.
+      de la tarjeta de arriba (sí el tiempo, un festivo o quien falte). La línea «El tiempo de…, la ciudad de la
+      casa · Se cambia en Ajustes → Casa» no sale a ningún ancho, ni ahí ni en el sheet del tiempo de hoy.
 - [ ] **La semana de Inicio** (24-12-2026). Justo bajo la tarjeta del día, «Esta semana»: siete días
       desde hoy con su número, el tiempo y los puntos de quién tiene algo, y debajo el detalle de
       **mañana** (a cualquier hora). Tocar otro día cambia el detalle; un plan se abre en edición.

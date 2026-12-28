@@ -318,9 +318,9 @@ test.describe('el tiempo del día elegido', () => {
     // La reunión de las 18:30 cae en la lluvia de 17 a 19; el pediatra de las 10:30, entre los dos tramos, no.
     await expect(hoja.locator('[data-plan-con-lluvia]')).toHaveText([t.coincideConLaLluvia('Reunión de vecinos', '18:30', t.tramo(17, 19))])
     await expect(hoja.locator('[data-ver-por-horas]')).toHaveAttribute('href', '/calendar?dia=2026-06-17&porHoras=1')
-    await expect(hoja.locator('[data-ciudad-del-tiempo]')).toHaveAttribute('href', '/settings?seccion=casa')
-    // «El tiempo de Madrid, la ciudad de la casa · Se cambia en Ajustes» no sale en el móvil (28-12-2026).
-    await expect(hoja.locator('[data-ciudad-del-tiempo]')).toBeHidden()
+    // «El tiempo de Madrid, la ciudad de la casa · Se cambia en Ajustes» ya no está en la hoja, a ningún ancho
+    // (28-12-2026): la ciudad se cambia una vez y la línea no aportaba nada.
+    await expect(hoja.locator('[data-ciudad-del-tiempo]')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(hoja).toHaveAttribute('inert', '')
   })
@@ -437,8 +437,8 @@ test.describe('el tiempo del día elegido', () => {
     const detalle = panel(page, '17 de junio')
     // Hoy está elegido de entrada (28-12-2026).
     await expect(detalle.locator('[data-dia-del-panel]')).toContainText('Hoy')
-    // La línea de la ciudad del tiempo no sale en el móvil; desde `lg`, sí (al final).
-    await expect(detalle.locator('[data-ciudad-del-tiempo]')).toBeHidden()
+    // La línea «El tiempo de…, la ciudad de la casa · Se cambia en Ajustes» ya no existe (28-12-2026).
+    await expect(detalle.locator('[data-ciudad-del-tiempo]')).toHaveCount(0)
     await expect(detalle.locator('[data-lluvia-del-dia]')).toHaveText(`· ${DOS_TRAMOS}`)
     await expect(detalle).not.toContainText(t.sinHorasAun)
     // Lo que se lee y lo que se oye dicen lo mismo: los dos tramos, no uno de 8 a 19.
@@ -450,10 +450,10 @@ test.describe('el tiempo del día elegido', () => {
     if (delJueves) await expect(panel(page, '18 de junio').locator('[data-lluvia-del-dia]')).toContainText(delJueves)
     await expect(panel(page, '18 de junio')).not.toContainText(t.sinHorasAun)
 
-    // En escritorio, la línea de la ciudad del tiempo de hoy sigue ahí.
+    // Tampoco en escritorio.
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.getByRole('button', { name: /^miércoles, 17 de junio/ }).click()
-    await expect(panel(page, '17 de junio').locator('[data-ciudad-del-tiempo]')).toBeVisible()
+    await expect(panel(page, '17 de junio').locator('[data-ciudad-del-tiempo]')).toHaveCount(0)
   })
 
   test('en Mes, el detalle usa las horas del día elegido y distingue sin lluvia, sin dato y sin horas', async ({ page }) => {

@@ -32,7 +32,7 @@ interface TiempoDelDiaSheetProps {
   horas: TiempoDeLaHora[] | undefined
   /** Los planes, para decir cuáles con hora caen en un tramo de lluvia. */
   events: Event[]
-  /** La ciudad de la casa, sin la región («Madrid»). Sin ella no se dice de dónde es ni dónde se cambia. */
+  /** La ciudad de la casa, sin la región («Madrid»). Sin ella no se dice de dónde es. */
   ciudad?: string
   /**
    * Qué hace «Ver por horas». Sin él es un enlace a `/calendar?dia=…&porHoras=1` (desde Inicio); con él, un
@@ -50,7 +50,8 @@ interface TiempoDelDiaSheetProps {
  * **máxima y la mínima con su nombre**, la **lluvia** —con sus tramos si hay horas, y distinguiendo un 0 %, un
  * «sin dato» del proveedor y un día que aún no tiene horas— y **los planes con hora que caen en un tramo de
  * lluvia**. Eso último solo con las horas del día (`planesConLluvia`): la probabilidad del día no dice a qué
- * hora llueve. Desde aquí, el eje de ese día con el tiempo por horas y Ajustes → Casa para cambiar la ciudad.
+ * hora llueve. Desde aquí, el eje de ese día con el tiempo por horas. Dónde se cambia la ciudad ya no se dice
+ * (28-12-2026): se cambia una vez, y la línea que lo recordaba cada vez que se miraba el tiempo no aportaba.
  *
  * **Y el tiempo hora a hora, en una tira** (28-12-2026): de las 7 a las 21, cada hora con su dibujo, sus grados
  * y su lluvia (sin nada si es 0 %), y las de lluvia sobre fondo azul. La semana del móvil no tiene sitio para
@@ -200,17 +201,6 @@ export function TiempoDelDiaSheet({ open, onClose, dia, tiempo, horas, events, c
               >
                 {t.verPorHoras}
                 <ChevronRight size={16} aria-hidden />
-              </Link>
-            )}
-            {/* Solo desde `lg` (28-12-2026), como en el detalle del día: en el móvil sobraba. */}
-            {ciudad && esHoy && (
-              <Link
-                href={`${ROUTES.settings}?seccion=casa`}
-                onClick={onClose}
-                data-ciudad-del-tiempo
-                className="hidden min-h-11 items-center gap-1.5 text-xs text-muted hover:text-ink lg:flex"
-              >
-                <span>{t.deLaCiudad(ciudad)} · <span className="font-semibold text-primary-strong underline underline-offset-2">{t.seCambiaEnAjustes}</span></span>
               </Link>
             )}
           </div>

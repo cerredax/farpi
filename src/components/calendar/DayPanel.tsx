@@ -4,9 +4,7 @@ import { useEffect, useRef } from 'react'
 import { format, isToday, isTomorrow } from 'date-fns'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
-import Link from 'next/link'
-import { Cake, MapPin } from 'lucide-react'
-import { ROUTES } from '@/lib/constants'
+import { Cake } from 'lucide-react'
 import { eventColor, fondoDePersona, fondoDePersonaApagado } from '@/lib/assignees'
 import { eventCoversDay, eventoYaPasado, holidayName, isAbsence, isBirthday, isHoliday, isPlan } from '@/lib/events'
 import { ordenDeAusencias } from '@/lib/ausencias'
@@ -80,11 +78,6 @@ interface DayPanelProps {
   /** Abrir una tarea al tocar su título. */
   onEditTask?: (task: Task) => void
   /**
-   * La ciudad del tiempo. Con ella, el panel de hoy dice de dónde es la previsión y lleva a donde se
-   * cambia (Ajustes → Casa): es la ciudad de la casa, no la ubicación del móvil. Solo en Inicio.
-   */
-  ciudad?: string
-  /**
    * **Hoy, sin lo que ya dice la tarjeta de hoy** (28-12-2026, solo Inicio). La semana de Inicio arranca en hoy,
    * y la tarjeta de arriba ya enseña sus planes, sus tareas (con las atrasadas) y sus cumpleaños: el detalle
    * los repetiría justo debajo. Con hoy elegido se queda con lo que la tarjeta no dice —el tiempo, los
@@ -133,7 +126,7 @@ function asomar(el: HTMLElement) {
   ;(caja ?? window).scrollBy({ top, behavior })
 }
 
-export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, members, onEdit, onToggleTask, onEditTask, ciudad, sinLoDeHoy = false, eleccion }: DayPanelProps) {
+export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, members, onEdit, onToggleTask, onEditTask, sinLoDeHoy = false, eleccion }: DayPanelProps) {
   const tt = useT()
   const c = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -184,17 +177,6 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, mem
         </h3>
         <ChipTiempo dia={tiempo} horas={horas} forma="detalle" />
       </div>
-      {/* Solo desde `lg` (28-12-2026): en el móvil era una línea entera para algo que se cambia una vez. */}
-      {ciudad && tiempo && isToday(day) && (
-        <Link
-          href={`${ROUTES.settings}?seccion=casa`}
-          data-ciudad-del-tiempo
-          className="-mt-1 mb-1 hidden min-h-11 items-center gap-1.5 px-1 text-xs text-muted hover:text-ink lg:flex"
-        >
-          <MapPin size={13} strokeWidth={2.4} aria-hidden className="flex-shrink-0" />
-          <span>{tt.calendario.tiempo.deLaCiudad(ciudad)} · <span className="font-semibold text-primary-strong underline underline-offset-2">{tt.calendario.tiempo.seCambiaEnAjustes}</span></span>
-        </Link>
-      )}
 
       {/* Quien falta, lo primero: cambia el día entero para alguien, como un festivo, y es lo que la celda del
           mes no puede decir entero. */}

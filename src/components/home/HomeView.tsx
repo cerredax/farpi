@@ -316,7 +316,6 @@ export function HomeView() {
               onEditTask={tareaAMano.editar}
               tocado={diaTocado}
               onTocar={setDiaTocado}
-              ciudad={family?.weather_city?.split(',')[0]}
               onApuntar={apuntarPlan}
             />
           </div>

@@ -281,7 +281,6 @@ export const calendario: typeof es = {
     lluviaSinDato: 'rain unknown',
     sinHorasAun: 'no hourly detail yet',
     deLaCiudad: (ciudad: string) => `The weather in ${ciudad}, the household's city`,
-    seCambiaEnAjustes: 'Change it in Settings → Household',
     verDetalle: (ciudad: string) => `See today's weather in ${ciudad} in detail`,
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>
       `At ${hora}:00: ${estado}, ${temp}°${lluvia === null || lluvia === undefined ? '' : `, ${lluvia} % chance of rain`}`,

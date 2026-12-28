@@ -35,8 +35,6 @@ interface SemanaDeInicioProps {
    */
   tocado: Date | null
   onTocar: (dia: Date) => void
-  /** La ciudad del tiempo, para que el detalle de hoy diga de dónde es y dónde se cambia. */
-  ciudad?: string
   /** Apuntar un plan en el día elegido: abre el formulario del plan con esa fecha. */
   onApuntar?: (dia: Date) => void
 }
@@ -64,7 +62,7 @@ interface SemanaDeInicioProps {
  * y obligaba a buscar otra vez el día que ya se tenía elegido. La entrada normal al calendario —la barra
  * de navegación, y «Ver calendario» de la tarjeta de hoy— sigue abriendo la vista de siempre.
  */
-export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, horas = SIN_HORAS, kids, members, onOpen, onToggleTask, onEditTask, tocado, onTocar, ciudad, onApuntar }: SemanaDeInicioProps) {
+export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIEMPO, horas = SIN_HORAS, kids, members, onOpen, onToggleTask, onEditTask, tocado, onTocar, onApuntar }: SemanaDeInicioProps) {
   const tt = useT()
   const t = tt.inicio
   const locale = localeDeFechas(useIdioma())
@@ -108,7 +106,6 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
         onEdit={onOpen}
         onToggleTask={onToggleTask}
         onEditTask={onEditTask}
-        ciudad={ciudad}
         sinLoDeHoy
       />
       {/* **Apuntar en el día elegido, junto a su detalle** (27-12-2026). El `+` de arriba apunta para hoy, y quien

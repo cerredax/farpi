@@ -346,9 +346,8 @@ export const calendario = {
     sinLluvia: 'sin lluvia',
     lluviaSinDato: 'lluvia sin dato',
     sinHorasAun: 'sin detalle por horas aún',
-    /** De dónde es el tiempo y dónde se cambia: es la ciudad de la casa, no la ubicación del móvil. */
+    /** De dónde es el tiempo: es la ciudad de la casa, no la ubicación del móvil (lo lee el lector de pantalla en Inicio). */
     deLaCiudad: (ciudad: string) => `El tiempo de ${ciudad}, la ciudad de la casa`,
-    seCambiaEnAjustes: 'Se cambia en Ajustes → Casa',
     verDetalle: (ciudad: string) => `Ver el tiempo de hoy en ${ciudad} con detalle`,
     /** Lo que lee un lector de pantalla de **una hora** del eje de la vista Día (el dibujo y los números van a la vista, no al lector). */
     deLaHora: (hora: number, estado: string, temp: number, lluvia: number | null) =>

@@ -24,7 +24,7 @@ pendientes en seis listas, gastos del mes y un DNI que caduca en 14 días. La
 demo guarda los cambios en el navegador. Las pruebas y las capturas conservan
 la semana del 17 de junio de 2026.
 
-La base está validada con `node scripts/validate-rls.mjs`: **211/211** (15-10-2026). **Lo que queda
+La base está validada con `node scripts/validate-rls.mjs`: **258/258** (28-12-2026). **Lo que queda
 no es código de producto**: pruebas que piden un aparato delante, decisiones sin tomar,
 funcionalidades que no existen y los pasos de Google Play. La lista entera, en «Siguiente paso
 recomendado».
@@ -477,7 +477,7 @@ recomendado».
     puede verlo.
   - CSP estricta (nonce + `strict-dynamic`) preparada para **ensayo** en modo solo informe
     (`CSP_ESTRICTA=ensayo`, apagado por defecto). La que se aplica no ha cambiado.
-- **Revisión legal del 28-12-2026** (en local, **sin desplegar**; el SQL sin aplicar ni validar):
+- **Revisión legal del 28-12-2026** (subida a `main`; el SQL aplicado y validado, 258/258):
   - Quitar a alguien de una familia corta el acceso a sus archivos de Drive **en esa familia**:
     el servidor comprueba la pertenencia del dueño en cada uso y la RPC deja sus fichas sin dueño,
     para que reinvitarle no lo reactive.
@@ -522,12 +522,9 @@ recomendado».
 
 ### Validación Supabase
 
-**Pendiente**: el delta de la revisión legal (28-12-2026) y sus comprobaciones nuevas, sin aplicar
-ni ejecutar (`docs/supabase-validation.md`, «Pendiente»).
-
-Última pasada: **238/238** (27-12-2026), con el SQL del refuerzo de seguridad aplicado:
-`hide_content` (§12 bis), el último admin con dos degradaciones a la vez (§13 bis) y
-`delete_account_families` (§13 ter). Las pasadas anteriores, una a una y con
+Última pasada: **258/258** (28-12-2026), con el delta de la revisión legal aplicado: la
+aceptación de los Términos (§0), las invitaciones solo para admins (§7), quitar a alguien con
+documentos (§13 bis bis) y lo que se borra con la cuenta (§13 ter). Las pasadas anteriores, una a una y con
 lo que cada comprobación protege, están en `docs/supabase-validation.md`, que es donde vive el
 detalle. Local y producción son el **mismo** proyecto Supabase. No se documentan URLs privadas,
 claves ni secretos en el repositorio.
@@ -542,12 +539,10 @@ pendiente.** Esta es la lista entera y no hay otra; el porqué de cada decisión
 
 En orden. Lo de abajo explica cada punto.
 
-000. **Revisión legal (28-12-2026): desplegar en este orden.** (1) La app. (2) El delta de
-   `schema.sql` en el SQL Editor (`git diff`), justo después: al revés, las altas nuevas no
-   podrían crear familia. (3) `node scripts/validate-rls.mjs`, con autorización, y anotar el
-   recuento en `docs/supabase-validation.md` («Pendiente»). (4) Pegar en Supabase → Auth → Emails
+000. **Revisión legal (28-12-2026): lo que queda.** La app, el delta de `schema.sql` y el arnés
+   (258/258) ya están. (1) Pegar en Supabase → Auth → Emails
    las plantillas regeneradas (`supabase/email-templates/`): cambia el pie de todas y el texto de
-   la invitación. (5) Revisar en Play Console la declaración de seguridad de los datos
+   la invitación. (2) Revisar en Play Console la declaración de seguridad de los datos
    (`docs/play-store.md`, «Seguridad de los datos: discrepancias»). Al entrar, **todas** las cuentas
    verán la pantalla de los Términos una vez. Y quedan decisiones del titular (ver «2. Decisión sin
    tomar»).

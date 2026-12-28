@@ -1164,6 +1164,11 @@ async function main() {
   // reactive su permiso. Se hace con C, el ajeno, que entra para esto y sale; ya no queda nada debajo que lo
   // necesite fuera.
   console.log('\n== 13 bis bis. Quitar a alguien y sus documentos')
+  // La de hace 40 días de la §7 sigue pendiente, y solo cabe una pendiente por correo y familia
+  // (`family_invites_pending_email_idx`): sin cancelarla, la nueva no llega a crearse.
+  await api(`/rest/v1/family_invites?family_id=eq.${famA}&email=eq.${emailC}&status=eq.pending`, {
+    metodo: 'PATCH', datos: { status: 'cancelled' },
+  })
   const invitacionParaC = (await api('/rest/v1/family_invites', {
     metodo: 'POST', token: tokA, datos: { family_id: famA, email: emailC, invited_by: uidA }, cabeceras: REPRESENTACION,
   })).cuerpo?.[0]?.id

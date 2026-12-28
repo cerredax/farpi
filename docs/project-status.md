@@ -379,7 +379,7 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1599 tests con el runner de Playwright** (único runner): **1099 unitarios** de lógica pura en
+- **1600 tests con el runner de Playwright** (único runner): **1100 unitarios** de lógica pura en
   `e2e/unit/` (`npm run test:unit`) y **500 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,

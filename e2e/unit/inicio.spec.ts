@@ -62,6 +62,18 @@ test.describe('la semana de Inicio', () => {
     expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 24)))).toBe('2026-06-17')
   })
 
+  // 28-12-2026: salía elegido el domingo 3 de enero siendo lunes 28. No era la cuenta, sino el día tocado
+  // que se guarda en la pestaña (`sessionStorage`, ver `HomeView`): sin nada tocado es hoy, también con el año cambiando.
+  test('al cruzar el año: siete días del 28 de diciembre al 3 de enero, y sin tocar nada el elegido es hoy', () => {
+    const lunes28 = new Date(2026, 11, 28, 9, 30)
+    expect(diasDeLaSemanaDeInicio(lunes28).map(fecha)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'])
+    expect(fecha(diaElegidoDeLaSemana(lunes28, null))).toBe('2026-12-28')
+    // El domingo 3 guardado sigue dentro de la ventana, y por eso manda.
+    expect(fecha(diaElegidoDeLaSemana(lunes28, new Date(2027, 0, 3)))).toBe('2027-01-03')
+    // El 4 ya no cabe: vuelve a hoy.
+    expect(fecha(diaElegidoDeLaSemana(lunes28, new Date(2027, 0, 4)))).toBe('2026-12-28')
+  })
+
   test('lo demás por hacer deja fuera, y cuenta, las del día elegido', () => {
     const tareas = [
       task({ id: 'a', due_date: '2026-06-18' }),

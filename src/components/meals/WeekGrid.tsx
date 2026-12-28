@@ -86,7 +86,9 @@ export function WeekGrid({
                     className={`mx-auto mt-2 flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
                       hasMeals
                         ? 'bg-white text-primary-strong shadow-sm hover:bg-primary-tint'
-                        : 'bg-white/50 text-faint cursor-not-allowed'
+                        // Sin menú no hay nada que copiar y sigue desactivado, pero se lee (28-12-2026): en `faint`
+                        // parecía roto. Lo que lo separa del activo es el color y que no lleva fondo ni sombra.
+                        : 'text-muted cursor-not-allowed'
                     }`}
                     aria-label={t.copiarMenuDel(format(day, formatos.diaCorto, { locale }))}
                   >

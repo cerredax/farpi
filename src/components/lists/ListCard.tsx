@@ -41,11 +41,13 @@ export function ListCard({ list, pendientes, onClick }: ListCardProps) {
         alDia ? 'border-hairline bg-canvas' : 'border-surface bg-white shadow-sm'
       }`}
     >
-      <span className={`w-10 flex-shrink-0 text-center text-2xl ${alDia ? 'opacity-60' : ''}`}>
+      {/* **Al día no es apagado** (28-12-2026): el nombre iba en gris y el emoji al 60 %, y la tarjeta se leía como
+          desactivada. La distinción la llevan la tarjeta plana y el «Al día»; el nombre se lee como en las demás. */}
+      <span className="w-10 flex-shrink-0 text-center text-2xl">
         {list.emoji ?? '📋'}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={`text-sm font-bold leading-tight ${alDia ? 'text-muted' : 'text-ink'}`}>{list.name}</p>
+        <p className="text-sm font-bold leading-tight text-ink">{list.name}</p>
         <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted [overflow-wrap:anywhere]">
           {resumen}
         </p>

@@ -59,7 +59,8 @@ export function WeekList({ weekDays, slots, mealsByCell, onCreate, onEdit, onCop
                 disabled={!tieneComidas}
                 aria-label={t.copiarMenuDel(format(day, formatos.diaCorto, { locale }))}
                 className={`flex min-h-11 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
-                  tieneComidas ? 'text-primary-strong hover:bg-primary-tint' : 'text-faint cursor-not-allowed'
+                  // Desactivado sin menú, pero legible (28-12-2026; en `faint` parecía roto): lo separa el color.
+                  tieneComidas ? 'text-primary-strong hover:bg-primary-tint' : 'text-muted cursor-not-allowed'
                 }`}
               >
                 <Copy size={11} strokeWidth={2.4} />

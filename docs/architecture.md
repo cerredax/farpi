@@ -2509,7 +2509,7 @@ decisiones, cada una con su porqué:
     Con palabras («de lluvia», «de 16 a 19 h») solo en el `aria-label`. La línea del día en Día sí
     las lleva (`57 % de lluvia · de 16 a 19 h`). La ventana va **de la
     primera hora lluviosa (≥ 40 %, `LLUVIA_POR_HORAS`) a la última, solo entre las 7:00 y las
-    22:00**: si llueve en dos momentos sale más larga que la verdad, pero nunca dice que no llueve
+    23:00** (las 22:00 hasta el 28-12-2026: la última fila del eje es la de las 22:00 y la banda la pintaba): si llueve en dos momentos sale más larga que la verdad, pero nunca dice que no llueve
     cuando llueve. El detalle está en Día.
   - **Semana: la cabecera de cada columna es tres líneas, no seis** (24-12-2026, «la forma de
     pirámide no me conviene nada»). Antes era una pila centrada de siete piezas (día, número, dibujo,

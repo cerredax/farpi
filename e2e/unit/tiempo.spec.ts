@@ -307,9 +307,9 @@ test.describe('cuándo llueve', () => {
 
   test('la madrugada y la noche cerrada no cuentan: llueve a las 3 y nadie cambia un plan por eso', () => {
     expect(tramosDeLluvia([hora(3, 90), hora(4, 90), hora(23, 90)])).toEqual([])
-    // Las 7:00 es la primera que cuenta y las 21:00 la última (acaba a las 22).
+    // Las 7:00 es la primera que cuenta y las 22:00 la última (acaba a las 23, la última fila del eje).
     expect(tramosDeLluvia([hora(6, 90), hora(7, 90)])).toEqual([{ desde: 7, hasta: 8 }])
-    expect(tramosDeLluvia([hora(21, 90), hora(22, 90)])).toEqual([{ desde: 21, hasta: 22 }])
+    expect(tramosDeLluvia([hora(21, 90), hora(22, 90), hora(23, 90)])).toEqual([{ desde: 21, hasta: 23 }])
   })
 
   // 27-12-2026: era una sola ventana de la primera a la última («de 8 a 19») y se comía el mediodía seco.
@@ -380,9 +380,12 @@ test.describe('cuándo llueve', () => {
     expect(r.tramos.some(t => 22 >= t.desde && 22 < t.hasta)).toBe(true)
     // Y la madrugada también: si el eje la pinta, se ve dónde llueve.
     expect(lluviaDelEje([hora(5, 90), hora(6, 90), hora(7, 90)]).tramos).toEqual([{ desde: 5, hasta: 8, porcentaje: 90 }])
-    // Lo que se dice con palabras sigue hablando de las horas del día, de 7 a 22.
-    expect(tramosDeLluvia(horas)).toEqual([{ desde: 16, hasta: 22 }])
-    expect(cuandoLlueve(resumenDeLluvia(horas), es.calendario.tiempo, true)).toBe('16–22 h')
+    // Lo que se dice con palabras llega hasta las 23 (28-12-2026), como la banda: la misma lluvia, el mismo tramo.
+    expect(tramosDeLluvia(horas)).toEqual([{ desde: 16, hasta: 23 }])
+    expect(cuandoLlueve(resumenDeLluvia(horas), es.calendario.tiempo, true)).toBe('16–23 h')
+    expect(cuandoLlueve(resumenDeLluvia(horas), es.calendario.tiempo)).toBe('de 16 a 23 h')
+    // Y la probabilidad más alta cuenta la de las 22, que antes quedaba fuera.
+    expect(resumenDeLluvia(horas)?.maxima).toBe(88)
   })
 
   test('las horas repetidas o desordenadas no parten un tramo', () => {

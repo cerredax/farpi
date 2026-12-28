@@ -287,15 +287,22 @@ export function tiempoPorHora(horas: TiempoDeLaHora[]): TiempoPorHora {
 /** Desde qué probabilidad **una hora** se da por lluviosa: más alta que la del día, porque se mira hora a hora. */
 export const LLUVIA_POR_HORAS = 40
 
-/** Las horas que se miran para decir cuándo llueve: las del día, no la madrugada. */
+/** Las horas del día, no la madrugada: las de la tira del sheet del tiempo (`horasDeLaTira`). */
 const HORAS_DE_DIA = { desde: 7, hasta: 22 }
+
+/**
+ * Las horas que se miran para **decir** cuándo llueve: de las 7:00 a las 23:00. Una hora más que
+ * `HORAS_DE_DIA` (28-12-2026): la última fila del eje es la de las 22:00, y con la ventana de antes la
+ * banda decía «16–23 h» y la línea del día «de 16 a 22 h» para la misma lluvia.
+ */
+const HORAS_CON_LLUVIA = { desde: 7, hasta: 23 }
 
 /** El día entero: lo que mira la banda del eje, que solo dibuja las horas que pinta (ver `lluviaDelEje`). */
 const DIA_ENTERO = { desde: 0, hasta: 24 }
 
 /**
- * **Las horas de la tira del sheet del tiempo** (28-12-2026): las del día —de las 7 a las 21, las mismas
- * que miran los tramos de lluvia—, una vez cada una y en orden. Es lo que se enseña hora a hora al tocar
+ * **Las horas de la tira del sheet del tiempo** (28-12-2026): las del día —de las 7 a las 21—, una vez
+ * cada una y en orden. Es lo que se enseña hora a hora al tocar
  * el tiempo de un día en la semana del móvil o en Inicio, sin ir a la vista Día. Sin horas, `[]`.
  */
 export function horasDeLaTira(horas: TiempoDeLaHora[] | undefined): TiempoDeLaHora[] {
@@ -318,7 +325,7 @@ export const TRAMOS_QUE_SE_DICEN = 2
 /**
  * **Cuándo llueve** ese día: los tramos de horas seguidas con lluvia probable
  * (`LLUVIA_POR_HORAS`), en orden, o `[]` si no hay ninguno. Solo cuentan las horas del
- * día —las 7:00 a las 22:00—: que llueva de madrugada no cambia ningún plan.
+ * día —las 7:00 a las 23:00, `HORAS_CON_LLUVIA`—: que llueva de madrugada no cambia ningún plan.
  *
  * **Tramo a tramo** desde el 27-12-2026. Antes era una sola ventana de la primera hora
  * lluviosa a la última: si llovía de 8 a 9 y de 17 a 19 decía «de 8 a 19», y se comía
@@ -326,10 +333,10 @@ export const TRAMOS_QUE_SE_DICEN = 2
  * `TRAMOS_QUE_SE_DICEN` tramos se habla de lluvia intermitente (`resumenDeLluvia`) y el
  * detalle hora a hora está en la vista Día.
  *
- * `ventana` son las horas que se miran: las del día para decirlo en palabras, y el día entero para
+ * `ventana` son las horas que se miran: de 7 a 23 para decirlo en palabras, y el día entero para
  * la banda del eje (`lluviaDelEje`).
  */
-export function tramosDeLluvia(horas: TiempoDeLaHora[] | undefined, ventana = HORAS_DE_DIA): TramoDeLluvia[] {
+export function tramosDeLluvia(horas: TiempoDeLaHora[] | undefined, ventana = HORAS_CON_LLUVIA): TramoDeLluvia[] {
   const lluviosas = [...new Set((horas ?? [])
     .filter(h => h.hora >= ventana.desde && h.hora < ventana.hasta
       && h.lluvia !== null && h.lluvia >= LLUVIA_POR_HORAS)
@@ -413,10 +420,12 @@ export interface LluviaDelEje {
  *
  * Los umbrales no cambian, y el detalle hora a hora, con todos los valores, sigue en «Por horas».
  *
- * **Las bandas miran el día entero, no las 7–22 h del resumen** (28-12-2026). Con la ventana del
- * resumen, la de un día que llovía de 16 a 23 acababa a las 22:00 («16–22 h») y justo debajo la
- * fila de las 22:00 decía «88 %» en negrita: el eje enseña esa hora, así que la banda también. Las
- * palabras del día siguen hablando de las horas del día (`tramosDeLluvia` sin ventana).
+ * **Las bandas miran el día entero, no las 7–23 h del resumen** (28-12-2026). Con la ventana del
+ * resumen, que entonces acababa a las 22:00, la de un día que llovía de 16 a 23 se cortaba ahí
+ * («16–22 h») y justo debajo la fila de las 22:00 decía «88 %» en negrita: el eje enseña esa hora,
+ * así que la banda también. Las palabras miran de 7 a 23 (`tramosDeLluvia` sin ventana), que es
+ * hasta donde llega el eje de un día normal: dicen lo mismo que la banda salvo si llueve de
+ * madrugada o pasadas las 23, que solo se ve en el eje cuando hay algo apuntado a esas horas.
  */
 export function lluviaDelEje(horas: TiempoDeLaHora[] | undefined): LluviaDelEje {
   const porHora = new Map<number, number | null>()

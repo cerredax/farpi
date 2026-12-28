@@ -140,7 +140,7 @@ recomendado».
     previsión: lo demás no lleva nada. **Hora a hora los cuatro primeros días** (`DIAS_CON_HORAS`): en Día,
     desplegado de entrada bajo «Por horas» (cada hora del eje con su porcentaje de lluvia) y, plegado, las horas de lluvia
     como bandas azules sobre el eje, **una por tramo** con su rótulo, que lleva el porcentaje si es el mismo en
-    todo el tramo («16–19 h · 57 %»); si cambia, cada hora en que cambia lleva el suyo (`lluviaDelEje`). Las bandas miran **todas las horas que pinta el eje**; las palabras del día, solo de 7 a 22 h. En Semana, el porcentaje del día y `16–19 h`
+    todo el tramo («16–19 h · 57 %»); si cambia, cada hora en que cambia lleva el suyo (`lluviaDelEje`). Las bandas miran **todas las horas que pinta el eje**; las palabras del día, de 7 a 23 h, que es hasta donde llega el eje de un día normal. En Semana, el porcentaje del día y `16–19 h`
     en la cabecera de cada día (el día solo en su fila, el dibujo con las temperaturas en la siguiente y
     la lluvia debajo, solo si la hay: el 0 % no se dice) **y el de
     cada hora en que llueve (desde el 20 %, con su `%`) dentro de la columna**. La lluvia se dice

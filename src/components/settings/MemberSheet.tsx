@@ -10,6 +10,7 @@ import { SheetFooter } from '@/components/ui/SheetFooter'
 import { PERSON_COLORS } from '@/lib/constants'
 import { isValidEmail } from '@/lib/validators'
 import { useT } from '@/lib/i18n/contexto'
+import { IS_DEMO_MODE } from '@/lib/supabase/client'
 import { useSheetDeleteDialog, useSheetForm } from '@/hooks/useSheetForm'
 import type { FamilyMember } from '@/types'
 
@@ -151,9 +152,11 @@ export function MemberSheet({ open, mode, initial, isOnlyAdmin = false, document
                 required
                 className="field-input"
               />
+              {/* El aviso de que la invitación no se envía **solo en modo demo** (28-12-2026): salía siempre, también
+                  con Supabase, donde `/api/invite` sí manda el correo y el botón dice la verdad. */}
               {formError ? (
                 <p className="text-[11px] text-danger-strong font-medium">{formError}</p>
-              ) : (
+              ) : IS_DEMO_MODE && (
                 <p className="text-xs text-muted">
                   {m.enModoDemo}
                 </p>

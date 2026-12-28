@@ -30,9 +30,14 @@ interface WeekGridProps {
  * debajo manda `WeekList`, la semana en vertical. Y desde `lg` siempre está
  * `SideNav` llevándose 224 px del ancho, así que con los 132 + 7×104 = 860 de
  * la versión ancha la rejilla arrastraba en horizontal justo donde sobra sitio.
- * Apretadas a 112 + 7×84 = 700 entran enteras ya a 1024 px.
+ * Apretadas a 124 + 7×84 = 712 entran enteras ya a 1024 px, donde hay 718.
+ *
+ * La de la franja medía 112 con 16 px de relleno a cada lado, y «Desayuno»
+ * (64 px detrás de un emoji de 25 y un hueco de 8) no cabía en los 80 que
+ * quedaban: no se puede partir y cruzaba la raya hasta el miércoles. Con 124 y
+ * 12 px de relleno quedan 100, y el más largo pide 97 (28-12-2026).
  */
-const COLUMNAS = 'grid-cols-[112px_repeat(7,minmax(84px,1fr))]'
+const COLUMNAS = 'grid-cols-[124px_repeat(7,minmax(84px,1fr))]'
 
 /** Rejilla semanal de comidas (franjas × días). Solo se pinta desde `lg`. */
 export function WeekGrid({
@@ -57,7 +62,7 @@ export function WeekGrid({
       <div className="overflow-x-auto">
         <div className="min-w-0">
           <div className={`grid border-b border-surface bg-canvas ${COLUMNAS}`}>
-            <div className="sticky left-0 z-20 bg-canvas border-r border-surface px-4 py-3">
+            <div className="sticky left-0 z-20 bg-canvas border-r border-surface px-3 py-3">
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted">{t.franja}</p>
             </div>
             {weekDays.map(day => {
@@ -108,7 +113,7 @@ export function WeekGrid({
               key={slot.key}
               className={`grid border-b border-hairline last:border-b-0 ${COLUMNAS}`}
             >
-              <div className="sticky left-0 z-10 bg-white border-r border-surface px-4 py-4 flex items-center gap-2">
+              <div className="sticky left-0 z-10 bg-white border-r border-surface px-3 py-4 flex items-center gap-2">
                 <span className="text-lg flex-shrink-0">{slot.emoji}</span>
                 <p className="text-sm font-bold text-ink leading-tight">{franjas[slot.key]}</p>
               </div>

@@ -47,7 +47,7 @@ export function WeekMenuList({ weekDays, slots, mealsByCell, onEdit }: WeekMenuL
               as="h3"
               day={day}
               esHoy={esHoy}
-              className={`border-b border-hairline px-4 py-2 ${esHoy ? 'bg-hoy' : ''}`}
+              className={`border-b border-hairline px-4 py-2 ${esHoy ? 'bg-hoy rounded-t-[15px]' : ''}`}
             />
             {comidas.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted">{t.sinMenu}</p>

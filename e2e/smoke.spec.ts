@@ -452,6 +452,11 @@ test('en la semana de Comidas del móvil, hoy lleva «Hoy» detrás de su nombre
   await expect(hoy).toHaveText(/^Miércoles 17\s*Hoy$/)
   await expect(hoy).toHaveCSS('color', 'rgb(138, 74, 55)')
   await expect(page.locator('main p').filter({ hasText: /^Jueves 18/ })).toHaveText('Jueves 18')
+  // Su cabecera salmón lleva las esquinas de arriba de la tarjeta (16 px menos su borde): cuadrada, las tapaba (28-12-2026).
+  const cabecera = hoy.locator('xpath=..')
+  await expect(cabecera).toHaveCSS('background-color', 'rgb(243, 226, 219)')
+  await expect(cabecera).toHaveCSS('border-top-left-radius', '15px')
+  await expect(cabecera).toHaveCSS('border-top-right-radius', '15px')
 })
 
 // Pedir el aviso de un evento («30 minutos antes»). Se mira lo guardado y no solo

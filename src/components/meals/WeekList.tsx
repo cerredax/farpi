@@ -47,11 +47,13 @@ export function WeekList({ weekDays, slots, mealsByCell, onCreate, onEdit, onCop
 
         return (
           // Hoy, en el salmón de «hoy» de toda la app (27-12-2026; era el verde, que se queda para lo que se pulsa).
+          // Su fondo lleva las esquinas de arriba redondeadas, 15 px (los 16 de `Card` menos su borde): cuadrado,
+          // tapaba las de la tarjeta. No con `overflow-hidden` en la tarjeta, que cortaría el anillo de foco de las filas.
           <Card key={dayKey} padded={false} className={esHoy ? 'ring-1 ring-accent/40' : undefined}>
             {/* «Copiar menú» mide 44 px de alto (27-12-2026; eran 25) y la cabecera no crece: el relleno
                 vertical lo pone el botón y no la fila. La fila deja 8 px a la derecha (`pr-2`) y no 16
                 porque el botón ya trae su relleno: así la palabra acaba cerca del lápiz y del `+` de debajo. */}
-            <div className={`flex min-h-11 items-center justify-between pl-4 pr-2 border-b border-hairline ${esHoy ? 'bg-hoy' : ''}`}>
+            <div className={`flex min-h-11 items-center justify-between pl-4 pr-2 border-b border-hairline ${esHoy ? 'bg-hoy rounded-t-[15px]' : ''}`}>
               <NombreDelDia day={day} esHoy={esHoy} />
               <button
                 type="button"

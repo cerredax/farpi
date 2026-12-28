@@ -280,6 +280,9 @@ test.describe('escritorio a 1440 px', () => {
     // de lo que se pulsa, que es lo que llevaba hasta el 27-12-2026.
     await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveCSS('background-color', 'rgb(243, 226, 219)')
     await expect(lista.getByRole('heading', { level: 3 }).nth(1)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    // Con las esquinas de arriba de la tarjeta (16 px menos su borde): cuadrado, el salmón las tapaba (28-12-2026).
+    await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveCSS('border-top-left-radius', '15px')
+    await expect(lista.getByRole('heading', { level: 3 }).first()).toHaveCSS('border-top-right-radius', '15px')
     await expect(lista.getByRole('heading', { level: 3 }).nth(1)).toHaveText('Jueves 18')
     await expect(lista.getByText('Pollo al horno con patatas')).toBeVisible()
     await expect(lista.getByText('Sin menú').first()).toBeVisible()
@@ -287,7 +290,7 @@ test.describe('escritorio a 1440 px', () => {
     const rejilla = await medirRejilla(page)
     const l = (await lista.boundingBox())!
     expect(rejilla, 'la rejilla de ocho columnas').not.toBeNull()
-    const caja = (await page.locator('[class*="grid-cols-[112px"]').first().boundingBox())!
+    const caja = (await page.locator('[class*="grid-cols-[124px"]').first().boundingBox())!
     expect(l.x, 'a la derecha de la rejilla').toBeGreaterThanOrEqual(caja.x + caja.width - 1)
     expect(l.width, 'una sola columna de unos 320 px').toBeLessThanOrEqual(330)
     expect(rejilla!.scroll, 'la rejilla sigue entrando sin arrastrar').toBeLessThanOrEqual(rejilla!.ancho + 1)
@@ -301,7 +304,7 @@ test.describe('escritorio a 1440 px', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.waitForTimeout(300)
     const abajo = (await lista.boundingBox())!
-    const rej = (await page.locator('[class*="grid-cols-[112px"]').first().boundingBox())!
+    const rej = (await page.locator('[class*="grid-cols-[124px"]').first().boundingBox())!
     expect(abajo.y, 'debajo de la rejilla').toBeGreaterThanOrEqual(rej.y + rej.height - 1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
@@ -513,8 +516,20 @@ test.describe('escritorio a 1440 px', () => {
     // mínimo de 860 px se salía y había que arrastrar donde sobra sitio.
     const medidas = await medirRejilla(page)
     expect(medidas, 'no se encontró la rejilla de ocho columnas').not.toBeNull()
-    expect(medidas!.primeraColumna, 'en lg las columnas van apretadas').toBe('112px')
+    expect(medidas!.primeraColumna, 'en lg las columnas van apretadas').toBe('124px')
     expect(medidas!.scroll, 'la rejilla de comidas se arrastra en horizontal').toBeLessThanOrEqual(medidas!.ancho + 1)
+
+    // Y el nombre de cada franja cabe en su columna (28-12-2026): a 112 px, «Desayuno» no se podía partir y
+    // cruzaba la raya hasta el miércoles. Se mide el texto entero (`scrollWidth`), no la caja, que se encoge.
+    const fuera = await page.evaluate(() => [...document.querySelectorAll('div.sticky.left-0.z-10')].flatMap(celda => {
+      const nombre = celda.querySelector('p')
+      if (!nombre) return []
+      const caja = celda.getBoundingClientRect()
+      const limite = caja.right - parseFloat(getComputedStyle(celda).paddingRight)
+      const sobra = limite - (nombre.getBoundingClientRect().left + nombre.scrollWidth)
+      return sobra < -0.5 ? [`${nombre.textContent} (${sobra.toFixed(1)} px)`] : []
+    }))
+    expect(fuera, 'franjas cuyo nombre no cabe en su columna').toEqual([])
   })
 
   test('en Tareas las pendientes van en dos columnas', async ({ page }) => {

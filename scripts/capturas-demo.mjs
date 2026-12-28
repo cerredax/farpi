@@ -125,3 +125,48 @@ export async function fotografiar(navegador, base, formato, pantallas = PANTALLA
     await contexto.close()
   }
 }
+
+/**
+ * Una página suelta para componer una imagen (`og.png`, el gráfico destacado de
+ * Play) con la Nunito que sirve Next, sin descargarla de fuera. Devuelve la
+ * página con la fuente y las imágenes ya cargadas; el `font-family` va puesto en
+ * `body`, y el HTML que se pasa no lo necesita.
+ *
+ * Dos trampas que hacían salir la letra de reserva sin avisar (28-12-2026; así
+ * estuvo `og.png` desde octubre): Next 16 escribe las `url()` de las fuentes
+ * relativas a su hoja (`../media/…`), y una página con `setContent` vive en
+ * `about:blank`, de origen opaco, así que la fuente se pedía desde otro origen y
+ * Next no da CORS. Se resuelven las rutas y la página se sirve con `route` desde
+ * el mismo origen que la app. Y falla si la Nunito no carga, en vez de fiarse.
+ */
+export async function paginaSuelta(contexto, base, html) {
+  const app = await contexto.newPage()
+  await app.goto(`${base}/home`)
+  await app.locator('main').waitFor()
+  const { fuentes, familia } = await app.evaluate(() => ({
+    fuentes: Array.from(document.styleSheets)
+      .flatMap(hoja => Array.from(hoja.cssRules))
+      .filter(regla => regla.type === CSSRule.FONT_FACE_RULE)
+      .map(regla => regla.cssText.replace(/url\("([^"]+)"\)/g, (_, ruta) =>
+        `url("${new URL(ruta, regla.parentStyleSheet?.href ?? location.href).href}")`))
+      .join('\n'),
+    familia: getComputedStyle(document.body).fontFamily,
+  }))
+  await app.close()
+  const ruta = `${base}/pagina-suelta`
+  await contexto.route(ruta, peticion => peticion.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><meta charset="utf-8"><style>${fuentes}</style><style>body { font-family: ${familia} }</style>${html}`,
+  }))
+  const pagina = await contexto.newPage()
+  await pagina.goto(ruta)
+  // A que la Nunito esté cargada de verdad: sin esperarla, una de cada tres
+  // veces la imagen sale con la tipografía de reserva.
+  await pagina.evaluate(() => document.fonts.ready)
+  await pagina.evaluate(() => Promise.all(Array.from(document.images, imagen => imagen.decode())))
+  // La app carga la Nunito hasta el 800: un 900 pedido en CSS se pinta con el 800.
+  const sinNunito = await pagina.evaluate(() => ['400', '800']
+    .filter(peso => !Array.from(document.fonts).some(f => f.family === 'Nunito' && f.weight === peso && f.status === 'loaded')))
+  assert.equal(sinNunito.length, 0, `La Nunito no cargó en la página suelta (pesos ${sinNunito.join(', ')})`)
+  return pagina
+}

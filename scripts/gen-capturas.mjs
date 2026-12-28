@@ -5,7 +5,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { conDemo, fotografiar, PANTALLAS } from './capturas-demo.mjs'
+import { conDemo, fotografiar, PANTALLAS, paginaSuelta } from './capturas-demo.mjs'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SALIDA = path.join(RAIZ, 'public', 'capturas')
@@ -15,7 +15,7 @@ const SALIDA = path.join(RAIZ, 'public', 'capturas')
  * Telegram o cualquier sitio que lea las etiquetas `og:`. Sin ella el enlace
  * viaja pelado, y esta app se comparte por ahí y no por un buscador.
  *
- * Se compone en el propio navegador —una página suelta con `setContent`, la
+ * Se compone en el propio navegador —una página suelta (`paginaSuelta`), la
  * captura de Inicio incrustada en base64 y la Nunito de siempre— y se
  * fotografía a 1200×630, que es lo que esperan todos. Los colores van en
  * literal porque aquí no llega `globals.css`: si cambia la paleta, hay que
@@ -35,28 +35,15 @@ async function componerOg(navegador, base) {
     locale: 'es-ES',
   })
 
-  // Reutiliza la Nunito que sirve Next, sin depender de una descarga externa.
-  const app = await contexto.newPage()
-  await app.goto(`${base}/home`)
-  await app.locator('main').waitFor()
-  const fuentes = await app.evaluate(() => Array.from(document.styleSheets)
-    .flatMap(hoja => Array.from(hoja.cssRules))
-    .filter(regla => regla.type === CSSRule.FONT_FACE_RULE)
-    .map(regla => regla.cssText).join('\n'))
-  const familia = await app.evaluate(() => getComputedStyle(document.body).fontFamily)
-  await app.close()
-  // La composición vive en una página sin React ni las hojas de estilo de la app.
-  const pagina = await contexto.newPage()
-  await pagina.setContent(`
-    <base href="${base}/">
-    <style>${fuentes}</style>
+  // La composición vive en una página sin React ni las hojas de estilo de la app,
+  // con la Nunito que sirve Next, sin depender de una descarga externa.
+  const pagina = await paginaSuelta(contexto, base, `
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box }
       body {
         width: 1200px; height: 630px; display: flex; align-items: center; gap: 60px;
         padding: 0 72px; overflow: hidden;
         background: #FAF7F2; color: #252525;
-        font-family: ${familia};
       }
       .marca { display: flex; align-items: center; gap: 14px; margin-bottom: 32px }
       .marca img { width: 52px; height: 52px; border-radius: 15px }
@@ -86,10 +73,6 @@ async function componerOg(navegador, base) {
     <div class="movil"><img src="data:image/png;base64,${captura.toString('base64')}" alt=""></div>
   `)
 
-  // A que la Nunito esté cargada de verdad: sin esperarla, una de cada tres
-  // veces la imagen sale con la tipografía de reserva.
-  await pagina.evaluate(() => document.fonts.ready)
-  await pagina.evaluate(() => Promise.all(Array.from(document.images, imagen => imagen.decode())))
   await pagina.screenshot({ path: path.join(RAIZ, 'public', 'og.png') })
   await contexto.close()
   process.stdout.write('  compartir → public/og.png\n')

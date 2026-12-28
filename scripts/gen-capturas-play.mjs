@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import { conDemo, fotografiar, INSTANTE } from './capturas-demo.mjs'
+import { conDemo, fotografiar, INSTANTE, paginaSuelta } from './capturas-demo.mjs'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SALIDA = path.join(RAIZ, 'google-play', 'capturas')
@@ -25,7 +25,7 @@ const FORMATOS = [
  * teléfono con Inicio a la derecha, cortado por abajo. Hasta el 28-12-2026 era
  * un PNG suelto en el proyecto Android, sin forma de rehacerlo, y se quedó con
  * el Inicio de septiembre. Se compone como `og.png` en `gen-capturas.mjs`: una
- * página suelta con la Nunito que sirve Next y los colores en literal.
+ * página suelta (`paginaSuelta`) con la Nunito que sirve Next y los colores en literal.
  */
 async function componerGraficoDestacado(navegador, base, inicio) {
   const icono = await readFile(path.join(RAIZ, 'public', 'icon-192.png'))
@@ -35,28 +35,12 @@ async function componerGraficoDestacado(navegador, base, inicio) {
     locale: 'es-ES',
   })
   try {
-    const app = await contexto.newPage()
-    await app.goto(`${base}/home`)
-    await app.locator('main').waitFor()
-    // Next 16 escribe las `url()` de las fuentes relativas a su hoja (`../media/…`):
-    // en una página suelta apuntarían a otro sitio y saldría la letra de reserva.
-    const fuentes = await app.evaluate(() => Array.from(document.styleSheets)
-      .flatMap(hoja => Array.from(hoja.cssRules))
-      .filter(regla => regla.type === CSSRule.FONT_FACE_RULE)
-      .map(regla => regla.cssText.replace(/url\("([^"]+)"\)/g, (_, ruta) =>
-        `url("${new URL(ruta, regla.parentStyleSheet?.href ?? location.href).href}")`))
-      .join('\n'))
-    const familia = await app.evaluate(() => getComputedStyle(document.body).fontFamily)
-    await app.close()
-    // Servida desde el mismo origen que la app y no con `setContent`: en `about:blank`
-    // el origen es opaco, la petición de la fuente es de otro origen y Next no da CORS.
-    const html = `<!doctype html><meta charset="utf-8">
-      <style>${fuentes}</style>
+    const pagina = await paginaSuelta(contexto, base, `
       <style>
         * { margin: 0; padding: 0; box-sizing: border-box }
         body {
           width: 1024px; height: 500px; position: relative; overflow: hidden;
-          background: #FAF7F2; color: #252525; font-family: ${familia};
+          background: #FAF7F2; color: #252525;
         }
         .texto { position: absolute; left: 65px; top: 0; bottom: 0; width: 570px;
           display: flex; flex-direction: column; justify-content: center }
@@ -82,15 +66,8 @@ async function componerGraficoDestacado(navegador, base, inicio) {
         <h1>Qué tenemos que saber<br>hoy en casa</h1>
         <p>El espacio privado de tu familia: agenda, tareas, comidas<br>y papeles importantes.</p>
       </div>
-      <div class="movil"><img src="data:image/png;base64,${inicio.toString('base64')}" alt=""></div>`
-    await contexto.route(`${base}/grafico-destacado`, ruta => ruta.fulfill({ contentType: 'text/html', body: html }))
-    const pagina = await contexto.newPage()
-    await pagina.goto(`${base}/grafico-destacado`)
-    await pagina.evaluate(() => document.fonts.ready)
-    await pagina.evaluate(() => Promise.all(Array.from(document.images, imagen => imagen.decode())))
-    const sinNunito = await pagina.evaluate(() => ['400', '800']
-      .filter(peso => !Array.from(document.fonts).some(f => f.family === 'Nunito' && f.weight === peso && f.status === 'loaded')))
-    assert.equal(sinNunito.length, 0, `La Nunito no cargó en el gráfico destacado (pesos ${sinNunito.join(', ')})`)
+      <div class="movil"><img src="data:image/png;base64,${inicio.toString('base64')}" alt=""></div>
+    `)
     await sharp(await pagina.screenshot()).removeAlpha().png().toFile(GRAFICO)
   } finally {
     await contexto.close()

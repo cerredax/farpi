@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { cuantoFalta, diaElegidoDeLaSemana, diasDeLaSemanaDeInicio, duracionCorta, tareasFueraDelDia } from '@/lib/inicio'
+import { cuantoFalta, diaElegidoDeLaSemana, diasDeLaSemanaDeInicio, duracionCorta, esRecargaDe, tareasFueraDelDia } from '@/lib/inicio'
 import { getLocalDateString } from '@/lib/date-utils'
 import { event, task } from './fixtures'
 
@@ -72,6 +72,21 @@ test.describe('la semana de Inicio', () => {
     expect(fecha(diaElegidoDeLaSemana(lunes28, new Date(2027, 0, 3)))).toBe('2027-01-03')
     // El 4 ya no cabe: vuelve a hoy.
     expect(fecha(diaElegidoDeLaSemana(lunes28, new Date(2027, 0, 4)))).toBe('2026-12-28')
+  })
+
+  // 28-12-2026: recargar Inicio vuelve a hoy; volver a Inicio después de recargar otra pantalla, no.
+  test('solo es recargar Inicio si el documento se recargó y era Inicio', () => {
+    const recarga = (url: string) => ({ type: 'reload', name: url })
+    expect(esRecargaDe(recarga('https://farpi.app/home'), '/home')).toBe(true)
+    // Con consulta o ancla sigue siendo Inicio.
+    expect(esRecargaDe(recarga('https://farpi.app/home?x=1#semana-de-inicio'), '/home')).toBe(true)
+    // Se recargó el calendario y luego se fue a Inicio por la barra: la entrada sigue diciendo «reload».
+    expect(esRecargaDe(recarga('https://farpi.app/calendar?dia=2026-06-20'), '/home')).toBe(false)
+    // Entrar sin recargar, ir hacia atrás o no tener entrada (navegador viejo) no es recargar.
+    expect(esRecargaDe({ type: 'navigate', name: 'https://farpi.app/home' }, '/home')).toBe(false)
+    expect(esRecargaDe({ type: 'back_forward', name: 'https://farpi.app/home' }, '/home')).toBe(false)
+    expect(esRecargaDe(undefined, '/home')).toBe(false)
+    expect(esRecargaDe(recarga('no es una url'), '/home')).toBe(false)
   })
 
   test('lo demás por hacer deja fuera, y cuenta, las del día elegido', () => {

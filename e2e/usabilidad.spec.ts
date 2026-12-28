@@ -705,6 +705,37 @@ test.describe('de Inicio al calendario, con el día elegido', () => {
     })
   }
 
+  // 28-12-2026: el día tocado vive en `sessionStorage`, que sobrevive a una recarga, y recargar Inicio lo dejaba elegido.
+  // **Sin `page.clock`**: el reloj falso sustituye `performance` y `getEntriesByType('navigation')` sale vacío, que es
+  // justo lo que dice si la página se ha recargado. Los días salen de la fecha de hoy.
+  test('recargar Inicio vuelve a hoy, y recargar el calendario no le quita a Inicio el día elegido', async ({ page }) => {
+    const ahora = new Date()
+    const otro = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 3)
+    const nombre = (d: Date) => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+    const iso = `${otro.getFullYear()}-${String(otro.getMonth() + 1).padStart(2, '0')}-${String(otro.getDate()).padStart(2, '0')}`
+
+    await page.goto('/home')
+    const semana = page.locator('#semana-de-inicio')
+    const hoy = semana.getByRole('button', { name: new RegExp(`^${nombre(ahora)}`) })
+    const elegido = semana.getByRole('button', { name: new RegExp(`^${nombre(otro)}`) })
+    await elegido.click()
+    await expect(elegido).toHaveAttribute('aria-pressed', 'true')
+
+    await page.reload()
+    await expect(hoy).toHaveAttribute('aria-pressed', 'true')
+    await expect(elegido).toHaveAttribute('aria-pressed', 'false')
+
+    // Elegido otra vez, al calendario por el enlace, se recarga allí y se vuelve por la barra: sigue elegido.
+    await elegido.click()
+    await page.getByRole('link', { name: `Ver el ${otro.toLocaleDateString('es-ES', { weekday: 'long' })} ${otro.getDate()} en el calendario` }).click()
+    await expect(page).toHaveURL(new RegExp(`/calendar\\?dia=${iso}$`))
+    await page.reload()
+    await expect(page.locator('[data-cabecera-calendario]')).toBeVisible()
+    await page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Más', exact: true }) }).getByRole('link', { name: 'Inicio' }).dispatchEvent('click')
+    await expect(page).toHaveURL(/\/home$/)
+    await expect(elegido).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('la entrada normal al calendario sigue abriendo la Semana, y «Ver calendario» de hoy también', async ({ page }) => {
     await page.clock.setFixedTime(A_LAS('09:40'))
     await page.goto('/home')

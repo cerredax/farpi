@@ -117,7 +117,7 @@ recomendado».
   - **`/calendar?dia=AAAA-MM-DD` abre la vista Día en esa fecha** (`&porHoras=1`, con las horas
     desplegadas). Lo usa el pie del detalle de «Esta semana» en Inicio, que dice el día que abre («Ver el
     sábado 20 en el calendario»); el día elegido en Inicio se guarda en `sessionStorage` y sigue elegido
-    al volver. La entrada normal al calendario abre la vista de siempre.
+    al volver, salvo si se recarga Inicio, que vuelve a hoy. La entrada normal al calendario abre la vista de siempre.
   - Las tareas del día salen en el calendario con su casilla: **«N tareas» en Día y Semana abre
     las de ese día**, y el alta del calendario ofrece **«Una tarea»**, que abre el formulario de la
     tarea con el día elegido. El buscador de Agenda encuentra también las tareas con fecha
@@ -379,8 +379,8 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1601 tests con el runner de Playwright** (único runner): **1101 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **500 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1603 tests con el runner de Playwright** (único runner): **1102 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **501 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la

@@ -2846,7 +2846,10 @@ semana: en una rejilla se ve de un vistazo qué día está cargado y cuál está
   qué día abre —«Ver el sábado 20 en el calendario»— y lo abre en la vista Día con esa fecha
   (`/calendar?dia=…`, que `CalendarView` lee solo al montar y valida con `fechaDeFuera`); el `+` del
   calendario propone ese día. La elección vive en `sessionStorage` y no en `localStorage`: sobrevive a ir
-  y volver, pero abrir la app otro día empieza otra vez en hoy. «Ver calendario» de la tarjeta de hoy y la
+  y volver, pero abrir la app otro día empieza otra vez en hoy. **Recargar Inicio también vuelve a hoy**
+  (28-12-2026): `sessionStorage` sobrevive a la recarga y el día elegido se leía como un fallo. Se mira la
+  entrada de navegación del documento (`esRecargaDe`), y solo si lo recargado es Inicio: recargar el
+  calendario y volver por la barra no lo pierde. «Ver calendario» de la tarjeta de hoy y la
   barra de navegación siguen abriendo la vista de siempre: no se cambia por dónde se entra normalmente.
 - **Son siete días desde hoy, no la semana natural**: un sábado sigue habiendo siete celdas, y la misma
   ventana móvil que el calendario en móvil. Desaparecieron `selectUpcomingEvents`, `partirPlanesProximos`

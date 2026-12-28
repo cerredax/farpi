@@ -53,6 +53,24 @@ export function diasDeLaSemanaDeInicio(ahora: Date): Date[] {
  * Lo leen dos: la semana, que pinta su detalle, y «Lo demás por hacer», que no repite lo que ese detalle ya
  * enseña (`tareasFueraDelDia`). Por eso vive aquí y no dentro de `SemanaDeInicio`.
  */
+/**
+ * **Si una página se está abriendo porque se ha recargado ella misma** (28-12-2026): la entrada de navegación del
+ * documento es una recarga (`type: 'reload'`) y su dirección es la de esa página. Inicio la usa para que recargar
+ * vuelva a hoy en «Esta semana» —el día tocado vive en `sessionStorage`, que sobrevive a la recarga— sin perder
+ * lo que se quería al guardarlo: volver del calendario y seguir en el día elegido.
+ *
+ * Lo de la dirección importa porque la entrada es **del documento**, no de cada pantalla: tras recargar el
+ * calendario, ir a Inicio por la barra sigue teniendo `type: 'reload'`, y eso no es recargar Inicio.
+ */
+export function esRecargaDe(navegacion: { type: string; name: string } | undefined, pathname: string): boolean {
+  if (navegacion?.type !== 'reload') return false
+  try {
+    return new URL(navegacion.name).pathname === pathname
+  } catch {
+    return false
+  }
+}
+
 export function diaElegidoDeLaSemana(ahora: Date, tocado: Date | null): Date {
   const dias = diasDeLaSemanaDeInicio(ahora)
   return (tocado && dias.find(d => isSameDay(d, tocado))) || dias[0]

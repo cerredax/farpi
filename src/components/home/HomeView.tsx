@@ -16,9 +16,10 @@ import {
 import { cumplesDeLaCasa, type CumpleEnCasa } from '@/lib/birthdays'
 import { isBirthday } from '@/lib/events'
 import { lugarDeLaFamilia } from '@/lib/tiempo'
-import { diaElegidoDeLaSemana, tareasFueraDelDia } from '@/lib/inicio'
+import { diaElegidoDeLaSemana, esRecargaDe, tareasFueraDelDia } from '@/lib/inicio'
 import { useTiempo } from '@/hooks/useTiempo'
 import { CLAVE_DIA_TOCADO_EN_INICIO } from '@/lib/sesion-local'
+import { ROUTES } from '@/lib/constants'
 import { TodayEvents } from './TodayEvents'
 import { TodayBirthdays } from './TodayBirthdays'
 import { UpcomingBirthdays } from './UpcomingBirthdays'
@@ -49,9 +50,31 @@ import type { Child, Event } from '@/types'
  */
 const CLAVE_DIA_TOCADO = CLAVE_DIA_TOCADO_EN_INICIO
 
+/**
+ * Si todavía no se ha leído el día tocado en este documento. Solo la primera lectura puede venir de una recarga:
+ * las siguientes son volver a Inicio sin recargar (desde el calendario, por la barra).
+ */
+let primeraLectura = true
+
 function leerDiaTocado(): Date | null {
   try {
-    return typeof window === 'undefined' ? null : fechaDeFuera(sessionStorage.getItem(CLAVE_DIA_TOCADO))
+    if (typeof window === 'undefined') return null
+    /**
+     * **Recargar Inicio vuelve a hoy** (28-12-2026). `sessionStorage` sobrevive a la recarga, y quien recargaba
+     * seguía viendo elegido el día que tocó antes —un domingo 3 de enero siendo lunes 28—, que se leía como un
+     * fallo. Se olvida solo en la primera lectura del documento y si lo que se recarga es Inicio (`esRecargaDe`).
+     * Contra `ROUTES.home` y no contra `location.pathname`: al llegar desde otra pantalla sin recargar, Next pinta
+     * Inicio antes de cambiar la URL, y la de ese momento todavía es la de la pantalla de la que se viene.
+     */
+    if (primeraLectura) {
+      primeraLectura = false
+      const navegacion = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+      if (esRecargaDe(navegacion, ROUTES.home)) {
+        sessionStorage.removeItem(CLAVE_DIA_TOCADO)
+        return null
+      }
+    }
+    return fechaDeFuera(sessionStorage.getItem(CLAVE_DIA_TOCADO))
   } catch { return null }
 }
 
@@ -78,7 +101,8 @@ export function HomeView() {
    * **Sobrevive a salir de Inicio** (27-12-2026): se guarda en `sessionStorage`, y al volver del calendario
    * —adonde lleva el enlace del detalle— sigue elegido el sábado y no vuelve a hoy. Solo en la pestaña y
    * no en `localStorage`: abrir la app otro día empieza otra vez en hoy. Si el guardado se sale de la
-   * ventana de siete días, `diaElegidoDeLaSemana` vuelve a hoy sola.
+   * ventana de siete días, `diaElegidoDeLaSemana` vuelve a hoy sola. Y **recargar Inicio también vuelve a
+   * hoy** (28-12-2026, ver `leerDiaTocado`).
    */
   const [diaTocado, setDiaTocadoEnEstado] = useState<Date | null>(leerDiaTocado)
   function setDiaTocado(dia: Date | null) {

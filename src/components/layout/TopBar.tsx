@@ -3,6 +3,8 @@
 import { usePathname } from 'next/navigation'
 import { format } from 'date-fns'
 import { useIsClient } from '@/hooks/useIsClient'
+import { parseLocalDate } from '@/lib/date-utils'
+import { useStore } from '@/lib/store-context'
 import { useIdioma, useT } from '@/lib/i18n/contexto'
 import { localeDeFechas } from '@/lib/i18n/fechas'
 import { capitalize } from '@/lib/text'
@@ -33,7 +35,8 @@ const titles: Record<string, keyof Diccionario['secciones']> = {
 function FechaDeHoy({ seccion }: { seccion: string }) {
   const t = useT()
   const locale = localeDeFechas(useIdioma())
-  const ahora = useIsClient() ? new Date() : null
+  const { hoy } = useStore()
+  const ahora = useIsClient() ? parseLocalDate(hoy) : null
   return (
     <>
       <span className="sr-only">{ahora ? `${seccion}: ` : seccion}</span>

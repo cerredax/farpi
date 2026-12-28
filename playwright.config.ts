@@ -26,6 +26,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
   use: {
+    channel: process.env.FARPI_CANAL,
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
   },

@@ -66,7 +66,8 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, aviso, 
     validate: validateListItemDraft,
   })
   const { handleDelete } = useSheetDelete({ initial, onDelete, onClose, alToque: true })
-  const t = useT().listas.itemSheet
+  const textos = useT().listas
+  const t = textos.itemSheet
 
   const sugerencias = selectSuggestions(historial, draft.text)
 
@@ -81,7 +82,10 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, aviso, 
     onClose()
   }
 
-  const handleSubmit = submitHandler(valid => dictadoGuardando ? false : mode === 'create'
+  // Si alguien borra la lista mientras se escribe, conservar el texto y pedir
+  // una elección explícita, incluso si solo queda una lista.
+  const faltaDestino = mode === 'create' && !!destinos && !listaPorDefecto
+  const handleSubmit = submitHandler(valid => dictadoGuardando || faltaDestino ? false : mode === 'create'
     ? onCreate(valid)
     : initial ? onUpdate(initial.id, valid) : false, cerrar)
 
@@ -95,7 +99,7 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, aviso, 
           form="item-form"
           disabled={guardando || dictadoGuardando}
           submitLabel={mode === 'create' ? t.anadir : t.guardar}
-          error={formError}
+          error={faltaDestino ? textos.dictado.listaNoDisponible : formError}
           onDelete={mode === 'edit'
             ? { onClick: handleDelete, idleLabel: t.eliminarItem }
             : undefined}
@@ -127,7 +131,7 @@ export function ItemSheet({ open, mode, initial, historial = [], titulo, aviso, 
           />
         </Field>
 
-        {mode === 'create' && destinos && destinos.length > 1 && onDestino && (
+        {mode === 'create' && destinos && (destinos.length > 1 || faltaDestino && destinos.length > 0) && onDestino && (
           <div className="space-y-2">
             <p id="item-destino" className="field-label">{t.enQueLista}</p>
             <div role="group" aria-labelledby="item-destino" data-destinos className="flex flex-wrap gap-2">

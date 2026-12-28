@@ -22,7 +22,8 @@ Ajustes, Inicio muestra dos planes, una tarea diaria, el menú y una previsión
 simulada para Madrid con lluvia durante la reunión de vecinos. Hay 13 productos
 pendientes en seis listas, gastos del mes y un DNI que caduca en 14 días. La
 demo guarda los cambios en el navegador. Las pruebas y las capturas conservan
-la semana del 17 de junio de 2026.
+la semana del 17 de junio de 2026. Las capturas usan la demo interactiva y
+las pruebas usan la semilla fija.
 
 La base está validada con `node scripts/validate-rls.mjs`: **258/258** (28-12-2026). **Lo que queda
 no es código de producto**: pruebas que piden un aparato delante, decisiones sin tomar,
@@ -33,7 +34,8 @@ recomendado».
 
 ### Pantallas
 
-- **Inicio**: la tarjeta del día (saludo con el tiempo de hoy, que dice de qué ciudad es y abre el detalle de hoy; cuál es el siguiente plan y cuánto
+- **Inicio**: la cabecera, los planes, las tareas, las comidas, los cumpleaños y los avisos de caducidad
+  cambian de día juntos a medianoche y al volver a la app. La tarjeta del día (saludo con el tiempo de hoy, que dice de qué ciudad es y abre el detalle de hoy; cuál es el siguiente plan y cuánto
   falta, cumpleaños, planes, tareas y menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
   celdas del calendario (franjas de quién falta, «● 2» planes, «□ 2» tareas y el tiempo) y debajo el detalle del día
   elegido, que **arranca en hoy sin repetir la tarjeta de arriba** (solo el tiempo, los festivos y quién falta) y lo
@@ -308,12 +310,11 @@ recomendado».
   El enlace directo de registro prioriza el formulario en móvil. Al enviarlo, la tarjeta
   muestra la dirección de confirmación e indica que conviene abrir el enlace en el mismo navegador.
   Los textos viven en `src/components/landing/textos.ts`.
-- **Las capturas salen de la app de verdad**: `node scripts/gen-capturas.mjs` las genera contra el
-  modo demo con el reloj congelado en el 17-06-2026 (nueve capturas y `public/og.png`; la portada
-  usa tres, las otras van a la ficha de Play). Se importan en vez de pedirse por ruta (la caché de
-  imágenes de Next no se entera si no). **Pendiente al cerrar la interfaz de la app**:
-  renovar las capturas del 17-10-2026 y revisar los pies y los textos alternativos de
-  `textos.ts`. Inicio se carga con prioridad alta al estar en la presentación.
+- **Las capturas salen de la app de verdad**. `node scripts/gen-capturas.mjs` genera las nueve del
+  manifiesto y `public/og.png`. La portada importa tres (Inicio, Listas y Calendario) y carga Inicio
+  con prioridad alta. El 28-12-2026 se comprobaron las imágenes, los pies y los textos alternativos
+  de `textos.ts` en el build servido a 390 y 1440 px. La ficha de Play tiene sus propios tamaños.
+  Los dos generadores comparten `scripts/capturas-demo.mjs`, con la demo del 17-06-2026 a las 09:40.
 - **El texto de Omar lo escribió él**: no se «mejora la redacción» y una traducción la tiene que dar
   por buena él. Va sin caja, sin firma y sin foto.
 - **Reglas de contenido**: se dice «casa» y no «hogar» (la marca es «¿Qué tenemos que saber hoy en
@@ -379,8 +380,8 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1603 tests con el runner de Playwright** (único runner): **1102 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **501 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1605 tests con el runner de Playwright** (único runner): **1102 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **503 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
@@ -389,10 +390,9 @@ recomendado».
   cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
   demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `legal.spec.ts` (la puerta de los Términos, las dos formas de borrar un documento y las tres páginas legales), `calendario-ausencias.spec.ts` (quién falta y cuánto hay cada día en Mes, Semana, Día y Agenda, a 320, 390, 430 y 1440 px), `dia-elegido.spec.ts` (entrar en Agenda con el día elegido y apuntar desde Inicio para hoy o para el día elegido, con cambio de mes y de año, a 390 y 1440 px), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual (28-12-2026, con la revisión legal): **1569 correctas y 28 fallidas**, ninguna
-  saltada; lint, tipos y build correctos. Las 28 fallan igual sin los cambios del día y dependen de
-  la fecha de hoy (Finanzas «a mediados de septiembre», el tiempo, tareas que vencen hoy, la
-  caducidad de un documento, la portada según la hora): **hay que fijar el reloj en esos tests**. El worker se ha probado contra el build servido, con push
+  Validación del 28-12-2026 en Windows con Edge (`FARPI_CANAL=msedge`): **1605 correctas**, ninguna
+  saltada. Tras ajustar el cálculo de la cesta se repitieron las 43 de Inicio y Listas. Lint, tipos y
+  build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`
   de `Garantias`). Reglas: el verde de marca no es color de texto (`primary-strong`), `faint` y
@@ -625,11 +625,9 @@ En orden. Lo de abajo explica cada punto.
    declara de forma conservadora
    audio recogido y compartido con Google, sin asumir tratamiento exclusivamente temporal:
    la conservación del proveedor no está confirmada y Farpi solo guarda la transcripción.
-   Las 24 capturas actuales están generadas y comprobadas en `google-play/capturas/`, con
-   Inicio, Calendario y Listas primero. Se regeneran con `scripts/gen-capturas-play.mjs`.
-   Ya están subidas a la ficha (comprobado en la ficha pública el 19-10-2026), pero **en otro
-   orden**: Inicio, Calendario, Comidas, Finanzas, Documentos, Listas, Notas y Tareas. Reordenarlas
-   en Console para que Listas sea la tercera.
+   Las 24 capturas del 28-12-2026 están generadas y comprobadas en `google-play/capturas/`, con
+   Inicio, Calendario y Listas primero. Falta sustituir las de octubre en Console por las de cada
+   formato, siguiendo el orden de los nombres. Se regeneran con `scripts/gen-capturas-play.mjs`.
 7. **Tres o más planes a la vez en la semana del móvil.** Cada uno se lleva un tercio de una columna de
    ~107 px: miden 33 de ancho (medido a 390 px con tres de 15:00 a 16:00), por debajo de 44. Con
    dos (el caso de las pruebas) miden 51. Falta decidir qué hacer —agruparlos en un «+2» o mandar

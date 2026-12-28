@@ -41,6 +41,56 @@ const filaDelPlan = (page: Page, titulo: string) => page.locator('main li button
 test.describe('en el móvil (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
+  test('al pasar la medianoche cambian juntos la cabecera, los planes, las tareas y el menú', async ({ page }) => {
+    await page.clock.install({ time: A_LAS('23:55') })
+    await page.goto('/home')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inicio: Miércoles, 17 de junio')
+    await expect(page.locator('main [data-comida="lunch"]')).toContainText('Pollo al horno')
+    await page.clock.fastForward(6 * 60_000)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inicio: Jueves, 18 de junio')
+    await expect(page.getByText('Hoy · Jueves 18 de junio', { exact: true })).toBeVisible()
+    await expect(filaDelPlan(page, 'Pediatra de Cris')).toHaveCount(0)
+    await expect(page.locator('main [data-comida="lunch"]')).toContainText('Lentejas')
+    await expect(page.getByText('Atrasada · 17 jun').first()).toBeVisible()
+  })
+
+  test('la cesta de un borrador se mantiene al refrescar y, si desaparece, pide elegir otra', async ({ page }) => {
+    await page.clock.install({ time: A_LAS('14:00') })
+    await page.goto('/home')
+    await page.getByRole('button', { name: 'Apuntar algo en Compra' }).click()
+    const campo = page.locator('#item-text')
+    await campo.fill('Pan de centeno')
+    // Otra pestaña termina la compra. El refresco de la demo relee el mismo almacén.
+    await page.evaluate(clave => {
+      const datos = JSON.parse(localStorage.getItem(clave)!)
+      for (const item of datos.listItems) {
+        if (item.list_id === 'l1') item.completed = true
+      }
+      localStorage.setItem(clave, JSON.stringify(datos))
+    }, CLAVE_DEMO)
+    await page.clock.fastForward(61_000)
+    await expect(page.getByRole('button', { name: 'Apuntar algo en Farmacia' })).toBeAttached()
+    await expect(page.getByRole('dialog', { name: 'Añadir a Compra' })).toBeVisible()
+
+    await page.evaluate(clave => {
+      const datos = JSON.parse(localStorage.getItem(clave)!)
+      datos.lists = datos.lists.filter((lista: { id: string }) => lista.id !== 'l1')
+      datos.listItems = datos.listItems.filter((item: { list_id: string }) => item.list_id !== 'l1')
+      localStorage.setItem(clave, JSON.stringify(datos))
+    }, CLAVE_DEMO)
+    await page.clock.fastForward(61_000)
+    await expect(page.getByText(es.listas.dictado.listaNoDisponible)).toBeVisible()
+    const guardar = page.locator('button[type="submit"][form="item-form"]')
+    await guardar.click()
+    await expect(campo).toHaveValue('Pan de centeno')
+    await page.locator('[data-destinos]').getByRole('button', { name: /Casa/ }).click()
+    await guardar.click()
+    await expect(campo.locator('xpath=ancestor::div[@role="dialog"]')).toHaveAttribute('inert', '')
+    const cosas = await cuantoQuedaGuardado(page, 'listItems') as { text: string; list_id: string }[]
+    const pan = cosas.filter(c => c.text === 'Pan de centeno')
+    expect(pan.map(c => c.list_id)).toEqual([db.lists.find(l => l.name === 'Casa')!.id])
+  })
+
   test('la cabecera de la app dice la fecha de hoy y no «Inicio», y la tarjeta ya no la repite', async ({ page }) => {
     await page.clock.setFixedTime(A_LAS('14:00'))
     await page.goto('/home')

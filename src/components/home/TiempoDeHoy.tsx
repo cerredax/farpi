@@ -4,16 +4,16 @@ import { memo } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { ChipTiempo, useEtiquetaDelTiempo } from '@/components/calendar/ChipTiempo'
 import { useT } from '@/lib/i18n/contexto'
-import { useTiempo } from '@/hooks/useTiempo'
-import { extractTime, getLocalDateString } from '@/lib/date-utils'
-import { useStore } from '@/lib/store-context'
-import { lugarDeLaFamilia } from '@/lib/tiempo'
+import { extractTime } from '@/lib/date-utils'
+import type { TiempoDelDia, TiempoDeLaHora } from '@/lib/tiempo'
 import { planesConLluvia } from '@/lib/timeline'
 import type { Event } from '@/types'
 
 interface TiempoDeHoyProps {
-  /** El reloj de la tarjeta, o `null` hasta que hidrata: nada de aquí se pinta antes. */
-  ahora: Date | null
+  /** La misma previsión que ve la semana y el detalle del día. */
+  ciudad?: string
+  dia?: TiempoDelDia
+  horas?: TiempoDeLaHora[]
   /** Abrir el tiempo de hoy en breve (`TiempoDelDiaSheet`: la ciudad, la máxima y la mínima, la lluvia y sus tramos). */
   onVerDetalle: () => void
   /** Los planes de hoy, para decir cuál coincide con la lluvia (solo los que tienen hora, y solo con las horas del día). */
@@ -38,21 +38,13 @@ interface TiempoDeHoyProps {
  * líneas. Sin píldora ni fondo (24-12-2026): ya está sobre la tarjeta blanca de hoy. Desde `lg` va junto al
  * saludo, como antes.
  */
-export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora, onVerDetalle, events, className = '' }: TiempoDeHoyProps) {
+export const TiempoDeHoy = memo(function TiempoDeHoy({ ciudad, dia, horas, onVerDetalle, events, className = '' }: TiempoDeHoyProps) {
   const t = useT().calendario.tiempo
-  const { family } = useStore()
-  const lugar = lugarDeLaFamilia(family)
-  const { dias, horas } = useTiempo(lugar)
   const etiquetaDe = useEtiquetaDelTiempo()
-  if (!lugar) return null
+  if (!ciudad) return null
 
-  const hoy = ahora ? getLocalDateString(ahora) : null
-  const dia = hoy ? dias[hoy] : undefined
-  const horasDeHoy = hoy ? horas[hoy] : undefined
-  // «Madrid» y no «Madrid, Comunidad de Madrid»: es la ciudad de la casa y no hace falta la región.
-  const ciudad = lugar.nombre.split(',')[0]
-  const etiqueta = etiquetaDe(dia, horasDeHoy)
-  const coinciden = hoy ? planesConLluvia(events, hoy, horasDeHoy) : []
+  const etiqueta = etiquetaDe(dia, horas)
+  const coinciden = dia ? planesConLluvia(events, dia.fecha, horas) : []
   const [primero] = coinciden
   const coincide = coinciden.length > 1 ? t.coincidenPlanes(coinciden.length)
     : primero ? `${t.coincideCon} ${primero.event.title} ${t.aLas(extractTime(primero.event.start_at))}`
@@ -78,7 +70,7 @@ export const TiempoDeHoy = memo(function TiempoDeHoy({ ahora, onVerDetalle, even
         >
           <ChipTiempo
             dia={dia}
-            horas={horasDeHoy}
+            horas={horas}
             forma="hoy"
             ciudad={ciudad}
             className="min-w-0"

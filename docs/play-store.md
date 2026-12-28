@@ -23,8 +23,8 @@ orden en que se hace, y lo que ya está hecho en el repositorio para que funcion
   la URL de borrado parcial, y el audio como **tratado de forma temporal**. El propietario
   confirma que está hecho en Console; yo no he visto la consola ni la ficha pública después.
   Detalle en «Seguridad de los datos (28-12-2026)».
-- Las 24 capturas actuales de `google-play/capturas/` están subidas a la ficha: lo confirma el
-  propietario (19-10-2026). Yo no he comprobado la ficha pública después de la subida.
+- La ficha recibió las capturas de octubre (19-10-2026). Las 24 imágenes de
+  `google-play/capturas/` del 28-12-2026 están listas para sustituirlas en Console.
 - `/.well-known/assetlinks.json` responde 200 en producción con la huella que muestra Google
   Play para la firma de la app. La API Digital Asset Links confirma la asociación.
 
@@ -131,7 +131,9 @@ enseña la barra del navegador arriba.
   numerado es Inicio, Calendario, Listas, Tareas, Comidas, Finanzas, Notas y Documentos.
   Hay que subir los PNG de cada carpeta a su sección en la ficha predeterminada, revisar y
   guardar los cambios. No se actualizan automáticamente al desplegar la web ni al subir un AAB.
-  Las de la portada (`public/capturas/`) conservan su generador independiente.
+  Las de la portada (`public/capturas/`) se generan con `node scripts/gen-capturas.mjs`.
+  Ambos comandos usan la misma demo. En Windows, `$env:FARPI_CANAL = 'msedge'` permite usar Edge
+  instalado en el equipo para las capturas y las pruebas de Playwright.
 - **Política de privacidad**: `https://www.farpi.app/privacidad`.
 - **Borrado de cuenta**: `https://www.farpi.app/borrar-cuenta`. Si Play pregunta si se
   pueden borrar datos sin borrar la cuenta: sí, cada cosa se borra desde la app.

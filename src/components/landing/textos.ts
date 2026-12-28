@@ -140,7 +140,7 @@ export const PORTADA_ES: TextosPortada = {
     },
     calendario: {
       titulo: 'Calendario',
-      texto: 'El 17 hay dos citas y dos tareas. María da la vitamina a Cris y Carlos escanea el contrato.',
+      texto: 'El 17 hay dos citas y una tarea. María da la vitamina a Cris. El jueves, Carlos escanea el contrato.',
       alt: 'Pantalla del mes en Farpi, con el 17 de junio marcado y sus planes debajo',
     },
   },

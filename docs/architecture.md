@@ -1929,6 +1929,9 @@ de "2/5" — a nadie le importa haber comprado el 40 % de la compra. En la base 
   en lo pendiente, y se dice. El `+` de esta vista apunta algo y **deja elegir la lista** (arranca en la de la
   cesta, la que más tiene pendiente); en Inicio, en cambio, el `+` de la cesta sigue yendo directo a esa lista
   sin preguntar, que es lo que lo hace de dos toques, y ahora lo dice a la vista en el sheet.
+  En ambos casos la lista queda fijada al abrir el formulario. Si otra persona termina la compra
+  mientras se escribe, lo apuntado sigue yendo a la misma lista. Si la borra, el formulario
+  conserva el texto y pide elegir otra antes de guardar.
 - **El catálogo se pide con un `+`, no con un tic.** Un tic ahí diría "hecho", que en este modelo
   no significa nada. De ahí que `CircleCheck` y `CirclePlus` sean hermanos con las mismas medidas.
 - **El catálogo entra abierto.** Arrancaba plegado, con el argumento de que crece para siempre y

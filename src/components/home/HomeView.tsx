@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '@/lib/store-context'
 import { useT } from '@/lib/i18n/contexto'
 import { useIsClient } from '@/hooks/useIsClient'
-import { fechaDeFuera, getGreeting, getLocalDateString } from '@/lib/date-utils'
+import { fechaDeFuera, getGreeting, getLocalDateString, parseLocalDate } from '@/lib/date-utils'
 import {
   selectCalmaDelDia,
   selectCestaDestino,
@@ -80,11 +80,16 @@ function leerDiaTocado(): Date | null {
 
 export function HomeView() {
   const t = useT()
-  const { isLoading, family, kids, members, allEvents, pendingTasks, todayMeals, pendingItems, documents, lists, allListItems, toggleListItem, createListItem, createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent, deleteEventSeries, createKid, updateKid, deleteKid } = useStore()
+  const {
+    isLoading, hoy, family, kids, members, allEvents, pendingTasks, todayMeals,
+    pendingItems, documents, lists, allListItems, toggleListItem, createListItem,
+    createEvent, createEventSeries, createYearlySeries, updateEvent, deleteEvent,
+    deleteEventSeries, createKid, updateKid, deleteKid,
+  } = useStore()
   // Marcar, abrir y apuntar tareas: lo mismo que en Tareas y en el calendario.
   const tareaAMano = useTareaAMano()
-  /** Si está abierto el sheet de apuntar algo en la cesta. */
-  const [apuntandoEnCesta, setApuntandoEnCesta] = useState(false)
+  /** La cesta al abrir el formulario, aunque otra persona cambie lo pendiente. */
+  const [cestaAbierta, setCestaAbierta] = useState<string | null>(null)
   /** El menú del `+` de la tarjeta (qué apuntar), y los dos formularios que abre además del de la cesta. */
   const [altaAbierta, setAltaAbierta] = useState(false)
   const [creandoPlan, setCreandoPlan] = useState(false)
@@ -171,16 +176,18 @@ export function HomeView() {
    */
   const [tiempoDeHoyAbierto, setTiempoDeHoyAbierto] = useState(false)
 
-  const todayEvents = useMemo(() => selectTodayEvents(allEvents), [allEvents])
+  const todayEvents = useMemo(() => selectTodayEvents(allEvents, parseLocalDate(hoy)), [allEvents, hoy])
   // La semana usa lo mismo que el calendario: los planes por un lado y los cumpleaños aparte, y el tiempo de la
   // ciudad de la familia (sin ciudad, o si el proveedor falla, vacío y la semana va sin tiempo).
   const eventosSemana = useMemo(() => allEvents.filter(e => !isBirthday(e)), [allEvents])
   const cumplesSemana = useMemo(() => allEvents.filter(isBirthday), [allEvents])
-  const { dias: tiempoSemana, horas: horasSemana } = useTiempo(lugarDeLaFamilia(family))
+  const lugar = lugarDeLaFamilia(family)
+  const ciudad = lugar?.nombre.split(',')[0]
+  const { dias: tiempoSemana, horas: horasSemana } = useTiempo(lugar)
 
   // Lo único de la casa que se estropea solo y sin avisar. Los días en que no
   // hay nada que renovar, esto no pinta nada.
-  const papeles     = useMemo(() => selectExpiringDocs(documents), [documents])
+  const papeles = useMemo(() => selectExpiringDocs(documents, hoy), [documents, hoy])
 
   // Los cumpleaños de casa no se guardan: salen de la fecha de nacimiento que ya
   // está en Ajustes. Los de fuera —la abuela, el amigo del cole— sí están
@@ -188,12 +195,13 @@ export function HomeView() {
   // de hoy son lo mismo: alguien de quien hay que acordarse. Se parten en dos
   // porque el de hoy y los que vienen no se leen igual: uno se felicita y los
   // otros se preparan.
-  const cumples     = useMemo(() => cumplesDeLaCasa(kids, allEvents), [kids, allEvents])
+  const cumples = useMemo(() => cumplesDeLaCasa(kids, allEvents, hoy), [kids, allEvents, hoy])
   const cumplesHoy  = cumples.filter(c => c.dias === 0)
   const cumplesProximos = cumples.filter(c => c.dias > 0)
 
   // A qué cesta va lo que se apunte desde Inicio: la que más tiene pendiente, y se dice cuál. El porqué, en el selector.
   const cestaDestino = useMemo(() => selectCestaDestino(lists, pendingItems), [lists, pendingItems])
+  const cestaDelFormulario = lists.find(lista => lista.id === cestaAbierta)
 
   // Las sugerencias del sheet salen de todo lo que la familia ha apuntado alguna
   // vez, igual que en la pantalla de listas.
@@ -203,8 +211,8 @@ export function HomeView() {
   // lista mezclaba lo de esta tarde con lo de dentro de tres semanas, y hoy no
   // aparecía por ningún lado pese a que la tarjeta lo prometía.
   const { hoy: tareasHoy, resto: tareasResto } = useMemo(
-    () => selectTodayTasks(pendingTasks),
-    [pendingTasks],
+    () => selectTodayTasks(pendingTasks, hoy),
+    [pendingTasks, hoy],
   )
 
   // El mensaje de calma, solo con el día vacío de verdad. Cuál de las dos frases, y por qué son dos, en el selector.
@@ -292,7 +300,14 @@ export function HomeView() {
                     </p>
                   )}
                 </div>
-                <TiempoDeHoy ahora={ahora} events={todayEvents} onVerDetalle={() => setTiempoDeHoyAbierto(true)} className="col-span-2 row-start-2" />
+                <TiempoDeHoy
+                  ciudad={ciudad}
+                  dia={tiempoSemana[hoy]}
+                  horas={horasSemana[hoy]}
+                  events={todayEvents}
+                  onVerDetalle={() => setTiempoDeHoyAbierto(true)}
+                  className="col-span-2 row-start-2"
+                />
               </div>
 
               <ResumenDelDia events={todayEvents} ahora={ahora} />
@@ -359,7 +374,7 @@ export function HomeView() {
           <PendingItems
             items={pendingItems}
             onToggle={toggleListItem}
-            onAdd={cestaDestino ? () => setApuntandoEnCesta(true) : undefined}
+            onAdd={cestaDestino ? () => setCestaAbierta(cestaDestino.id) : undefined}
             onDictar={compra && vozCompra.dictado.soportado ? abrirDictadoCompra : undefined}
             cestaLabel={cestaDestino?.name}
             principal={cestaDestino?.id}
@@ -383,10 +398,10 @@ export function HomeView() {
         open={tiempoDeHoyAbierto}
         onClose={() => setTiempoDeHoyAbierto(false)}
         dia={ahora}
-        tiempo={ahora ? tiempoSemana[getLocalDateString(ahora)] : undefined}
-        horas={ahora ? horasSemana[getLocalDateString(ahora)] : undefined}
+        tiempo={tiempoSemana[hoy]}
+        horas={horasSemana[hoy]}
         events={eventosSemana}
-        ciudad={family?.weather_city?.split(',')[0]}
+        ciudad={ciudad}
       />
 
       <EventSheet
@@ -438,15 +453,16 @@ export function HomeView() {
           ellos. Fuera del contenedor de arriba por lo del `space-y`, como los
           otros dos. */}
       <ItemSheet
-        open={apuntandoEnCesta}
+        open={cestaAbierta !== null}
         mode="create"
-        titulo={cestaDestino ? t.inicio.anadirA(cestaDestino.name) : undefined}
-        // Por qué a esa lista, dicho a la vista: el `+` de la cesta solo lo decía a un lector de pantalla.
-        aviso={cestaDestino && lists.length > 1 ? t.inicio.cesta.vaA(cestaDestino.name) : undefined}
-        listaPorDefecto={cestaDestino?.id}
+        titulo={cestaDelFormulario ? t.inicio.anadirA(cestaDelFormulario.name) : undefined}
+        aviso={cestaDelFormulario && lists.length > 1 ? t.inicio.cesta.vaA(cestaDelFormulario.name) : undefined}
+        listaPorDefecto={cestaDelFormulario?.id}
+        destinos={cestaAbierta && !cestaDelFormulario ? lists : undefined}
+        onDestino={setCestaAbierta}
         historial={historialItems}
-        onClose={() => setApuntandoEnCesta(false)}
-        onCreate={draft => cestaDestino ? createListItem(cestaDestino.id, draft) : Promise.resolve(false)}
+        onClose={() => setCestaAbierta(null)}
+        onCreate={draft => cestaDelFormulario ? createListItem(cestaDelFormulario.id, draft) : Promise.resolve(false)}
         onUpdate={async () => false}
         onDelete={() => {}}
       />

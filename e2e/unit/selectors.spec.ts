@@ -329,12 +329,12 @@ test.describe('comidas', () => {
 })
 
 test.describe('eventos', () => {
-  test('selectTodayEvents devuelve solo los de hoy', () => {
-    const hoy = getLocalDateString()
+  test('selectTodayEvents usa el día local que está mostrando la pantalla', () => {
+    const hoy = '2026-06-18'
     const r = selectTodayEvents([
       event({ title: 'hoy', start_at: `${hoy}T10:00:00` }),
       event({ title: 'otro', start_at: '2020-01-01T10:00:00' }),
-    ])
+    ], new Date(2026, 5, 18))
     expect(r.map(e => e.title)).toEqual(['hoy'])
   })
 

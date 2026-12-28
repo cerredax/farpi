@@ -117,6 +117,8 @@ interface StoreValue {
   mealSlots: MealSlot[]
   /** Las de hoy, ya sin las franjas ocultas. */
   todayMeals: MealPlan[]
+  /** Fecha local que comparten la cabecera y los datos del día. */
+  hoy: string
   pendingTasks: Task[]
   pendingItems: PendingItem[]
   updateFamilyName: (name: string) => Promise<boolean>
@@ -313,6 +315,7 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
   const t = useT()
 
   const [isLoading, setIsLoading] = useState(true)
+  const [hoy, setHoy] = useState(() => getLocalDateString())
   const [isSaving, setIsSaving] = useState(false)
   const [coordinador] = useState(() => crearCoordinador<Porcion>())
   const [sinActualizar] = useState(() => new Set<Porcion>())
@@ -484,12 +487,33 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
     }
   }, [repos])
 
+  // La fecha cambia incluso sin nuevas lecturas. El reloj local de la próxima
+  // medianoche también cubre los días de 23 o 25 horas al cambiar la hora.
+  useEffect(() => {
+    let aviso: number
+    function actualizarFecha() {
+      window.clearTimeout(aviso)
+      const ahora = new Date()
+      setHoy(getLocalDateString(ahora))
+      const medianoche = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1)
+      aviso = window.setTimeout(actualizarFecha, medianoche.getTime() - ahora.getTime())
+    }
+    actualizarFecha()
+    document.addEventListener('visibilitychange', actualizarFecha)
+    window.addEventListener('pageshow', actualizarFecha)
+    return () => {
+      window.clearTimeout(aviso)
+      document.removeEventListener('visibilitychange', actualizarFecha)
+      window.removeEventListener('pageshow', actualizarFecha)
+    }
+  }, [])
+
   // Las franjas ocultas se filtran aquí y no en cada vista, para que todas las
   // pantallas coincidan. Lo apuntado en una franja oculta sigue en `meals`.
   const mealSlots = useMemo(() => normalizeMealSlots(family?.meal_slots), [family])
   const todayMeals = useMemo(
-    () => filterMealsBySlots(selectTodayMeals(meals), mealSlots),
-    [meals, mealSlots],
+    () => filterMealsBySlots(selectTodayMeals(meals, hoy), mealSlots),
+    [meals, mealSlots, hoy],
   )
   const currentMember = useMemo(
     () => (currentUserId ? members.find(m => m.user_id === currentUserId) ?? null : null),
@@ -582,6 +606,7 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
       monthPlans,
       documents,
       mealSlots,
+      hoy,
       todayMeals,
       pendingTasks,
       pendingItems,
@@ -865,6 +890,7 @@ export function StoreProvider({ children, familyId, familiasIniciales, switchFam
     monthPlans,
     documents,
     mealSlots,
+    hoy,
     todayMeals,
     pendingTasks,
     pendingItems,

@@ -345,8 +345,7 @@ export function selectOccupiedMealSlots(meals: MealPlan[], date?: string): MealS
   return meals.filter(meal => meal.date === date).map(meal => meal.slot)
 }
 
-export function selectTodayEvents(events: Event[]): Event[] {
-  const today = new Date()
+export function selectTodayEvents(events: Event[], today = new Date()): Event[] {
   // Solo planes: vacaciones, descansos y festivos durarían días y saldrían aquí
   // todas las mañanas.
   return events.filter(e => isDigestPlan(e) && eventCoversDay(e, today))

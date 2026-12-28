@@ -16,7 +16,7 @@ import type { List, ListItem, ListItemDraft } from '@/types'
 
 export function useListsState() {
   const {
-    lists, allListItems,
+    lists, allListItems, pendingItems,
     createList, updateList, deleteList,
     createListItem, updateListItem, deleteListItem, toggleListItem, setListItemQuantity,
   } = useStore()
@@ -31,7 +31,7 @@ export function useListsState() {
   const [movingItem,     setMovingItem]     = useState<ListItem | null>(null)
   const [listMode,       setListMode]       = useState<'create' | 'edit'>('create')
   const [itemMode,       setItemMode]       = useState<'create' | 'edit'>('edit')
-  /** A qué lista va lo que se apunta desde «Lo que falta»; `null` hasta que se elige (vale la de la cesta). */
+  /** La cesta al abrir «Lo que falta», o la lista que se haya elegido después. */
   const [destinoElegido, setDestino]        = useState<string | null>(null)
 
   /*
@@ -59,9 +59,6 @@ export function useListsState() {
   // lista estrenó la barra de apuntar de abajo. Lo que apunta sigue siendo
   // `handleCreateItem`, que ahora llama esa barra.
   function openEditItem(i: ListItem){ setEditingItem(i);     setItemMode('edit');   setItemSheetOpen(true) }
-  /** Apuntar algo desde «Lo que falta», eligiendo la lista (arranca en la de la cesta, la que más tiene pendiente). */
-  function openAddItem()            { setEditingItem(null);  setItemMode('create'); setDestino(null); setItemSheetOpen(true) }
-
   function handleDeleteList(id: string)           { deleteList(id); setSelectedListId(null) }
   function handleCreateItem(draft: ListItemDraft) {
     return selectedListId ? createListItem(selectedListId, draft) : Promise.resolve(false)
@@ -101,14 +98,22 @@ export function useListsState() {
   // Las que tienen algo pendiente arriba, y cada grupo por orden alfabético.
   const listasOrdenadas = useMemo(() => selectSortedLists(lists, allListItems), [lists, allListItems])
 
+  /** La lista con más cosas pendientes se elige una vez, al abrir el formulario. */
+  function openAddItem() {
+    const cesta = selectCestaDestino(listasOrdenadas, pendingItems)
+    setEditingItem(null)
+    setItemMode('create')
+    setDestino(cesta?.id ?? null)
+    setItemSheetOpen(true)
+  }
+
   const coincidencias = selectItemMatches(allListItems, lists, busqueda)
 
   // Sin listas no hay nada que faltar ni lista a la que apuntar: se ve «Por lista», con su vacío y su `+`.
   const vista: VistaDeListas = lists.length === 0 ? 'listas' : vistaPedida
   // Lo que falta sale de `allListItems`, el mismo estado que la lista abierta y que Inicio: no hay copia que sincronizar.
   const loQueFalta = useMemo(() => selectLoQueFalta(lists, allListItems, busqueda), [lists, allListItems, busqueda])
-  const cesta = useMemo(() => selectCestaDestino(listasOrdenadas, allListItems.filter(i => !i.completed)), [listasOrdenadas, allListItems])
-  const destino = destinoElegido && lists.some(l => l.id === destinoElegido) ? destinoElegido : cesta?.id ?? null
+  const destino = lists.some(l => l.id === destinoElegido) ? destinoElegido : null
   function handleCreateEnDestino(draft: ListItemDraft) {
     return destino ? createListItem(destino, draft) : Promise.resolve(false)
   }

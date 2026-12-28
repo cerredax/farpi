@@ -172,7 +172,11 @@ test('sin nada pendiente, un vacío que ofrece apuntar algo', async ({ page }) =
   await sembrarDemo(page, { listItems: db.listItems.map(i => ({ ...i, completed: true })) })
   await page.goto('/lists?vista=falta')
   await expect(page.getByText(t.noFaltaNada)).toBeVisible()
-  await page.getByRole('button', { name: t.apuntarAlgo, exact: true }).click()
+  const apuntar = page.getByRole('button', { name: t.apuntarAlgo, exact: true })
+  // 44 px de alto, el mínimo de la casa: con el tamaño por defecto de `Button` medía 40 (28-12-2026).
+  // `e2e/movil.spec.ts` no lo veía porque en la demo siempre falta algo y este vacío no sale.
+  expect((await apuntar.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await apuntar.click()
   await expect(page.getByRole('dialog', { name: t.apuntarQueFalta })).not.toHaveAttribute('inert', '')
 })
 

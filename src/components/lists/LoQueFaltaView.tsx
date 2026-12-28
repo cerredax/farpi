@@ -43,7 +43,8 @@ export function LoQueFaltaView({ grupos, busqueda, onToggle, onQuantity, onEdit,
       <EmptyState
         emoji="🧺"
         title={t.noFaltaNada}
-        action={<Button onClick={onApuntar}>{t.apuntarAlgo}</Button>}
+        // `sm` y no el tamaño por defecto, que mide 40 px de alto: el mínimo de la casa son 44 (28-12-2026).
+        action={<Button size="sm" onClick={onApuntar}>{t.apuntarAlgo}</Button>}
       />
     )
   }

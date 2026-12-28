@@ -456,6 +456,30 @@ test.describe('escritorio a 1440 px', () => {
     await expect(vacio).toContainText('Nada apuntado')
   })
 
+  // En escritorio el botón del día solo ocupa la fila del número y la casilla mide más de 100 px: un clic
+  // en el hueco de abajo no hacía nada (28-12-2026). Ahora elige el día, sin que el hueco sea otro botón.
+  test('un clic en el hueco de la casilla del mes elige el día', async ({ page }) => {
+    const hoy = new Date()
+    // Un día del mes que no sea hoy (hoy, sin elegir otro, no abre el panel en escritorio).
+    const dia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() === 15 ? 16 : 15)
+    const mes = dia.toLocaleDateString('es-ES', { month: 'long' })
+
+    await page.goto('/calendar')
+    await page.waitForTimeout(900)
+    const boton = page.locator(`[aria-pressed][aria-label*=", ${dia.getDate()} de ${mes}"]`)
+    await expect(boton).toHaveAttribute('aria-pressed', 'false')
+
+    // La casilla es el padre del botón; se pulsa cerca de su borde de abajo, lejos del número.
+    const casilla = boton.locator('..')
+    const caja = await casilla.boundingBox()
+    const delBoton = await boton.boundingBox()
+    expect(caja && delBoton && caja.height - delBoton.height).toBeGreaterThan(30)
+    await casilla.click({ position: { x: caja!.width / 2, y: caja!.height - 8 } })
+
+    await expect(boton).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('region', { name: `Qué hay el ${dia.getDate()} de ${mes}` })).toBeVisible()
+  })
+
   test('la sección donde estás se marca en la barra lateral', async ({ page }) => {
     await page.goto('/meals')
     await page.waitForTimeout(800)

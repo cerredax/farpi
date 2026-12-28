@@ -182,7 +182,17 @@ export function DayCell({
       // escritorio solo ocupa la parte de arriba. `touch-manipulation` apaga el
       // zoom por doble toque, que se comería el gesto en el móvil.
       onDoubleClick={() => onCreate?.(day)}
-      className={`relative flex w-full touch-manipulation flex-col min-h-[52px] border-b border-r border-line lg:min-h-[max(104px,calc((100vh-26rem)/6))] ${
+      /**
+       * **Un clic en el hueco de la celda también elige el día** (28-12-2026). En escritorio el botón del
+       * día solo ocupa la fila del número (debajo van los títulos, que son botones suyos y no pueden ir
+       * dentro), y el resto de la casilla —medía más de 100 px de alto— no respondía. El clic que nace en
+       * un botón (el del día, un título, «+N más») ya hace lo suyo y aquí se ignora. El teclado no cambia:
+       * se llega al día por su botón.
+       */
+      onClick={e => {
+        if (!(e.target as HTMLElement).closest('button')) onSelect(day)
+      }}
+      className={`relative flex w-full touch-manipulation flex-col min-h-[52px] border-b border-r border-line lg:cursor-pointer lg:min-h-[max(104px,calc((100vh-26rem)/6))] ${
         /**
          * Sábado, domingo y festivo llevan la misma trama diagonal (`dia-libre`
          * en `globals.css`). Muy separada (1 px cada 7) porque la celda escribe

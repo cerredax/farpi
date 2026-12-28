@@ -201,6 +201,17 @@ test.describe('columnasALaVista', () => {
     expect(columnasALaVista(354, 7, 110)).toEqual({ cuantas: 3, ancho: 118 })
   })
 
+  // El mínimo del móvil es 96 px (28-12-2026): con 110, en 360 px se veían dos días.
+  test('en un móvil de 360 px, con el mínimo del móvil, siguen siendo tres', () => {
+    // 358 de la tarjeta menos los 56 del canal.
+    expect(columnasALaVista(302, 7, 110).cuantas, 'con el mínimo de escritorio, dos').toBe(2)
+    const { cuantas, ancho } = columnasALaVista(302, 7, 96)
+    expect(cuantas).toBe(3)
+    expect(ancho).toBeCloseTo(100.667, 2)
+    // Y a 390 px no cambia nada: tres.
+    expect(columnasALaVista(332, 7, 96).cuantas).toBe(3)
+  })
+
   test('si caben todas, no hay ancho fijo: se reparten el sitio', () => {
     expect(columnasALaVista(965, 7, 110)).toEqual({ cuantas: 7, ancho: null })
     // La vista Día: una columna, siempre entera.

@@ -68,7 +68,7 @@ interface DayPanelProps {
   /** El tiempo de ese día, si la familia tiene ciudad y el día entra en la previsión. */
   tiempo?: TiempoDelDia
   /**
-   * **Las horas de ese día** (los tres primeros de la previsión), de las que salen los tramos de
+   * **Las horas de ese día** (los cuatro primeros de la previsión), de las que salen los tramos de
    * lluvia. Sin ellas el detalle decía «sin detalle por horas aún» de un día que sí las tenía: el
    * panel recibía el resumen del día y no sus horas (27-12-2026).
    */
@@ -84,6 +84,13 @@ interface DayPanelProps {
    * cambia (Ajustes → Casa): es la ciudad de la casa, no la ubicación del móvil. Solo en Inicio.
    */
   ciudad?: string
+  /**
+   * **Hoy, sin lo que ya dice la tarjeta de hoy** (28-12-2026, solo Inicio). La semana de Inicio arranca en hoy,
+   * y la tarjeta de arriba ya enseña sus planes, sus tareas (con las atrasadas) y sus cumpleaños: el detalle
+   * los repetiría justo debajo. Con hoy elegido se queda con lo que la tarjeta no dice —el tiempo, los
+   * festivos y quién falta— y, si no hay nada de eso, sin el «nada apuntado», que sería falso.
+   */
+  sinLoDeHoy?: boolean
   /**
    * Cambia cada vez que se elige un día **tocándolo en el mes**: entonces el detalle se asoma lo justo para
    * que se vean su encabezado y sus primeras filas (`desplazamientoParaVer`). No con cualquier cambio de día:
@@ -126,7 +133,7 @@ function asomar(el: HTMLElement) {
   ;(caja ?? window).scrollBy({ top, behavior })
 }
 
-export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, members, onEdit, onToggleTask, onEditTask, ciudad, eleccion }: DayPanelProps) {
+export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, members, onEdit, onToggleTask, onEditTask, ciudad, sinLoDeHoy = false, eleccion }: DayPanelProps) {
   const tt = useT()
   const c = tt.calendario
   const locale = localeDeFechas(useIdioma())
@@ -145,16 +152,18 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, mem
   const delDia = events.filter(e => eventCoversDay(e, diaStr))
   const festivos = delDia.filter(isHoliday)
   const ausencias = delDia.filter(isAbsence).sort(ordenDeAusencias)
-  const cumplesDelDia = cumples.filter(e => isBirthday(e) && eventCoversDay(e, diaStr))
+  // Con `sinLoDeHoy`, lo que la tarjeta de hoy de Inicio ya enseña no se repite.
+  const omitir = sinLoDeHoy && diaStr === hoyStr
+  const cumplesDelDia = omitir ? [] : cumples.filter(e => isBirthday(e) && eventCoversDay(e, diaStr))
   // Los planes, ordenados por hora. Los de todo el día primero, como en la lista.
-  const planes = delDia.filter(isPlan).sort((a, b) => {
+  const planes = omitir ? [] : delDia.filter(isPlan).sort((a, b) => {
     if (a.all_day !== b.all_day) return a.all_day ? -1 : 1
     return a.start_at.localeCompare(b.start_at)
   })
   // Lo atrasado se arrastra a hoy, igual que en la lista y en el eje de horas.
-  const tareasDelDia = selectTareasDelDia(tasks, diaStr, hoyStr)
+  const tareasDelDia = omitir ? [] : selectTareasDelDia(tasks, diaStr, hoyStr)
 
-  const vacio = festivos.length === 0 && ausencias.length === 0 && cumplesDelDia.length === 0
+  const vacio = !omitir && festivos.length === 0 && ausencias.length === 0 && cumplesDelDia.length === 0
     && planes.length === 0 && tareasDelDia.length === 0
 
   const etiqueta = 'etiqueta-persona px-1.5 py-0.5 text-[11px]'
@@ -167,19 +176,20 @@ export function DayPanel({ day, events, cumples, tasks, tiempo, horas, kids, mem
       {/* Con un filete debajo (24-12-2026): separa el rótulo del día de lo que se toca —los planes y las tareas— y deja claro
           dónde hay que pulsar. Sin él, el día y el primer plan eran un solo bloque. */}
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline px-1 pb-2">
-        {/* «Hoy ·» o «Mañana ·» delante (27-12-2026): en Inicio el detalle arranca en mañana sin
-            decirlo, y un «Jueves 18 de junio» a secas obligaba a hacer la cuenta. */}
+        {/* «Hoy ·» o «Mañana ·» delante (27-12-2026): en Inicio el detalle arrancaba en mañana
+            sin decirlo, y un «Jueves 18 de junio» a secas obligaba a hacer la cuenta. */}
         <h3 data-dia-del-panel className={`text-xs font-bold uppercase tracking-widest ${isToday(day) ? 'text-hoy-strong' : 'text-muted'}`}>
           {isToday(day) ? `${c.panelDelDia.hoy} · ` : isTomorrow(day) ? `${c.panelDelDia.manana} · ` : ''}
           {capitalize(format(day, c.formatos.dia, { locale }))}
         </h3>
         <ChipTiempo dia={tiempo} horas={horas} forma="detalle" />
       </div>
+      {/* Solo desde `lg` (28-12-2026): en el móvil era una línea entera para algo que se cambia una vez. */}
       {ciudad && tiempo && isToday(day) && (
         <Link
           href={`${ROUTES.settings}?seccion=casa`}
           data-ciudad-del-tiempo
-          className="-mt-1 mb-1 flex min-h-11 items-center gap-1.5 px-1 text-xs text-muted hover:text-ink"
+          className="-mt-1 mb-1 hidden min-h-11 items-center gap-1.5 px-1 text-xs text-muted hover:text-ink lg:flex"
         >
           <MapPin size={13} strokeWidth={2.4} aria-hidden className="flex-shrink-0" />
           <span>{tt.calendario.tiempo.deLaCiudad(ciudad)} · <span className="font-semibold text-primary-strong underline underline-offset-2">{tt.calendario.tiempo.seCambiaEnAjustes}</span></span>

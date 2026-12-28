@@ -2239,8 +2239,14 @@ rejilla del mes, con su lista, está a un toque. Lo que se decidió, con su porq
   semana es uno solo (`inicioSemana`) para los dos anchos; la vista de partida sigue siendo cada una la
   suya (`vistaMovil` y `vistaEscritorio`: Semana en móvil, Mes en escritorio).
 - **Siete columnas, y no se encogen**: desde el 28-08-2026 cada una mide **al menos 110 px** y la
-  semana se recorre con el dedo (a 390 px caben unas tres). Ya no hay que evitar la semana en
-  columnas en el móvil: lo que no funcionaba eran siete columnas de ~50 px, con bloques sin texto.
+  semana se recorre con el dedo. Ya no hay que evitar la semana en columnas en el móvil: lo que no
+  funcionaba eran siete columnas de ~50 px, con bloques sin texto.
+- **En el móvil el mínimo es 96 px** (28-12-2026, «¿por qué carga de dos en dos días?»). Con 110, tres
+  columnas pedían 386 px de eje, una pantalla de 388: en un Android de 360 o 384 y en un iPhone de 375 se
+  veían dos. Con 96 caben tres desde 346 px (tres de 100,7 a 360). En escritorio sigue en 110. El precio
+  está en la cabecera de los días con tareas: el botón del día deja ~40 px y «19° · 💧58 %» mide ~60,
+  así que el tiempo entra en el botón de las tareas; por eso su icono va **pegado al borde derecho** en el
+  móvil (el botón sigue midiendo 44) y un «100 %» no lo pisa.
 - **Las que se ven, enteras, y una tira dice cuáles son** (27-12-2026). El eje se mide en el navegador
   y las columnas se reparten el ancho que deja el canal entre las que caben (`columnasALaVista`: tres de
   110,7 px a 390, tres de 118 a 412), y el desplazamiento **se ajusta a columnas** (`scroll-snap`, con el
@@ -2371,16 +2377,18 @@ decisiones, cada una con su porqué:
   parecían no tener sitio.
 - **El mes y las horas (23-12-2026).** Se pidieron las dos cosas el mismo día que se vio el tiempo
   funcionando, y cada una tiene su decisión:
-  - **Hora a hora solo para hoy y los dos días siguientes** (`DIAS_CON_HORAS`): más allá la
-    previsión por horas se afina poco y el resumen del día dice lo mismo. Open-Meteo no deja pedir
-    menos horas que días (las 384 de los 16 son ~11 KB y 0,26 s, medido), así que **es una sola
-    petición** con `daily` y `hourly` y el recorte a 72 horas se hace en el servidor (`leerHoras`);
+  - **Hora a hora solo para hoy y los tres días siguientes** (`DIAS_CON_HORAS`, 4; fueron 3 hasta el
+    28-12-2026, y el cuarto se añadió sabiendo que a cuatro días la hora exacta de la lluvia acierta
+    menos): más allá la previsión por horas se afina poco y el resumen del día dice lo mismo. Open-Meteo
+    da horas de los dieciséis días y no deja pedir menos horas que días (las 384 son ~11 KB y 0,26 s,
+    medido), así que **es una sola petición** con `daily` y `hourly` y el recorte a 96 horas se hace en el servidor (`leerHoras`);
     entran en la misma entrada de memoria de 30 minutos y `/api/tiempo` contesta `{ dias, horas }`.
     Que no lleguen horas **no es un error**: queda el resumen del día, que es lo que había.
-  - **Día: plegado de partida** (27-12-2026, «reduce el peso visual del tiempo por horas»). Diecisiete filas
-    de dibujo, grados y porcentaje pesaban más que los planes y se comían 48 px de la columna. La línea del
-    día lleva un botón **«Por horas»** (`aria-expanded`) que lo despliega como se cuenta aquí debajo;
-    plegado, el canal es el de siempre (56 px) y **la lluvia se dice en la columna**, igual que en la
+  - **Día: desplegado de partida** (28-12-2026, «poner por defecto el tiempo que hace»). Del 27 al 28-12-2026
+    abrió plegado («reduce el peso visual del tiempo por horas»: diecisiete filas de dibujo, grados y
+    porcentaje se comían 48 px de la columna), y lo que se buscaba al abrir un día era justo eso. La línea
+    del día lleva un botón **«Por horas»** (`aria-expanded`) que lo pliega y lo despliega, y lo plegado
+    sigue plegado al pasar de día (el estado vive en `CalendarView`). Plegado, el canal es el de siempre (56 px) y **la lluvia se dice en la columna**, igual que en la
     semana: una **banda** en las horas de ≥ 40 % (`data-banda-lluvia`, salvia `primary-line` al 60 %, por
     debajo de los planes y sin comerse el toque) y el porcentaje en la esquina de las horas desde el 20 %
     (`data-lluvia-hora`). La banda va también en la semana. Desplegado, la esquina se calla: lo dice el canal.
@@ -2407,7 +2415,7 @@ decisiones, cada una con su porqué:
     mide también ese peor caso).
   - **Semana: no un dibujo por hora, sino el porcentaje y cuándo llueve.** Siete columnas por quince
     horas son 105 dibujos, con columnas de 110 px y bloques encima (que taparían justo la hora que
-    importa). La cabecera de cada día de los tres primeros dice **el porcentaje del día, también el
+    importa). La cabecera de cada día con horas dice **el porcentaje del día, también el
     bajo, pero no el 0 %** (`57 %`, `14 %`; con 0 % no sale gota ni número) y, **en la misma línea**,
     **de cuándo a cuándo** (`16–19 h`, `ventanaDeLluvia`); los demás días conservan lo que había, el
     porcentaje solo desde el 20 %. Se
@@ -2545,7 +2553,9 @@ decisiones, cada una con su porqué:
   sheet con el tiempo de hoy** (`TiempoDelDiaSheet`) y no el detalle de «Esta semana», que es lo que hizo
   unas horas: bajaba la página y se llevaba el día que se tenía elegido allí. El sheet dice la ciudad, la
   máxima y la mínima con su nombre, la lluvia por tramos, qué planes con hora coinciden con ellos, «Ver por
-  horas» y Ajustes → Casa; al cerrarse todo sigue donde estaba. Va sin entrada de historial, como
+  horas» y, solo desde `lg`, Ajustes → Casa (la línea «El tiempo de Madrid, la ciudad de la casa · Se cambia en
+  Ajustes → Casa» no sale en el móvil desde el 28-12-2026, ni aquí ni en el detalle de hoy de «Esta semana»: era
+  una línea entera para algo que se cambia una vez); al cerrarse todo sigue donde estaba. Va sin entrada de historial, como
   `MoreMenu`, porque lleva enlaces que navegan. **Sigue sin salir en el resumen de las siete**, que sería
   barato (ya sale del servidor) y no se pidió.
 - **Un plan «coincide con la lluvia» solo con las horas del día** (`tramoDeLluviaDelPlan` y
@@ -2583,6 +2593,12 @@ decisiones, cada una con su porqué:
   de ser un contenedor con scroll y la cabecera de siempre se pega sola. En Día, la línea del tiempo con
   «Por horas» va fuera del eje y pegada bajo la fecha; por eso `porHoras` vive en `CalendarView` y no en
   `Timeline`. En escritorio, todo como estaba.
+- **El sheet del tiempo lleva el día hora a hora** (28-12-2026, «en la semana del móvil tendría que salir el
+  tiempo por horas»). En la Semana no cabe el canal de «Por horas» de Día (son siete días), así que va en
+  el sheet que se abre al tocar el tiempo de un día: una tira que se desliza a lo ancho, de 7 a 21 h
+  (`horasDeLaTira`), con la hora, el dibujo, los grados y la lluvia si la hay, y en azul desde el 40 %, como
+  las bandas del eje. Hoy arranca en la hora en curso. Solo los cuatro primeros días tienen horas; del
+  quinto en adelante, el sheet sale como antes. Es el mismo sheet que abre Inicio.
 ### Inicio
 
 Inicio contesta **"¿qué tenemos que saber hoy?"**, y de ahí salen casi todas sus reglas: **no
@@ -2656,13 +2672,15 @@ decidió, y lo que se descartó:
 - **Las filas de la compra y de las tareas miden lo que su botón de marcar, 44 px** (`py-0` en el
   móvil; el relleno de 4 y 12 px las dejaba en 52 y 68): con varias cosas apuntadas cada pixel de
   relleno se multiplica. Los botones de marcar siguen midiendo 44×44 (`e2e/movil.spec.ts`).
-- **El `+` abre un sheet** —«¿Qué quieres apuntar?»: un plan, una tarea o algo en la cesta— y cada
-  fila abre **el formulario que ya existe** (calendario, Tareas, cesta): apuntar desde Inicio no
+- **El `+` abre un sheet** —«¿Qué quieres apuntar?»: un plan o una tarea— y cada
+  fila abre **el formulario que ya existe** (calendario, Tareas): apuntar desde Inicio no
   tiene formularios propios. Es un sheet y no un menú flotante porque no se crean overlays propios.
   Va sin entrada de historial, como `MoreMenu`, porque cierra y abre otro sheet en el mismo
   instante. **El formulario del plan es uno solo para crear y para abrir**: dos `EventSheet` en la
-  misma página repetirían `#event-title`. Sin ninguna lista creada la fila de la compra no se
-  ofrece. **Vive arriba, a la derecha de la cabecera de la tarjeta de hoy** (24-12-2026, «da de alta muchas
+  misma página repetirían `#event-title`. **La compra no está en este menú** (28-12-2026): hubo una
+  tercera fila, «Algo en Compra», que apuntaba en la lista que la app elegía sola, y no gustaba que el
+  `+` de hoy decidiera la lista; la compra se apunta con el `+` de «Listas de casa», que dice en cuál cae.
+  **Vive arriba, a la derecha de la cabecera de la tarjeta de hoy** (24-12-2026, «da de alta muchas
   cosas»). Pasó un rato al rótulo de «Esta semana» (para no gastar una fila en el móvil) y volvió: con el
   saludo y el tiempo en una sola línea, el botón ya no cuesta una fila, porque en el móvil le roba su relleno
   a la tarjeta (`-my-2`: la cabecera crece 8 px). **El precio**: son 56 px menos de ancho, y a 390 px el tiempo con
@@ -2701,7 +2719,8 @@ leche?»— obligaba a abrirla. Ahora se ven **las tres primeras cosas de la ces
 misma a la que apunta el `+`, que se pasa desde `HomeView` y no se recalcula: un empate se rompería
 distinto— y el pliegue es un botón **«Ver todas las listas» con un chevron** (24-12-2026; antes decía «Y 10 más ·
 Farmacia, Casa», que se leía como una cifra suelta y no como un botón; el enlace del pie a la pantalla de Listas
-pasó a «Ir a Listas» para no repetir el texto). Siguen valiendo la regla de agosto (**ni total por cesta ni el
+pasó a «Ir a Listas» para no repetir el texto; **el 28-12-2026 se quitó**: en la cesta se ve lo que falta y
+se apunta, y Listas ya está en la barra de abajo). Siguen valiendo la regla de agosto (**ni total por cesta ni el
 nombre de la lista repetido**: la principal encabeza sus filas y abierto cada una va
 encima de lo suyo) y que el pliegue y el despliegue se toquen en el mismo sitio, **debajo**; antes
 el botón estaba arriba y saltaba al abrir. Sin nada que desplegar —todo a la vista y ninguna otra
@@ -2730,15 +2749,19 @@ en el calendario, que usa el mismo panel. Sustituye a «Mañana»,
 «Próximos días» y «Próxima semana», tres listas que había que leer enteras para saber cómo estaba la
 semana: en una rejilla se ve de un vistazo qué día está cargado y cuál está libre.
 
-- **Arranca en mañana, a cualquier hora**, y no en hoy: lo de hoy ya está arriba. Por eso se fue la regla
-  de que «Mañana» subiera de noche (`mananaVaPrimero`): la semana va **siempre** justo debajo de la
-  tarjeta, y la pregunta de al acostarse ya no necesita una hora de corte. Si el día elegido sale de la
-  ventana (pasa la medianoche con la pantalla abierta), vuelve a mañana.
+- **Arranca en hoy, sin repetir la tarjeta de arriba** (28-12-2026). Arrancó en mañana, porque lo de hoy
+  ya está arriba, y mañana salía marcado en la semana sin haberlo tocado nadie: se leía como si fuera hoy
+  («¿por qué sale en verde el día siguiente?»). Ahora el marcado es hoy y su detalle (`DayPanel` con
+  `sinLoDeHoy`) **no repite** lo que dice la tarjeta —planes, tareas con las atrasadas, cumpleaños— y se
+  queda con lo que ella no dice: el tiempo, los festivos y quién falta. Sin nada de eso no pone «Nada
+  apuntado», que sería falso. La semana va **siempre** justo debajo de la tarjeta (se fue la regla de que
+  «Mañana» subiera de noche, `mananaVaPrimero`). Si el día elegido sale de la ventana (pasa la medianoche
+  con la pantalla abierta), vuelve a hoy.
 - **El día elegido se lleva al calendario y se conserva al volver** (27-12-2026). El pie del detalle dice
   qué día abre —«Ver el sábado 20 en el calendario»— y lo abre en la vista Día con esa fecha
   (`/calendar?dia=…`, que `CalendarView` lee solo al montar y valida con `fechaDeFuera`); el `+` del
   calendario propone ese día. La elección vive en `sessionStorage` y no en `localStorage`: sobrevive a ir
-  y volver, pero abrir la app otro día empieza otra vez en mañana. «Ver calendario» de la tarjeta de hoy y la
+  y volver, pero abrir la app otro día empieza otra vez en hoy. «Ver calendario» de la tarjeta de hoy y la
   barra de navegación siguen abriendo la vista de siempre: no se cambia por dónde se entra normalmente.
 - **Son siete días desde hoy, no la semana natural**: un sábado sigue habiendo siete celdas, y la misma
   ventana móvil que el calendario en móvil. Desaparecieron `selectUpcomingEvents`, `partirPlanesProximos`
@@ -2983,14 +3006,20 @@ de pantalla, no la lógica.
 
 ### La portada
 
-**El producto se ve antes de pedir una cuenta.** La primera sección muestra el lema, una
-explicación concreta, el botón «Crear mi familia» y una captura real de Inicio. Después van las
-notas sobre lo que enseña, Listas y Calendario, el registro, la historia de Omar y las preguntas.
-Este orden se aplica tanto en móvil como en escritorio; en móvil la primera captura empieza
-dentro de la primera pantalla.
+**El producto se ve antes de pedir una cuenta.** La primera sección reúne el lema, la
+ilustración de la casa, una explicación concreta, «Crear mi familia» y `Ejemplo`. Este
+componente muestra una sola captura con su pie. Los botones «Hoy», «Compra» y «Calendario»
+indican la selección con `aria-pressed`. En móvil «Ver las pantallas» lleva a «Vista previa»
+(`#asi-se-ve`), que en escritorio está al lado del titular. Desde `lg` y hasta 900 px de alto,
+el pie aparece entre el selector y la imagen para que se lea al cambiar de vista.
+
+«Ampliar» y la propia captura abren un `BottomSheet` con la imagen seleccionada. La imagen
+ampliada mide al menos 480 px de ancho. En pantallas estrechas se desplaza dentro del panel.
+Al cerrar con Atrás, si el navegador deja el foco en el cuerpo de la página, `Ejemplo` lo
+devuelve al botón que abrió la ampliación.
 
 **El registro sigue en la propia portada.** «Crear mi familia» lleva al ancla `#entrar`, donde
-`AuthCard` abre en `signup`. Los enlaces «Ya tengo cuenta» llevan a `/auth/login`, que abre en
+`AuthCard` abre en `signup`. «Entrar» en la cabecera lleva a `/auth/login`, que abre en
 `signin` y también recibe invitaciones, confirmaciones y recuperación de contraseña. Ambos usan
 `src/components/auth/AuthCard.tsx`; no hay otra implementación ni se cambia la lógica de acceso.
 En la portada se monta una sola instancia, para conservar etiquetas e IDs únicos.
@@ -3001,14 +3030,14 @@ un mínimo de 44×44 px, salvo la excepción del correo inline en el texto perso
 
 La identidad sigue siendo la misma:
 
-- **El texto de Omar se conserva íntegro**, como reportaje, sin caja, foto ni firma a mano.
-  Va después del producto y el registro. Sus palabras no se reescriben ni se traducen sin él.
-- **Tres capturas reales**: las notas describen lo que se ve, como el pediatra de las 10:30.
+- **El texto de Omar se conserva íntegro**. Después del registro se ven la primera frase y
+  la autoría. «Leer la historia» despliega el resto. Sus palabras no se reescriben ni se traducen sin él.
+- **Tres capturas reales**. Los pies describen lo que se ve, como el pediatra de las 10:30.
   Se importan para que sus URLs cambien al regenerarlas. Inicio usa carga inmediata y prioridad
   alta porque ahora aparece en la primera pantalla.
 - **Fraunces** en titulares y texto personal; Nunito en los controles y en la app.
 - **Los títulos no llevan punto final**; lo comprueba `e2e/unit/portada-textos.spec.ts`.
-- **Seis preguntas abiertas**, sin secciones de funciones genéricas ni testimonios inventados.
+- **Seis preguntas desplegables**. Tanto la historia como las respuestas usan `details` y `summary`.
 
 En modo demo `AuthCard` muestra «Modo local activo» en lugar del formulario. La suite ordinaria
 comprueba el ancla, las capturas, el orden y el acceso a 1440 y 1023 px. Los controles y el
@@ -3053,7 +3082,7 @@ Para abrir `/en`, en este orden:
    igual que la portada. Y un enlace para cambiar de idioma en la barra.
 6. **Fuera de la página**: los papeles (`/privacidad`, `/terminos`, `/borrar-cuenta`), las
    plantillas de correo de Supabase (`scripts/gen-email-templates.py`; son una por proyecto, no
-   por idioma) y las capturas de "Así se ve", que enseñan la app en castellano.
+  por idioma) y las capturas de `Ejemplo`, que enseñan la app en castellano.
 
 ### La app en otro idioma
 

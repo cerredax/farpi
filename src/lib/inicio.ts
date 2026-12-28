@@ -43,15 +43,19 @@ export function diasDeLaSemanaDeInicio(ahora: Date): Date[] {
 }
 
 /**
- * El día que enseña el detalle de la semana de Inicio: el que se tocó, o **mañana** si no se ha tocado
+ * El día que enseña el detalle de la semana de Inicio: el que se tocó, o **hoy** si no se ha tocado
  * ninguno o si el tocado se ha salido de la ventana (la pantalla pasó la medianoche abierta).
+ *
+ * Fue mañana hasta el 28-12-2026: el detalle no repetía lo de la tarjeta de hoy, pero mañana salía marcado
+ * en la semana sin haberlo tocado nadie y se leía como si fuera hoy. Ahora arranca en hoy y el detalle de
+ * hoy se queda con lo que la tarjeta no dice (el tiempo, los festivos y quién falta; ver `DayPanel`).
  *
  * Lo leen dos: la semana, que pinta su detalle, y «Lo demás por hacer», que no repite lo que ese detalle ya
  * enseña (`tareasFueraDelDia`). Por eso vive aquí y no dentro de `SemanaDeInicio`.
  */
 export function diaElegidoDeLaSemana(ahora: Date, tocado: Date | null): Date {
   const dias = diasDeLaSemanaDeInicio(ahora)
-  return (tocado && dias.find(d => isSameDay(d, tocado))) || dias[1]
+  return (tocado && dias.find(d => isSameDay(d, tocado))) || dias[0]
 }
 
 /**

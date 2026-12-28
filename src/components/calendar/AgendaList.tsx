@@ -51,7 +51,7 @@ interface AgendaListProps {
   tasks?: Task[]
   /** El tiempo de cada día, por fecha. Sin él (o sin ciudad) las filas no llevan chip. */
   tiempo?: TiempoPorDia
-  /** El tiempo de cada hora (los tres primeros días): con él, un plan que cae en un tramo de lluvia lo avisa. */
+  /** El tiempo de cada hora (los cuatro primeros días): con él, un plan que cae en un tramo de lluvia lo avisa. */
   tiempoHoras?: TiempoPorHora
   onToggleTask?: (id: string) => void
   /** Abrir una tarea al tocar su título. */

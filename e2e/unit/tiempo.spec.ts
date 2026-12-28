@@ -10,6 +10,7 @@ import {
   estadoDelTiempo,
   horasDeDemo,
   horasDeDemoDe,
+  horasDeLaTira,
   leerCiudades,
   leerHoras,
   leerPrevision,
@@ -219,13 +220,13 @@ test.describe('leer el tiempo hora a hora', () => {
     ])
   })
 
-  test('solo se quedan las horas de los tres primeros días: de dieciséis días de horas, setenta y dos', () => {
-    expect(DIAS_CON_HORAS).toBe(3)
+  test('solo se quedan las horas de los cuatro primeros días: de dieciséis días de horas, noventa y seis', () => {
+    expect(DIAS_CON_HORAS).toBe(4)
     const horas = leerHoras(horasSeguidas(16))
-    expect(horas).toHaveLength(3 * 24)
-    expect([...new Set(horas.map(h => h.fecha))]).toEqual(['2026-12-23', '2026-12-24', '2026-12-25'])
+    expect(horas).toHaveLength(4 * 24)
+    expect([...new Set(horas.map(h => h.fecha))]).toEqual(['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'])
     expect(horas[0]).toMatchObject({ fecha: '2026-12-23', hora: 0 })
-    expect(horas.at(-1)).toMatchObject({ fecha: '2026-12-25', hora: 23 })
+    expect(horas.at(-1)).toMatchObject({ fecha: '2026-12-26', hora: 23 })
     // Y el número de días se puede pedir.
     expect(leerHoras(horasSeguidas(16), 1)).toHaveLength(24)
   })
@@ -266,6 +267,22 @@ test.describe('leer el tiempo hora a hora', () => {
     expect(mapa['2026-12-23'].map(h => h.hora)).toEqual([8, 10])
     expect(mapa['2026-12-24'].map(h => h.hora)).toEqual([7, 9])
     expect(mapa['2026-12-31']).toBeUndefined()
+  })
+})
+
+// La tira hora a hora del sheet del tiempo (28-12-2026): las horas del día, de 7 a 21, en orden y sin repetir.
+test.describe('la tira de horas del sheet del tiempo', () => {
+  const hora = (h: number, temp = 10): TiempoDeLaHora => ({ fecha: '2026-06-17', hora: h, codigo: 1, temp, lluvia: 0 })
+
+  test('se queda con las horas del día, de 7 a 21, en orden', () => {
+    const todas = Array.from({ length: 24 }, (_, h) => hora(23 - h))
+    expect(horasDeLaTira(todas).map(h => h.hora)).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21])
+  })
+
+  test('una hora repetida sale una vez (la primera), y sin horas no hay tira', () => {
+    expect(horasDeLaTira([hora(9, 12), hora(9, 30), hora(8)]).map(h => [h.hora, h.temp])).toEqual([[8, 10], [9, 12]])
+    expect(horasDeLaTira(undefined)).toEqual([])
+    expect(horasDeLaTira([hora(3), hora(23)])).toEqual([])
   })
 })
 
@@ -580,14 +597,14 @@ test.describe('el servidor pide el tiempo a Open-Meteo', () => {
     expect(falso.llamadas).toHaveLength(1)
   })
 
-  test('la previsión trae los días y las horas de los tres primeros, aunque Open-Meteo mande las de los dieciséis', async () => {
+  test('la previsión trae los días y las horas de los cuatro primeros, aunque Open-Meteo mande las de los dieciséis', async () => {
     const falso = falsearFetch(() => ok({ ...PREVISION_REAL, ...horasSeguidas(16) }))
     let prevision
     try {
       prevision = await pedirPrevision(40.42, -3.7)
     } finally { falso.restaurar() }
     expect(prevision.dias).toHaveLength(3)
-    expect(prevision.horas).toHaveLength(3 * 24)
+    expect(prevision.horas).toHaveLength(4 * 24)
   })
 
   test('si Open-Meteo no manda horas, los días se sirven igual y las horas quedan vacías', async () => {
@@ -606,7 +623,7 @@ test.describe('el servidor pide el tiempo a Open-Meteo', () => {
       const primera = await previsionDe(40.42, -3.7, 0)
       const segunda = await previsionDe(40.42, -3.7, 29 * MIN)
       expect(segunda).toEqual(primera)
-      expect(segunda.horas).toHaveLength(3 * 24)
+      expect(segunda.horas).toHaveLength(DIAS_CON_HORAS * 24)
       expect(falso.llamadas).toHaveLength(1)
     } finally { falso.restaurar() }
   })

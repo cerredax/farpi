@@ -4,7 +4,7 @@ import { CLAVE_DEMO, sembrarDemo } from './demo'
 import { elegirVista } from './vistas'
 import { event, task } from './unit/fixtures'
 import { es } from '../src/lib/i18n/es'
-import { CLAVE_TIEMPO_DE_EJEMPLO, cuandoLlueve, horasDeDemoDe, previsionDeDemo, resumenDeLluvia } from '../src/lib/tiempo'
+import { CLAVE_TIEMPO_DE_EJEMPLO, cuandoLlueve, estadoDelTiempo, horasDeDemoDe, LLUVIA_POR_HORAS, previsionDeDemo, resumenDeLluvia } from '../src/lib/tiempo'
 
 // La revisión de usabilidad del 27-12-2026, de punta a punta en modo demo: el día elegido en
 // el calendario, la cabecera que no se pierde al bajar, la casilla de las tareas y su
@@ -161,7 +161,11 @@ test.describe('las tareas se ven como tareas', () => {
   const desde: { donde: string; abrir: (page: Page) => Promise<void>; casilla: (page: Page) => ReturnType<Page['locator']> }[] = [
     {
       donde: 'Inicio',
-      abrir: async page => { await page.goto('/home') },
+      // La semana arranca en hoy (28-12-2026): se elige el jueves 18 para ver su detalle.
+      abrir: async page => {
+        await page.goto('/home')
+        await page.locator('#semana-de-inicio').getByRole('button', { name: /^jueves, 18 de junio/ }).click()
+      },
       casilla: page => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) })
         .getByRole('button', { name: 'Marcar "Llamar al seguro del coche" como completada' }),
     },
@@ -315,8 +319,70 @@ test.describe('el tiempo del día elegido', () => {
     await expect(hoja.locator('[data-plan-con-lluvia]')).toHaveText([t.coincideConLaLluvia('Reunión de vecinos', '18:30', t.tramo(17, 19))])
     await expect(hoja.locator('[data-ver-por-horas]')).toHaveAttribute('href', '/calendar?dia=2026-06-17&porHoras=1')
     await expect(hoja.locator('[data-ciudad-del-tiempo]')).toHaveAttribute('href', '/settings?seccion=casa')
+    // «El tiempo de Madrid, la ciudad de la casa · Se cambia en Ajustes» no sale en el móvil (28-12-2026).
+    await expect(hoja.locator('[data-ciudad-del-tiempo]')).toBeHidden()
     await page.keyboard.press('Escape')
     await expect(hoja).toHaveAttribute('inert', '')
+  })
+
+  // **El tiempo hora a hora, en el sheet del día** (28-12-2026): la semana del móvil no tiene sitio para decirlo en sus
+  // columnas, así que tocar el tiempo de un día lo enseña aquí, de 7 a 21, sin ir a la vista Día.
+  const tiraDe = (hoja: ReturnType<Page['getByRole']>) => hoja.getByRole('group', { name: t.horaAHora })
+  const leerTira = (hoja: ReturnType<Page['getByRole']>) => tiraDe(hoja).evaluate(caja => ({
+    desplazada: caja.scrollLeft,
+    seDesliza: caja.scrollWidth > caja.clientWidth,
+    izquierda: caja.getBoundingClientRect().left,
+    horas: [...caja.querySelectorAll<HTMLElement>('[data-hora-de-la-tira]')].map(el => ({
+      clave: el.getAttribute('data-hora-de-la-tira')!,
+      etiqueta: el.getAttribute('aria-label')!,
+      texto: el.innerText.replace(/\s+/g, ' ').trim(),
+      fondo: getComputedStyle(el).backgroundColor,
+      izquierda: el.getBoundingClientRect().left,
+    })),
+  }))
+
+  test('en la semana del móvil, tocar el tiempo de un día enseña su tiempo hora a hora', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/calendar')
+    await page.locator('[data-columna-pegada="2026-06-18"]').getByRole('button', { name: /^Elegir jueves, 18 de junio y ver su tiempo/ }).click()
+    const hoja = page.getByRole('dialog', { name: t.tituloDelDia('jueves 18') })
+    await expect(hoja).not.toHaveAttribute('inert', '')
+    await expect(tiraDe(hoja)).toBeVisible()
+
+    const tira = await leerTira(hoja)
+    const esperadas = horas.filter(h => h.fecha === '2026-06-18' && h.hora >= 7 && h.hora < 22)
+    expect(tira.horas.map(h => h.clave)).toEqual(esperadas.map(h => `2026-06-18T${String(h.hora).padStart(2, '0')}`))
+    for (const [i, h] of esperadas.entries()) {
+      const vista = tira.horas[i]
+      expect(vista.etiqueta).toBe(t.deLaHora(h.hora, t.estados[estadoDelTiempo(h.codigo)!.estado], h.temp, h.lluvia))
+      expect(vista.texto, `${h.hora} h`).toContain(`${h.hora} h`)
+      expect(vista.texto, `${h.hora} h`).toContain(`${h.temp}°`)
+      // El 0 % no se dice; lo demás, con su porcentaje, y lo que llueve sobre azul.
+      if (h.lluvia) expect(vista.texto, `${h.hora} h`).toContain(`${h.lluvia} %`)
+      else expect(vista.texto, `${h.hora} h`).not.toContain('%')
+      expect(vista.fondo === 'rgb(227, 238, 247)', `${h.hora} h ${h.lluvia} %`).toBe((h.lluvia ?? 0) >= LLUVIA_POR_HORAS)
+    }
+    // Otro día que no es hoy arranca en las 7, y la tira se desliza sin mover la página.
+    expect(tira.desplazada).toBe(0)
+    expect(tira.seDesliza).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+
+  test('el tiempo de hoy lleva la tira y arranca en la hora en curso', async ({ page }) => {
+    await preparar(page)
+    await page.goto('/home')
+    await page.locator('[data-ver-tiempo-de-hoy]').click()
+    const hoja = hojaDelTiempo(page)
+    await expect(tiraDe(hoja)).toBeVisible()
+    const tira = await leerTira(hoja)
+    // A las 9:40, la de las 9 es la primera a la vista (con 20 px de aire), y la de las 8 —la lluvia de la mañana— va en azul.
+    const nueve = tira.horas.find(h => h.clave === '2026-06-17T09')!
+    expect(tira.desplazada).toBeGreaterThan(0)
+    expect(nueve.izquierda - tira.izquierda).toBeCloseTo(20, 0)
+    const ocho = tira.horas.find(h => h.clave === '2026-06-17T08')!
+    expect(ocho.fondo).toBe('rgb(227, 238, 247)')
+    expect(ocho.texto).toContain('50 %')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 
   test('elegir mañana, abrir el tiempo de hoy y cerrarlo deja mañana elegido y la página donde estaba', async ({ page }) => {
@@ -368,9 +434,11 @@ test.describe('el tiempo del día elegido', () => {
   test('el detalle de la semana de Inicio usa las horas de cada día y no dice que faltan', async ({ page }) => {
     await preparar(page)
     await page.goto('/home')
-    await page.getByRole('button', { name: /^miércoles, 17 de junio/ }).click()
     const detalle = panel(page, '17 de junio')
+    // Hoy está elegido de entrada (28-12-2026).
     await expect(detalle.locator('[data-dia-del-panel]')).toContainText('Hoy')
+    // La línea de la ciudad del tiempo no sale en el móvil; desde `lg`, sí (al final).
+    await expect(detalle.locator('[data-ciudad-del-tiempo]')).toBeHidden()
     await expect(detalle.locator('[data-lluvia-del-dia]')).toHaveText(`· ${DOS_TRAMOS}`)
     await expect(detalle).not.toContainText(t.sinHorasAun)
     // Lo que se lee y lo que se oye dicen lo mismo: los dos tramos, no uno de 8 a 19.
@@ -381,6 +449,11 @@ test.describe('el tiempo del día elegido', () => {
     const delJueves = cuandoLlueve(resumenDeLluvia(horas.filter(h => h.fecha === '2026-06-18')), t)
     if (delJueves) await expect(panel(page, '18 de junio').locator('[data-lluvia-del-dia]')).toContainText(delJueves)
     await expect(panel(page, '18 de junio')).not.toContainText(t.sinHorasAun)
+
+    // En escritorio, la línea de la ciudad del tiempo de hoy sigue ahí.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.getByRole('button', { name: /^miércoles, 17 de junio/ }).click()
+    await expect(panel(page, '17 de junio').locator('[data-ciudad-del-tiempo]')).toBeVisible()
   })
 
   test('en Mes, el detalle usa las horas del día elegido y distingue sin lluvia, sin dato y sin horas', async ({ page }) => {
@@ -624,7 +697,7 @@ test.describe('de Inicio al calendario, con el día elegido', () => {
       // que se haya ido para que no deshaga la navegación de abajo (una persona no es tan rápida).
       await page.waitForFunction(() => !(history.state && 'farpiSheet' in history.state))
 
-      // Volver a Inicio por la barra de navegación: el detalle sigue en ese día y no vuelve a mañana. Con
+      // Volver a Inicio por la barra de navegación: el detalle sigue en ese día y no vuelve a hoy. Con
       // `dispatchEvent` porque en el servidor de desarrollo el indicador de Next tapa la esquina de Inicio.
       await page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Más', exact: true }) }).getByRole('link', { name: 'Inicio' }).dispatchEvent('click')
       await expect(page).toHaveURL(/\/home$/)

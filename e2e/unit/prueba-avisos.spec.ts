@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { enviarPruebaDeAviso } from '@/lib/prueba-avisos'
 import { probarAvisos } from '@/lib/push'
+import { avisoDelDia, cargaDelAviso } from '@/lib/reminders'
 
 const endpoint = 'https://fcm.googleapis.com/fcm/send/movil'
 const prueba = '10000000-0000-4000-8000-000000000001'
@@ -127,22 +128,41 @@ test('los avisos habituales siguen mostrándose sin generar confirmaciones de pr
   expect(worker.mensajes).toEqual([])
 })
 
-test('el resumen del día y el aviso de un plan llevan su emoji, y solo el resumen sustituye al anterior', async () => {
+test('el resumen de la mañana llega al móvil con el icono y las horas delante, sin banner', async () => {
   const mostrados: { titulo: string; opciones: Record<string, unknown> }[] = []
   const worker = prepararWorker(async (titulo, opciones) => { mostrados.push({ titulo, opciones }) })
-  await worker.push({ title: 'Martes 15', body: 'Dentista, a las 16:30.', url: '/home', tipo: 'dia' })
-  await worker.push({ title: 'Martes 15', body: 'Hoy Leo cumple 5 años.', url: '/home', tipo: 'cumple' })
+  const resumen = avisoDelDia({
+    felicitacion: '',
+    planes: [
+      { titulo: 'Reunión de vecinos', empiezaEn: '2026-06-17T16:30:00Z' },
+      { titulo: 'Pediatra de Cris', empiezaEn: '2026-06-17T08:30:00Z' },
+    ],
+    tareas: 2,
+    documentosVencidos: 0,
+    documentosPorVencer: 0,
+  }, new Date('2026-06-17T05:00:00Z'), 'Europe/Madrid')
+  const carga = { ...resumen, url: '/home', tipo: 'dia' as const }
+  await worker.push(cargaDelAviso(carga, false))
+  await worker.push({ title: 'Hoy · Miércoles 17', body: 'Hoy Leo cumple 5 años.', url: '/home', tipo: 'cumple' })
   await worker.push({ title: 'Dentista', body: 'En 30 minutos, a las 16:30.', url: '/calendar', tipo: 'evento' })
   await worker.push({ title: 'Prueba de avisos', url: '/settings?seccion=cuenta' })
+  await worker.push(cargaDelAviso(carga, true))
 
-  expect(mostrados.map(m => m.titulo)).toEqual(['☀️ Martes 15', '🎂 Martes 15', '⏰ Dentista', 'Prueba de avisos'])
-  for (const resumen of mostrados.slice(0, 2)) {
-    expect(resumen.opciones).toMatchObject({ tag: 'farpi-dia', renotify: true, icon: '/icon-192.png', image: '/aviso-banner.png' })
+  expect(mostrados.map(m => m.titulo)).toEqual(['Hoy · Miércoles 17', '🎂 Hoy · Miércoles 17', '⏰ Dentista', 'Prueba de avisos', 'Farpi'])
+  expect(mostrados[0].opciones).toMatchObject({
+    body: '10:30 Pediatra de Cris · 18:30 Reunión de vecinos · 2 tareas pendientes',
+    icon: '/icon-192.png',
+    badge: '/icon-badge-96.png',
+    data: { url: '/home' },
+  })
+  expect(mostrados[4].opciones.body).toBe('Tienes un recordatorio de Farpi.')
+  for (const aviso of mostrados) expect(aviso.opciones.image).toBeUndefined()
+  for (const aviso of mostrados.slice(0, 2)) {
+    expect(aviso.opciones).toMatchObject({ tag: 'farpi-dia', renotify: true })
   }
-  // Dos planes a la misma hora no pueden taparse entre sí, y van sin imagen.
+  // Dos planes a la misma hora no pueden taparse entre sí.
   for (const suelto of mostrados.slice(2)) {
     expect(suelto.opciones.tag).toBeUndefined()
-    expect(suelto.opciones.image).toBeUndefined()
   }
 })
 

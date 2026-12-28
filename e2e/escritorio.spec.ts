@@ -106,6 +106,24 @@ test.describe('escritorio a 1440 px', () => {
     await expect(page.locator('#entrar').getByText('Crea tu cuenta', { exact: true })).toBeInViewport()
   })
 
+  test('la portada deja leer el ejemplo en un portátil y permite ampliarlo con teclado', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Compra', exact: true }).click()
+    const pie = page.locator('#asi-se-ve figcaption')
+    await expect(pie).toContainText('café y leche')
+    await expect(pie).toBeInViewport({ ratio: 1 })
+
+    const ampliar = page.getByRole('button', { name: 'Ampliar', exact: true })
+    await ampliar.press('Enter')
+    const panel = page.getByRole('dialog', { name: 'Compra · Vista ampliada' })
+    await expect(panel).toBeFocused()
+    await expect(panel.getByRole('img', { name: /Pantalla de Listas/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveAttribute('inert', '')
+    await expect(ampliar).toBeFocused()
+  })
+
   // Ajustes fue la última pantalla atada a `max-w-lg`: 512 px de contenido en
   // medio de 1440 con una fila de pastillas encima. Ahora las secciones son
   // columna y el contenido ocupa lo que le toca.

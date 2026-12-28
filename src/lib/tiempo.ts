@@ -43,11 +43,15 @@ export interface TiempoDelDia {
 }
 
 /**
- * Cuántos días llevan el tiempo **hora a hora**: hoy y los dos siguientes. Más allá la
+ * Cuántos días llevan el tiempo **hora a hora**: hoy y los tres siguientes. Más allá la
  * previsión por horas se afina poco (un 2 % a las 17 h del día 9 no dice nada que no
  * diga ya el día entero), así que el resto de la quincena se queda con su resumen.
+ *
+ * Fueron tres hasta el 28-12-2026; el cuarto se añadió a sabiendas de que a cuatro días
+ * la hora exacta de la lluvia acierta menos: sirve para ver venir el fin de semana desde
+ * el jueves. Open-Meteo da las horas de los dieciséis días, así que es solo este número.
  */
-export const DIAS_CON_HORAS = 3
+export const DIAS_CON_HORAS = 4
 
 /** Lo que se sabe de una hora. `fecha` es la del lugar, igual que en `TiempoDelDia`. */
 export interface TiempoDeLaHora {
@@ -237,7 +241,7 @@ const MARCA_DE_HORA = /^(\d{4}-\d{2}-\d{2})T(\d{2}):00$/
 
 /**
  * Las horas de la respuesta de Open-Meteo (`hourly=…`), **solo las de los primeros
- * `dias` días** (hoy y los dos siguientes): el servidor pide los dieciséis, que es lo
+ * `dias` días** (hoy y los tres siguientes): el servidor pide los dieciséis, que es lo
  * único que admite, y aquí se recorta para no llevar al navegador lo que no se va a
  * pintar.
  *
@@ -285,6 +289,19 @@ export const LLUVIA_POR_HORAS = 40
 
 /** Las horas que se miran para decir cuándo llueve: las del día, no la madrugada. */
 const HORAS_DE_DIA = { desde: 7, hasta: 22 }
+
+/**
+ * **Las horas de la tira del sheet del tiempo** (28-12-2026): las del día —de las 7 a las 21, las mismas
+ * que miran los tramos de lluvia—, una vez cada una y en orden. Es lo que se enseña hora a hora al tocar
+ * el tiempo de un día en la semana del móvil o en Inicio, sin ir a la vista Día. Sin horas, `[]`.
+ */
+export function horasDeLaTira(horas: TiempoDeLaHora[] | undefined): TiempoDeLaHora[] {
+  const vistas = new Set<number>()
+  return (horas ?? [])
+    .filter(h => h.hora >= HORAS_DE_DIA.desde && h.hora < HORAS_DE_DIA.hasta)
+    .sort((a, b) => a.hora - b.hora)
+    .filter(h => !vistas.has(h.hora) && vistas.add(h.hora))
+}
 
 /** Un tramo de horas seguidas con lluvia: `desde` es la primera hora y `hasta` la hora en que acaba. */
 export interface TramoDeLluvia {

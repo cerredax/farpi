@@ -376,6 +376,9 @@ export const calendario = {
     /** Un plan con hora que cae en un tramo de lluvia: «Reunión de vecinos, a las 18:30, coincide con la lluvia de 17 a 19 h». */
     coincideConLaLluvia: (titulo: string, hora: string, cuando: string) => `${titulo}, a las ${hora}, coincide con la lluvia ${cuando}`,
     verPorHoras: 'Ver por horas',
+    /** La tira del sheet del tiempo con cada hora del día (28-12-2026): su nombre para el lector, y la hora en corto. */
+    horaAHora: 'Hora a hora',
+    horaCorta: (hora: number) => `${hora} h`,
     /** El día de la cabecera pegada de la semana, cuando tiene tiempo: lo elige y enseña su tiempo entero. `dia`: «miércoles, 17 de junio». */
     verTiempoDe: (dia: string) => `Elegir ${dia} y ver su tiempo`,
     /** Junto a un plan de la agenda cuya hora pisa un tramo de lluvia (solo con las horas del día). */

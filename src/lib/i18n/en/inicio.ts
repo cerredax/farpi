@@ -23,7 +23,6 @@ export const inicio: typeof es = {
     titulo: 'What do you want to add?',
     plan: 'A plan',
     tarea: 'A task',
-    enCesta: (cesta: string) => `Something on ${cesta}`,
   },
 
   planesDeHoy: 'Today’s plans',
@@ -83,7 +82,6 @@ export const inicio: typeof es = {
     vacia: 'The basket is empty, for now',
     apuntarEn: (cesta: string) => `Add something to ${cesta}`,
     apuntarEnLaLista: 'Add something to the list',
-    verTodas: 'Go to Lists',
     verLoQueFalta: 'See everything that is needed',
     vaA: (cesta: string) => `It goes to ${cesta}, the list with the most things needed. To choose another, “See everything that is needed”.`,
     yaTeneis: (texto: string) => `You've got "${texto}", remove it from what's missing`,

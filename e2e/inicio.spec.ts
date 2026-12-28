@@ -63,9 +63,10 @@ test.describe('en el móvil (390 px)', () => {
     await page.goto('/home')
     await expect(titulo).toBeVisible()
 
-    // Ni la tarjeta ni nada de la pantalla la repite: la fecha estaba una vez, en la cabecera. Fuera de los sheets
-    // cerrados: el de apuntar dice en su pie a qué día va («Se apunta el miércoles 17 de junio»), y no se ve.
-    await expect(page.locator('main').getByText('17 de junio').and(page.locator(':not([role="dialog"] *)'))).toHaveCount(0)
+    // La tarjeta no la repite: la fecha estaba una vez, en la cabecera. Fuera de los sheets cerrados —el de apuntar
+    // dice en su pie a qué día va («Se apunta el miércoles 17 de junio»), y no se ve— y de «Esta semana», que desde el
+    // 28-12-2026 arranca en hoy y su detalle lleva el rótulo del día como el de cualquier otro («Hoy · Miércoles…»).
+    await expect(page.locator('main').getByText('17 de junio').and(page.locator(':not([role="dialog"] *):not(#semana-de-inicio *)'))).toHaveCount(0)
     expect(await sinDesbordar(page)).toBe(true)
   })
 
@@ -241,19 +242,32 @@ test.describe('en el móvil (390 px)', () => {
     await expect(linea).not.toContainText(' en ')
   })
 
-  // Lo que viene es una semana (24-12-2026): siete celdas desde hoy y el detalle del día elegido debajo, que arranca en
-  // mañana **a cualquier hora**. Sustituye a las tres cajas de «Mañana», «Próximos días» y «Próxima semana», y a la regla de
-  // que «Mañana» subiera de noche: ahora la semana va siempre justo debajo de lo de hoy.
+  // Lo que viene es una semana (24-12-2026): siete celdas desde hoy y el detalle del día elegido debajo. Sustituye a las
+  // tres cajas de «Mañana», «Próximos días» y «Próxima semana», y a la regla de que «Mañana» subiera de noche: ahora la
+  // semana va siempre justo debajo de lo de hoy. **Arranca en hoy** (28-12-2026; fue mañana), y el detalle de hoy no
+  // repite lo que ya dice la tarjeta de arriba: ni planes, ni tareas, ni cumpleaños. Sí quien falta, que la tarjeta no dice.
   test.describe('la semana de Inicio', () => {
     const manana = event({ id: 'manana-demo', title: 'Dentista de Javi', start_at: '2026-06-18T09:00:00' })
+    const fuera = event({ id: 'fuera-hoy', kind: 'vacaciones', title: 'Vacaciones', all_day: true, member_id: 'm1', start_at: '2026-06-16T00:00:00', end_at: '2026-06-19T23:59:00' })
     const semana = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) })
 
     for (const hora of ['14:00', '19:30', '21:00']) {
-      test(`a las ${hora} arranca en mañana y enseña sus planes, justo debajo de la tarjeta de hoy`, async ({ page }) => {
-        await sembrarDemo(page, { events: [...db.events, manana] })
+      test(`a las ${hora} arranca en hoy sin repetir la tarjeta, justo debajo de ella; mañana, a un toque`, async ({ page }) => {
+        await sembrarDemo(page, { events: [...db.events, manana, fuera] })
         await page.clock.setFixedTime(A_LAS(hora))
         await page.goto('/home')
         await expect(page.getByRole('heading', { name: 'Esta semana' })).toHaveCount(1)
+        const celdas = semana(page).locator('button[aria-pressed]:not([data-casilla-tarea])')
+        await expect(celdas.first()).toHaveAttribute('aria-pressed', 'true')
+        const deHoy = semana(page).getByRole('region', { name: 'Qué hay el 17 de junio' })
+        await expect(deHoy.locator('[data-dia-del-panel]')).toContainText('Hoy')
+        // Lo de la tarjeta no se repite: ni los planes, ni las tareas, ni un «Nada apuntado» que sería falso.
+        await expect(deHoy).not.toContainText('Pediatra de Cris')
+        await expect(deHoy).not.toContainText('Dar la vitamina a Cris')
+        await expect(deHoy).not.toContainText(es.calendario.panelDelDia.nadaApuntado)
+        // Quien falta sí, que la tarjeta no lo dice.
+        await expect(deHoy.locator('[data-ausencias-del-dia]')).toContainText('Vacaciones')
+        await celdas.nth(1).click()
         const detalle = semana(page).getByRole('region', { name: 'Qué hay el 18 de junio' })
         await expect(detalle).toContainText('Dentista de Javi')
         // Las cajas de antes ya no existen.
@@ -275,7 +289,7 @@ test.describe('en el móvil (390 px)', () => {
       await expect(celdas).toHaveCount(7)
       await expect(celdas.first()).toHaveAttribute('aria-label', /miércoles, 17 de junio/)
       await expect(celdas.last()).toHaveAttribute('aria-label', /martes, 23 de junio/)
-      await expect(celdas.nth(1)).toHaveAttribute('aria-pressed', 'true')
+      await expect(celdas.first()).toHaveAttribute('aria-pressed', 'true')
 
       await celdas.nth(2).click()
       await expect(celdas.nth(2)).toHaveAttribute('aria-pressed', 'true')
@@ -288,6 +302,7 @@ test.describe('en el móvil (390 px)', () => {
       await sembrarDemo(page, { events: [...db.events, manana] })
       await page.clock.setFixedTime(A_LAS('14:00'))
       await page.goto('/home')
+      await semana(page).locator('button[aria-pressed]:not([data-casilla-tarea])').nth(1).click()
       await semana(page).getByRole('region', { name: 'Qué hay el 18 de junio' }).getByText('Dentista de Javi').click()
       await expect(page.getByRole('dialog', { name: 'Editar lo apuntado' })).toBeVisible()
     })
@@ -312,7 +327,12 @@ test.describe('en el móvil (390 px)', () => {
     const semana = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Esta semana' }) })
     const resto = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Lo demás por hacer' }) })
 
-    // De partida está elegido mañana, el 18: sus dos tareas van arriba y no debajo.
+    // De partida está elegido hoy, cuyas tareas van en la tarjeta: abajo no falta nada y no hay línea.
+    await expect(resto.locator('li').filter({ hasText: 'Llamar al seguro del coche' })).toContainText('18 jun')
+    await expect(resto.locator('[data-en-la-semana]')).toHaveCount(0)
+
+    // Con el jueves 18 elegido, sus dos tareas van arriba y no debajo.
+    await semana.locator('button[aria-pressed]').nth(1).click()
     await expect(semana.getByRole('region', { name: 'Qué hay el 18 de junio' })).toContainText('Llamar al seguro del coche')
     await expect(resto.locator('li').filter({ hasText: 'Llamar al seguro del coche' })).toHaveCount(0)
     await expect(resto.locator('li').filter({ hasText: 'Poner una lavadora' })).toHaveCount(0)
@@ -348,6 +368,10 @@ test.describe('en el móvil (390 px)', () => {
     const verTodo = seccion.getByRole('link', { name: 'Ver todo lo que falta' })
     await expect(verTodo).toHaveAttribute('href', '/lists?vista=falta')
 
+    // Sin «Ir a Listas» (28-12-2026): aquí se ve lo que falta y se apunta; Listas está en la barra de abajo.
+    await expect(seccion.getByRole('link')).toHaveCount(1)
+    await expect(seccion.getByRole('link', { name: 'Ir a Listas' })).toHaveCount(0)
+
     // Marcar sin abrir nada: la fila se va y el enlace sigue ahí.
     await seccion.getByRole('button', { name: 'Ya tenéis "Detergente", quitar de lo que falta' }).click()
     await expect(seccion.getByText('Detergente')).toHaveCount(0)
@@ -372,12 +396,13 @@ test.describe('en el móvil (390 px)', () => {
       return menu
     }
 
-    test('ofrece un plan, una tarea y algo de la compra', async ({ page }) => {
+    // Sin la compra (28-12-2026): apuntaba en la lista que la app elegía sola, y la compra ya tiene su `+` en la cesta.
+    test('ofrece un plan y una tarea, y no la compra', async ({ page }) => {
       await page.goto('/home')
       const menu = await abrirMenu(page)
-      await expect(menu.getByRole('button', { name: 'Un plan' })).toBeVisible()
-      await expect(menu.getByRole('button', { name: 'Una tarea' })).toBeVisible()
-      await expect(menu.getByRole('button', { name: 'Algo en Compra' })).toBeVisible()
+      // Las filas del menú: los botones con texto (el otro del sheet es «Cerrar», solo con su icono).
+      await expect(menu.getByRole('button').filter({ hasText: /\S/ })).toHaveText(['Un plan', 'Una tarea'])
+      await expect(menu.getByRole('button', { name: /^Algo en/ })).toHaveCount(0)
     })
 
     test('un plan apuntado desde aquí sale en la tarjeta, es el siguiente y se guarda', async ({ page }) => {
@@ -416,12 +441,11 @@ test.describe('en el móvil (390 px)', () => {
       expect(tareas.some(t => t.title === 'Llevar el coche al taller')).toBe(true)
     })
 
-    test('algo para la compra va a la cesta de la vista, lo dice, y sale en «Lo que falta»', async ({ page }) => {
+    test('algo para la compra, desde el `+` de la cesta, va a la cesta de la vista, lo dice, y sale en «Lo que falta»', async ({ page }) => {
       await page.goto('/home')
       const seccion = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Listas de casa' }) })
 
-      const menu = await abrirMenu(page)
-      await menu.getByRole('button', { name: 'Algo en Compra' }).click()
+      await seccion.getByRole('button', { name: 'Apuntar algo en Compra' }).click()
       await expect(page.getByRole('dialog', { name: 'Añadir a Compra' })).toBeVisible()
       // Por qué a esa lista, a la vista y no solo para un lector de pantalla.
       await expect(page.locator('[data-aviso-destino]')).toHaveText('Va a Compra, la lista con más cosas pendientes. Para elegir otra, «Ver todo lo que falta».')
@@ -434,15 +458,6 @@ test.describe('en el móvil (390 px)', () => {
       await expect(page.locator('[data-grupo-lista="l1"]').getByText('Pilas AAA')).toBeVisible()
       const cosas = await cuantoQuedaGuardado(page, 'listItems') as { text: string; list_id: string }[]
       expect(cosas.find(c => c.text === 'Pilas AAA')?.list_id).toBe('l1')
-    })
-
-    test('sin ninguna lista creada no se ofrece lo de la compra', async ({ page }) => {
-      await sembrarDemo(page, { lists: [], listItems: [] })
-      await page.goto('/home')
-      const menu = await abrirMenu(page)
-      await expect(menu.getByRole('button', { name: 'Un plan' })).toBeVisible()
-      await expect(menu.getByRole('button', { name: 'Una tarea' })).toBeVisible()
-      await expect(menu.getByRole('button', { name: /^Algo en/ })).toHaveCount(0)
     })
   })
 

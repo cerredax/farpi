@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { ChevronRight, Mic, Plus } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { HomeSection } from '@/components/ui/HomeSection'
-import { SectionLink } from '@/components/ui/SectionLink'
 import { CircleCheck } from '@/components/ui/CircleCheck'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ROUTES } from '@/lib/constants'
@@ -95,6 +94,9 @@ function FilaDeCompra({ item, onToggle }: { item: PendingItem; onToggle: (id: st
  * principal**, marcables, y debajo «Ver todo lo que falta», que abre Listas con
  * lo pendiente de todas agrupado por lista (27-12-2026).
  *
+ * **Sin «Ir a Listas»** (28-12-2026): aquí se hacen dos cosas, ver lo que falta y apuntar (el `+` y el
+ * dictado). El pie que abría Listas sin más repetía la pestaña de la barra de abajo.
+ *
  * Antes plegado se enseñaban solo los nombres de las cestas ("Casa", "Compra"…):
  * decía *dónde* faltaba algo pero no *qué*, y la pregunta de la puerta del súper
  * —«¿hace falta leche?»— obligaba a desplegar. Ahora lo que falta se lee y se marca
@@ -133,9 +135,6 @@ export const PendingItems = memo(function PendingItems({ items, onToggle, onAdd,
           )}
         </span>
       )}
-      footer={
-        <SectionLink href="/lists">{t.inicio.cesta.verTodas}</SectionLink>
-      }
     >
       {cestaPrincipal && (
         <div>

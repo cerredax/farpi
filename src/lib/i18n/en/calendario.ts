@@ -298,6 +298,8 @@ export const calendario: typeof es = {
     coincidenPlanes: (n: number) => `Overlaps with ${n} plans`,
     coincideConLaLluvia: (titulo: string, hora: string, cuando: string) => `${titulo}, at ${hora}, overlaps the rain (${cuando})`,
     verPorHoras: 'See it hour by hour',
+    horaAHora: 'Hour by hour',
+    horaCorta: (hora: number) => `${hora}:00`,
     verTiempoDe: (dia: string) => `Choose ${dia} and see its weather`,
     posibleLluvia: 'Possible rain',
     lluviaALaHora: (porcentaje: number, hora: string) => `Possible rain · ${porcentaje} % at ${hora}`,

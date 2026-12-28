@@ -54,7 +54,7 @@ for (const [idioma, textos] of IDIOMAS) {
         textos.historia.frase,
         textos.capturas.titulo,
         textos.preguntas.titulo,
-        ...textos.capturas.inicio.notas.map(n => n.titulo),
+        textos.capturas.inicio.titulo,
         textos.capturas.listas.titulo,
         textos.capturas.calendario.titulo,
       ]

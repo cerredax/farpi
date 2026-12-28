@@ -17,13 +17,11 @@
  * escribe tal cual, «Farpi»: el componente lo reconoce dentro de cualquier frase
  * y lo marca solo.
  *
- * Y una que no vigila nadie: **lo que se dice de una captura es lo que se ve en
- * ella**. Las notas nombran el pediatra de las 10:30 y la vitamina de Cris, no
- * "gestiona tus citas". Si se regeneran las capturas y cambia lo que enseñan,
- * cambian las notas.
+ * Cada pie describe lo que se ve en su captura. Si al regenerarlas cambia
+ * el ejemplo, hay que revisar el pie y el texto alternativo.
  */
 
-type Texto = { titulo: string; texto: string }
+type Ejemplo = { titulo: string; texto: string; alt: string }
 
 export type TextosPortada = {
   /**
@@ -38,27 +36,26 @@ export type TextosPortada = {
   titular: string
   entradilla: string
   acciones: { crear: string; entrar: string; ver: string }
-  registro: { titulo: string; texto: string }
-  proximamentePlay: string
+  registro: { texto: string; instalacion: string }
   /** El enlace a la ficha de Google Play, cuando ya está publicada. */
   disponiblePlay: string
   /** El texto de Omar, contado como un reportaje: su primera frase en grande y el resto en columna. */
   historia: {
     frase: string
     autor: string
+    leer: string
     parrafos: string[]
     /** Va delante del correo de contacto, que el componente pone como enlace. */
     sugerencias: string
   }
   capturas: {
     titulo: string
-    entradilla: string
-    /** La de Inicio, en grande y con una nota por cada parte de la pantalla. */
-    inicio: { alt: string; notas: Texto[] }
-    listas: Texto & { alt: string }
-    calendario: Texto & { alt: string }
-    /** Lo que la app lleva y las capturas no enseñan. */
-    ademas: string
+    vistaPrevia: string
+    ampliar: string
+    ampliada: string
+    inicio: Ejemplo
+    listas: Ejemplo
+    calendario: Ejemplo
   }
   preguntas: {
     titulo: string
@@ -75,22 +72,19 @@ export type TextosPortada = {
 export const PORTADA_ES: TextosPortada = {
   idioma: 'es',
   irAlInicio: 'Farpi, inicio',
-  // El titular es también el lema de la marca: está en el aviso de las siete,
-  // en `gen-capturas.mjs` y en los papeles. Cambiarlo aquí no
-  // es cambiar un texto. Y va igual en `LoginHero`: si se toca uno, el otro.
-  titular: 'Qué tenemos que saber hoy en casa',
+  // El lema de la marca, aquí en forma de pregunta.
+  titular: '¿Qué tenemos que saber hoy en casa?',
   entradilla:
-    'Farpi es una app para organizar la familia. Compartid el calendario, las tareas, la compra y los gastos de casa.',
+    'Farpi es la app familiar para compartir la agenda, las tareas y la compra. Si apuntas que falta leche, todos lo veis en la lista.',
   acciones: {
     crear: 'Crear mi familia',
-    entrar: 'Ya tengo cuenta',
-    ver: 'Ver cómo es',
+    entrar: 'Entrar',
+    ver: 'Ver las pantallas',
   },
   registro: {
-    titulo: 'Un espacio para vuestra casa',
-    texto: 'Empieza con tu cuenta e invita a los demás. Todos veis lo mismo y lo que hay que recordar deja de estar en la cabeza de uno solo.',
+    texto: 'Después podrás invitar a tu familia por correo.',
+    instalacion: 'Puedes usar Farpi en el navegador o instalarla en Android.',
   },
-  proximamentePlay: 'Próximamente en Google Play',
   disponiblePlay: 'Descárgala en Google Play',
   /**
    * El texto de Omar, y el único sitio de la página donde no habla la app.
@@ -119,6 +113,7 @@ export const PORTADA_ES: TextosPortada = {
   historia: {
     frase: 'Desde que nació mi hija creo que perdí memoria',
     autor: 'Omar García Carballo, septiembre de 2026',
+    leer: 'Leer la historia',
     parrafos: [
       'Eso, unido a la cantidad de cosas pequeñas que hay que tener presentes cada día y al cambio que supone un hijo en tu vida, me hizo sentir que necesitaba un poco de organización: que ya no valía lo de antes.',
       'Lo que pretendía era tener un sitio de familia donde los dos viéramos lo mismo sin tener que preguntárnoslo. Así surgió este proyecto personal, que se llama Farpi en honor a un juego de palabras con los apellidos de mi hija.',
@@ -128,41 +123,29 @@ export const PORTADA_ES: TextosPortada = {
     sugerencias: 'Cualquier sugerencia es bienvenida:',
   },
   capturas: {
-    titulo: 'Lo que ves al abrirla',
-    entradilla: 'Son pantallas de la app de verdad, con la familia de ejemplo que trae.',
+    titulo: 'Pantallas de ejemplo de Farpi',
+    vistaPrevia: 'Vista previa',
+    ampliar: 'Ampliar',
+    ampliada: 'Vista ampliada',
     // `alt` empieza por «Pantalla de Inicio»: `e2e/smoke.spec.ts` la busca así.
     inicio: {
+      titulo: 'Hoy',
       alt: 'Pantalla de Inicio en Farpi, con las citas, las tareas y las comidas de hoy',
-      notas: [
-        {
-          titulo: 'Lo que hay apuntado hoy',
-          texto: 'El pediatra a las diez y media y la reunión de vecinos a las seis y media, sin abrir el calendario.',
-        },
-        {
-          titulo: 'Lo que falta por hacer',
-          texto: 'Darle la vitamina a Cris y escanear el contrato de la luz. Quien lo hace, lo marca, y los demás ya no tienen que preguntar.',
-        },
-        {
-          titulo: 'Qué se come',
-          texto: 'El desayuno, la comida y la cena de hoy, y lo que le ponen en el comedor.',
-        },
-      ],
+      texto: 'El pediatra a las 10:30, la vitamina de Cris y el menú de hoy, todo a la vista.',
     },
     listas: {
-      titulo: 'La compra',
-      texto: 'Cada lista dice lo que falta: en la compra, el café y la leche; en la farmacia, el suero. Lo que apunta uno les sale a los demás.',
+      titulo: 'Compra',
+      texto: 'En la compra faltan café y leche. En la farmacia, suero. Cada lista se comparte con la familia.',
       alt: 'Pantalla de Listas en Farpi, con lo que falta en cada lista',
     },
     calendario: {
-      titulo: 'El mes',
-      texto: 'Un punto en cada día que tiene algo. Tocas uno y debajo sale lo de ese día, con quién va.',
+      titulo: 'Calendario',
+      texto: 'El 17 hay dos citas y dos tareas. María da la vitamina a Cris y Carlos escanea el contrato.',
       alt: 'Pantalla del mes en Farpi, con el 17 de junio marcado y sus planes debajo',
     },
-    ademas:
-      'Además lleva las comidas de la semana, el dinero del mes, las notas de casa y los documentos, que se quedan en vuestro propio Google Drive.',
   },
   preguntas: {
-    titulo: 'Antes de apuntaros',
+    titulo: 'Preguntas frecuentes',
     // Contestan como una persona, y solo a lo que se pregunta de verdad. La mejor
     // fuente son las que le hacen a Omar quienes la ven por primera vez.
     lista: [

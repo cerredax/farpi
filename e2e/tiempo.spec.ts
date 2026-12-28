@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { elegirVista } from './vistas'
 import { db } from '../src/lib/store/db'
-import { CLAVE_TIEMPO_DE_EJEMPLO, estadoDelTiempo, horasDeDemo, horasDeDemoDe, LLUVIA_QUE_SE_DICE, lluviaDelEje, previsionDeDemo, resumenDeLluvia, tramosDeLluvia, type TiempoDeLaHora, type TiempoDelDia } from '../src/lib/tiempo'
+import { CLAVE_TIEMPO_DE_EJEMPLO, DIAS_CON_HORAS, estadoDelTiempo, horasDeDemo, horasDeDemoDe, LLUVIA_QUE_SE_DICE, lluviaDelEje, previsionDeDemo, resumenDeLluvia, tramosDeLluvia, type TiempoDeLaHora, type TiempoDelDia } from '../src/lib/tiempo'
 import { es } from '../src/lib/i18n/es'
 import { CLAVE_DEMO, sembrarDemo } from './demo'
 
@@ -51,12 +51,12 @@ async function sinDesbordar(page: Page) {
 }
 
 /**
- * En la vista Día, el tiempo de cada hora va **plegado** (27-12-2026) y se despliega con «Por horas»,
- * en la línea del día. Los tests que miden el canal con el tiempo dentro lo despliegan primero.
+ * En la vista Día, el tiempo de cada hora va **desplegado de entrada** (28-12-2026; fue plegado desde el
+ * 27-12-2026) y se pliega con «Por horas», en la línea del día. Los tests que miden el canal con el tiempo
+ * dentro lo comprueban primero, sin tocarlo.
  */
 async function desplegarPorHoras(page: Page) {
   const boton = page.getByRole('button', { name: es.calendario.tiempo.porHoras })
-  await boton.click()
   await expect(boton).toHaveAttribute('aria-expanded', 'true')
 }
 
@@ -375,7 +375,7 @@ test('en la vista Día, cada hora lleva su tiempo y su porcentaje de lluvia, y d
   expect(await lasQueSePisanEnElCanal(page)).toEqual([])
 })
 
-test('en la vista Día, el tiempo de cada hora va plegado: la lluvia en bandas y lo demás a un toque', async ({ page }) => {
+test('en la vista Día, el tiempo de cada hora va desplegado de entrada; plegado, la lluvia sigue en bandas', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
@@ -383,8 +383,14 @@ test('en la vista Día, el tiempo de cada hora va plegado: la lluvia en bandas y
   const canal = () => page.locator('[data-eje] span', { hasText: '07:00' }).first()
     .evaluate(el => el.parentElement!.getBoundingClientRect().width)
 
-  // Plegado: el canal es el de siempre y no dice el tiempo de cada hora.
+  // De entrada, desplegado: el canal es ancho y dice el tiempo de cada hora (28-12-2026).
   const boton = page.getByRole('button', { name: es.calendario.tiempo.porHoras })
+  await expect(boton).toHaveAttribute('aria-expanded', 'true')
+  await expect.poll(() => page.locator('[data-eje] [data-tiempo-hora]').count()).toBeGreaterThanOrEqual(15)
+  expect(await canal()).toBeCloseTo(104, 0)
+
+  // Plegado: el canal es el de siempre y no dice el tiempo de cada hora.
+  await boton.click()
   await expect(boton).toHaveAttribute('aria-expanded', 'false')
   await expect(page.locator('[data-eje] [data-tiempo-hora]')).toHaveCount(0)
   expect(await canal()).toBeCloseTo(56, 0)
@@ -407,13 +413,14 @@ test('en la vista Día, el tiempo de cada hora va plegado: la lluvia en bandas y
     await expect(banda).toContainText(es.calendario.tiempo.tramoCorto(tramo.desde, tramo.hasta))
   }
 
-  // Desplegado: el canal se ensancha y dice cada hora; plegar lo devuelve.
+  // Plegado sigue plegado al pasar de día, y desplegarlo lo devuelve.
+  await page.getByRole('button', { name: 'Día siguiente' }).click()
+  await expect(boton).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-eje] [data-tiempo-hora]')).toHaveCount(0)
   await boton.click()
   await expect(boton).toHaveAttribute('aria-expanded', 'true')
   await expect.poll(() => page.locator('[data-eje] [data-tiempo-hora]').count()).toBeGreaterThanOrEqual(15)
   expect(await canal()).toBeCloseTo(104, 0)
-  await boton.click()
-  await expect(page.locator('[data-eje] [data-tiempo-hora]')).toHaveCount(0)
   await sinDesbordar(page)
 })
 
@@ -459,7 +466,7 @@ test('en la vista Día, la hora con 0 % de lluvia no dice nada de lluvia: ni got
   await sinDesbordar(page)
 })
 
-/** Una fecha de la demo en que **hoy** tiene 0 % de lluvia (el día, no solo una hora): ninguno de los tres primeros del 17 de junio lo tiene. */
+/** Una fecha de la demo en que **hoy** tiene 0 % de lluvia (el día, no solo una hora): ninguno de los días con horas del 17 de junio lo tiene. */
 function fechaConDiaSeco() {
   for (let d = 1; d <= 60; d++) {
     const fecha = new Date(2026, 5, 1 + d)
@@ -483,8 +490,8 @@ test('un día con 0 % de lluvia no dice nada de lluvia, ni en la línea de Día 
   await expect(chip).toContainText(`${seco.max}°`)
   await expect(chip).not.toContainText('%')
   await expect(chip.locator('svg.lucide-droplet')).toHaveCount(0)
-  // El resto de los tres primeros, si llueve algo, sí lo dice: la regla es el 0, no el día.
-  for (const dia of prevision.slice(1, 3)) {
+  // El resto de los días con horas, si llueve algo, sí lo dice: la regla es el 0, no el día.
+  for (const dia of prevision.slice(1, DIAS_CON_HORAS)) {
     const otro = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
     if (dia.lluvia! > 0) await expect(otro, dia.fecha).toContainText(`${dia.lluvia} %`)
     else await expect(otro, dia.fecha).not.toContainText('%')
@@ -505,7 +512,7 @@ test('en la semana, el día va solo en su fila y el dibujo del tiempo, delante d
   await page.clock.setFixedTime(HOY)
   await page.setViewportSize(SEMANA_ANCHA)
   await page.goto('/calendar')
-  for (const dia of PREVISION.slice(0, 3)) {
+  for (const dia of PREVISION.slice(0, DIAS_CON_HORAS)) {
     // La previsión llega de forma asíncrona: se espera al chip antes de medirlo.
     await expect(page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`), dia.fecha).toBeVisible()
     const m = await page.evaluate(fecha => {
@@ -555,8 +562,8 @@ test('donde hay sitio con palabras (Semana y la línea de Día), la temperatura 
   await page.setViewportSize(SEMANA_ANCHA)
   await page.goto('/calendar')
 
-  // Semana: los tres primeros días llevan las dos cosas (el 19 también: con horas, la lluvia se dice aunque sea baja, que no es 0).
-  for (const dia of PREVISION.slice(0, 3)) {
+  // Semana: los días con horas (`DIAS_CON_HORAS`) llevan las dos cosas (el 19 también: con horas, la lluvia se dice aunque sea baja, que no es 0).
+  for (const dia of PREVISION.slice(0, DIAS_CON_HORAS)) {
     const chip = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
     await expect(chip.locator('svg.lucide-thermometer'), dia.fecha).toHaveCount(1)
     await expect(chip.locator('svg.lucide-droplet'), dia.fecha).toHaveCount(1)
@@ -654,7 +661,8 @@ test('cada hora tiene su raya, que se ve y sigue por el canal a la misma altura 
   expect(m.anchoCanal, 'cruza el canal entero').toBeGreaterThan(0.99)
 })
 
-test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve al canal de siempre', async ({ page }) => {
+test('el tiempo por horas solo llega a los cuatro primeros días: el quinto vuelve al canal de siempre', async ({ page }) => {
+  expect(DIAS_CON_HORAS).toBe(4)
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.goto('/calendar')
@@ -667,22 +675,22 @@ test('el tiempo por horas solo llega a los tres primeros días: el cuarto vuelve
   await expect.poll(() => filas.count()).toBeGreaterThan(0)
   expect(await canal()).toBeCloseTo(104, 0)
 
-  // 18 y 19: tienen horas.
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
-  await expect(page.locator(`[data-linea-del-tiempo] [data-tiempo="${PREVISION[2].fecha}"]`)).toBeVisible()
+  // 18, 19 y 20: tienen horas (el 20, el cuarto, desde el 28-12-2026).
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Día siguiente' }).click()
+  await expect(page.locator(`[data-linea-del-tiempo] [data-tiempo="${PREVISION[3].fecha}"]`)).toBeVisible()
   await expect.poll(() => filas.count()).toBeGreaterThan(0)
 
-  // El 20 ya no: sigue su resumen del día, con su línea, pero el canal no se ensancha para nada
+  // El 21 ya no: sigue su resumen del día, con su línea, pero el canal no se ensancha para nada
   // y no hay nada que desplegar.
   await page.getByRole('button', { name: 'Día siguiente' }).click()
-  await expect(page.locator(`[data-linea-del-tiempo] [data-tiempo="${PREVISION[3].fecha}"]`)).toBeVisible()
+  await expect(page.locator(`[data-linea-del-tiempo] [data-tiempo="${PREVISION[4].fecha}"]`)).toBeVisible()
   await expect(filas).toHaveCount(0)
   await expect(page.getByRole('button', { name: es.calendario.tiempo.porHoras })).toHaveCount(0)
   expect(await canal()).toBeCloseTo(56, 0)
   await sinDesbordar(page)
 })
 
-test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo llueve; los demás, el porcentaje si merece decirse', async ({ page }) => {
+test('en la semana, cada día con horas dice su porcentaje y cuándo llueve; los demás, el porcentaje si merece decirse', async ({ page }) => {
   await conCiudad(page)
   await page.clock.setFixedTime(HOY)
   await page.setViewportSize(SEMANA_ANCHA)
@@ -693,7 +701,7 @@ test('en la semana, cada día de los tres primeros dice su porcentaje y cuándo 
     const chip = page.locator(`[data-eje] [data-tiempo="${dia.fecha}"]`)
     await expect(chip).toBeVisible()
     const ventana = tramosDeLluvia(horasDeDemo(dia))[0]
-    if (i < 3) {
+    if (i < DIAS_CON_HORAS) {
       // Con horas, el porcentaje del día sale (también el bajo, no el 0 %) **y además** el tramo, si llueve.
       // La cabecera de la columna lo dice corto, en dos líneas: `57 %` y `16–19 h` (las palabras, en el aria-label).
       await expect(chip, dia.fecha).toContainText(`${dia.lluvia} %`)
@@ -742,9 +750,9 @@ test('en la semana, la lluvia dice su porcentaje donde cambia, dentro de su fran
   await page.goto('/calendar')
   await elegirVista(page, 'Semana')
 
-  // Las horas que llevan su porcentaje: las de los tres primeros días (los que tienen horas) desde
+  // Las horas que llevan su porcentaje: las de los días con horas (`DIAS_CON_HORAS`) desde
   // `LLUVIA_QUE_SE_DICE`, **solo donde cambia** (`lluviaDelEje`). Las de 3 o 5 % de cada hora no salen.
-  const esperadas = PREVISION.slice(0, 3).flatMap(d =>
+  const esperadas = PREVISION.slice(0, DIAS_CON_HORAS).flatMap(d =>
     lluviaDelEje(HORAS_QUE_CAMBIAN.filter(h => h.fecha === d.fecha)).etiquetas
       .filter(e => e.hora >= 7 && e.hora < 22)
       .map(e => ({ fecha: d.fecha, ...e })))
@@ -789,14 +797,15 @@ test('en la semana, la lluvia dice su porcentaje donde cambia, dentro de su fran
   await expect(page.getByRole('dialog', { name: 'Apuntar en el calendario' })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // En la vista Día, plegada, salen las mismas de hoy; con el tiempo por horas desplegado lo dice el
-  // canal y las de la columna se van.
+  // En la vista Día, con el tiempo por horas desplegado (como abre), lo dice el canal y las de la columna no
+  // salen; plegada, salen las mismas de hoy.
   await elegirVista(page, 'Día')
-  const deHoy = esperadas.filter(h => h.fecha === DE_HOY.fecha)
-  await expect(page.locator('[data-eje] [data-lluvia-hora]')).toHaveCount(deHoy.length)
   await desplegarPorHoras(page)
   await expect(page.locator('[data-eje] [data-tiempo-hora]').first()).toBeVisible()
   await expect(page.locator('[data-lluvia-hora]')).toHaveCount(0)
+  await page.getByRole('button', { name: es.calendario.tiempo.porHoras }).click()
+  const deHoy = esperadas.filter(h => h.fecha === DE_HOY.fecha)
+  await expect(page.locator('[data-eje] [data-lluvia-hora]')).toHaveCount(deHoy.length)
   await sinDesbordar(page)
 })
 

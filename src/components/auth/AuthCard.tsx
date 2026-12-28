@@ -28,12 +28,10 @@ export type AuthMode = 'signin' | 'signup'
  * recuperación) y `LandingPage`.
  *
  * No trae ancho ni márgenes propios a propósito: lo pone quien lo coloca. En el
- * login es una columna de 420 px; en la portada, la columna de la derecha del
- * titular en escritorio o el hueco bajo él en móvil.
+ * login es una columna de 420 px y en la portada va debajo del ejemplo.
  *
  * `conGarantias={false}` quita las tres palabras de debajo. Las pide la
- * portada, que desde el 28-09-2026 las enseña justo al lado, bajo el titular:
- * repetidas a la misma altura se leían como un descuido.
+ * portada, que ya las enseña en la presentación.
  */
 
 const PASSWORD_MIN_LENGTH = 8
@@ -66,10 +64,12 @@ export function AuthCard({
   modoInicial,
   conGarantias = true,
   tituloPrincipal = false,
+  subtituloRegistro,
 }: {
   modoInicial: AuthMode
   conGarantias?: boolean
   tituloPrincipal?: boolean
+  subtituloRegistro?: string
 }) {
   const router = useRouter()
   const t = useT().acceso.tarjeta
@@ -99,7 +99,7 @@ export function AuthCard({
   }, [])
 
   const isSignup = authMode === 'signup'
-  const Titulo = tituloPrincipal ? 'h1' : 'p'
+  const Titulo = tituloPrincipal ? 'h1' : 'h2'
   const passwordIsValid = password.length >= PASSWORD_MIN_LENGTH
   const passwordsMatch = !isSignup || password === confirmPassword
 
@@ -205,7 +205,7 @@ export function AuthCard({
           {isSignup ? t.tituloRegistro : t.tituloEntrar}
         </Titulo>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          {isSignup ? t.subtituloRegistro : t.subtituloEntrar}
+          {isSignup ? (subtituloRegistro ?? t.subtituloRegistro) : t.subtituloEntrar}
         </p>
       </div>
 

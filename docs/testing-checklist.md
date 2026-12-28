@@ -14,6 +14,9 @@ recordatorios, sin tocar la base real ni enviar notificaciones.
 suscripción de la propia cuenta y que la confirmación llega del worker después de pedir
 mostrar el aviso. En un Android real, con el build publicado:
 
+- [ ] En el resumen de la mañana se ve «Hoy ·» seguido del día y la fecha, con el
+      icono de la casa. Las horas preceden a las citas y al desplegar el aviso no
+      aparece un banner. Al tocarlo se abre Inicio.
 - [ ] Ajustes → Cuenta → Recordatorios → **Probar en este dispositivo**: llega un aviso y
       la pantalla confirma la recepción; ningún otro dispositivo recibe esa prueba.
 - [ ] Si Farpi confirma recepción pero no aparece el aviso, revisar los permisos de
@@ -110,11 +113,13 @@ mostrar el aviso. En un Android real, con el build publicado:
       hacer» miden lo mismo que su círculo (unos 44 px), sin relleno de más. Con 10 cosas apuntadas
       y la lista desplegada la pantalla sigue siendo manejable. En escritorio nada ha cambiado: el
       chip sigue bajo el título y las filas conservan su aire.
-- [ ] **El `+` de la cabecera de la tarjeta de hoy** (arriba a la derecha, en la línea del saludo; no en «Esta semana») abre «¿Qué quieres apuntar?» con un plan, una tarea y algo de la
-      compra. Cada fila abre su formulario sin salir de Inicio y lo guardado aparece en la
+- [ ] **El `+` de la cabecera de la tarjeta de hoy** (arriba a la derecha, en la línea del saludo; no en «Esta semana») abre «¿Qué quieres apuntar?» con un plan y una tarea, **sin la
+      compra** (se apunta con el `+` de «Listas de casa»). Cada fila abre su formulario sin salir de Inicio y lo guardado aparece en la
       tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
-      hoy en «Tareas de hoy», lo de la compra en la cesta principal. Una casa sin listas no ve la
-      fila de la compra. El botón atrás del móvil cierra el formulario y no saca de Inicio.
+      hoy en «Tareas de hoy». «Listas de casa» no lleva «Ir a Listas». El botón atrás del móvil cierra el formulario y no saca de Inicio.
+- [ ] **«Esta semana» arranca en hoy**: hoy marcado, y su detalle sin los planes, las tareas ni los cumpleaños
+      de la tarjeta de arriba (sí el tiempo, un festivo o quien falte). A 390 px no sale la línea «El tiempo de…,
+      la ciudad de la casa · Se cambia en Ajustes → Casa», ni ahí ni en el sheet del tiempo de hoy; en escritorio, sí.
 - [ ] **La semana de Inicio** (24-12-2026). Justo bajo la tarjeta del día, «Esta semana»: siete días
       desde hoy con su número, el tiempo y los puntos de quién tiene algo, y debajo el detalle de
       **mañana** (a cualquier hora). Tocar otro día cambia el detalle; un plan se abre en edición.
@@ -299,18 +304,18 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       días con 20 % o más. Sin gota ni número en los días secos. Los números de todas las filas siguen
       alineados, con o sin tiempo, y no toca el número del día, los puntos ni los títulos. Mirar a mano a
       1280, 1440 y 1920 px que el tiempo no pisa el número en un día de lluvia.
-- [ ] **La lluvia hora a hora en Semana** (23-12-2026): en los tres primeros días, una gota con el
+- [ ] **La lluvia hora a hora en Semana** (23-12-2026): en los cuatro primeros días, una gota con el
       porcentaje en la esquina de arriba a la derecha de cada franja **en que llueve (20 % o más)**;
       las horas secas no llevan nada. En el móvil y en escritorio. Tocar donde hay un número abre el
       alta de esa hora. En Día no se repite (ahí va en el canal con todas las horas).
 - [ ] **«Todo el día» se lee entero** en el eje de Semana y de Día (con algo sin hora en el día),
       sin «odo el día» y alineado a la derecha con las horas. A 390 px y en escritorio.
-- [ ] **Hora a hora, hoy y los dos días siguientes**: en la vista Día, bajo cada hora del eje, el
+- [ ] **Hora a hora, hoy y los tres días siguientes**: la vista Día abre con «Por horas» desplegado y, bajo cada hora del eje, el
       dibujo, la temperatura y **el porcentaje de lluvia de las horas que tienen alguno** (en negrita y
       de marca donde llueve, apagado donde no); **una hora con 0 % no lleva gota ni número**, y su
-      temperatura sigue en la misma vertical que las demás; en Semana, bajo cada uno de esos tres días, el
+      temperatura sigue en la misma vertical que las demás; en Semana, bajo cada uno de esos cuatro días, el
       porcentaje del día (`57 %`, también uno bajo, nunca `0 %`) y, si llueve, `16–19 h`, en la misma línea. El
-      cuarto día ya no lleva horas: el canal vuelve a su ancho de siempre y el porcentaje solo
+      quinto día ya no lleva horas: el canal vuelve a su ancho de siempre y el porcentaje solo
       sale desde el 20 %. Contrastar un par de horas con otra aplicación del tiempo y comprobar
       que ningún `100 %` se corta por el borde de la pantalla.
 - [ ] **El tiempo de hoy en su sheet** (27-12-2026), en un móvil de verdad: en Inicio, elegir el sábado
@@ -326,6 +331,12 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       y deslizar el eje con inercia; el día, su tiempo corto y la casilla de tareas siguen **encima de su
       columna**, sin ir a saltos. Tocar un día abre su tiempo entero. En Día, «Por horas» sigue junto a la
       fecha al bajar. *La alineación está automatizada en Chromium; la inercia de iOS no.*
+- [ ] **En un móvil de 360 o 375 px, la Semana enseña tres días enteros**, no dos. *Automatizado en
+      `e2e/semana-movil.spec.ts`; falta mirarlo en un teléfono de verdad.*
+- [ ] **El tiempo de un día, hora a hora**: tocar el jueves en la cabecera de la Semana abre su sheet con
+      una tira de 7 a 21 h (hora, dibujo, grados y la lluvia si la hay; en azul desde el 40 %) que se desliza
+      con el dedo. Hoy arranca en la hora en curso; del quinto día en adelante no hay tira. Probar el deslizamiento
+      en Safari de iOS y en la TWA. *Automatizado en Chromium (`e2e/usabilidad.spec.ts`).*
 - [ ] **«Posible lluvia» en Agenda**, con Open-Meteo de verdad: solo en los planes cuya hora pisa un
       tramo de las bandas de Día, nunca en un día sin horas (del cuarto en adelante).
 : en cada columna, **el día y el número
@@ -437,7 +448,7 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] La fila del tiempo de Inicio con una ciudad real de nombre largo y con el texto grande
       del sistema: la hora de «Coincide con…» no se corta.
 - [ ] La cabecera de Semana con «18° · 💧57 %» en un móvil de 360 px: no pisa la casilla de
-      las tareas.
+      las tareas, ni con un «100 %». *Automatizado a 360 y 375 px en `e2e/semana-movil.spec.ts`.*
 
 ## 7. Comidas
 
@@ -981,13 +992,14 @@ con la de la familia real.
 
 > Automatizado: `e2e/smoke.spec.ts` comprueba que los botones están y que las capturas
 > cargan de verdad (una imagen rota no da error en el navegador);
-> `e2e/escritorio.spec.ts`, que a 1440 px el acceso va a la derecha del titular y no se
-> ancla al bajar, y que a 1023 px ocupa el ancho del texto; y
+> `e2e/escritorio.spec.ts`, que a 1440 px la captura va a la derecha del titular y que
+> a 1023 px pasa debajo, con acceso al registro en ambos casos; y
 > `e2e/unit/portada-textos.spec.ts`, que ningún texto lleva guion largo ni «hogar» y que
 > los títulos van sin punto. Lo de aquí es lo que hay que mirar con ojos.
 
-- [ ] **Entrar funciona desde la portada**, sin pasar por `/auth/login`: con correo y
-      contraseña, y con Google. Es el mismo `AuthCard`, pero conviene probarlo aquí.
+- [ ] **Entrar funciona desde la portada**. El botón de la cabecera abre `/auth/login`.
+      En el formulario de la portada, la pestaña «Entrar» permite acceder con correo y
+      contraseña, y con Google.
 - [ ] **Entrar vuelve a donde ibas** (27-12-2026): sin sesión, abrir `/lists?vista=falta`;
       el login lleva `?next=` y, al entrar con contraseña y con Google, se llega a «Lo que
       falta», no a Inicio. Con la sesión ya abierta, `/auth/login?next=%2Flists` lleva a
@@ -1002,21 +1014,24 @@ con la de la familia real.
       formulario vacío** y dice qué falta: el navegador lo del campo vacío y la
       contraseña corta, la tarjeta el nombre en blanco y las contraseñas distintas. Se
       mide sin enviar nada: ninguno de esos casos llega a Supabase.
-- [ ] En móvil el formulario se ve sin bajar nada, justo debajo del titular, y el
-      teclado no tapa el botón de Entrar.
-- [ ] La barra de arriba **no tiene ningún botón de cuenta**: solo la marca.
+- [ ] En móvil «Crear mi familia» lleva al título «Crea tu cuenta» y a los primeros
+      campos del formulario. Comprobar que se puede llegar al botón con el teclado abierto.
 - [ ] Los titulares y el texto de Omar salen en **Fraunces** (una serifa), y el resto en
       Nunito. Si salen en Georgia o en la letra del sistema, la fuente no ha cargado.
-- [ ] Las **notas de la captura de Inicio** caen a la altura de lo que cuentan (las citas,
-      las tareas, las comidas) en escritorio, y debajo de la captura en móvil.
+- [ ] En una pestaña clara y otra oscura se distingue la ventana amarilla de la casa
+      del favicon a 16 px. Revisar también el icono a 32 px.
+- [ ] «Ver las pantallas» lleva a «Vista previa» en móvil. Al alternar entre Hoy, Compra y
+      Calendario se ve la captura elegida y el pie que la describe. En un portátil de
+      1366 × 768 px se lee el pie sin bajar.
+- [ ] Tocar la captura o «Ampliar» abre la vista elegida. En móvil se puede recorrer
+      la imagen en ambos ejes sin desplazar la portada. Al cerrar con la X, Escape o
+      Atrás se conserva la selección y el foco vuelve al botón que abrió el panel.
 - [ ] El pie lleva **Privacidad, Términos y Borrar la cuenta**, y el tercero abre
       `/borrar-cuenta` sin sesión.
-- [ ] **Las capturas son de la interfaz de ahora.** Si se ha tocado alguna pantalla,
-      `node scripts/gen-capturas.mjs` y volver a mirar. Es el único punto de la portada
-      que se queda desactualizado solo. Y después, **las notas de `textos.ts`**, que
-      citan lo que se ve (el pediatra de las 10:30): si la captura cambia, mienten.
-- [ ] "Próximamente en Google Play" sigue siendo verdad. El día que haya ficha, se
-      cambia por la insignia oficial y su enlace (bloque al pie de `#entrar`).
+- [ ] **Al cerrar la interfaz de la app**, actualizar las capturas con
+      `node scripts/gen-capturas.mjs` y comprobar los pies y los textos alternativos
+      de `textos.ts` contra las nuevas imágenes.
+- [ ] «Descárgala en Google Play» abre la ficha de Farpi desde el pie de `#entrar`.
 - [ ] **Cómo se ve el enlace al compartirlo.** Mandarse `https://www.farpi.app` por
       WhatsApp o Telegram y comprobar que sale la imagen grande con el titular. Si se
       toca el titular o `og.png`, hay que volver a mirarlo: esas plataformas cachean la

@@ -56,8 +56,8 @@ export const acceso: typeof es = {
 
   hero: {
     lemaDeMarca: 'Family life, calmly',
-    // El mismo lema que `metadatos.lema`, como titular.
-    titular: 'What we need to know at home today',
+    // El mismo lema que `metadatos.lema`, como titular y en pregunta, como en la portada.
+    titular: 'What do we need to know at home today?',
     parrafo:
       'is your family’s private space: everyone sees the same thing without having to ask, and what needs remembering stops living in one person’s head.',
   },

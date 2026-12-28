@@ -36,8 +36,10 @@ recomendado».
 - **Inicio**: la tarjeta del día (saludo con el tiempo de hoy, que dice de qué ciudad es y abre el detalle de hoy; cuál es el siguiente plan y cuánto
   falta, cumpleaños, planes, tareas y menú de hoy), el aviso de papeles que caducan y **«Esta semana»**: siete días desde hoy con las
   celdas del calendario (franjas de quién falta, «● 2» planes, «□ 2» tareas y el tiempo) y debajo el detalle del día
-  elegido, que arranca en mañana a cualquier hora y lo dice («Mañana · Jueves 18 de junio», «Hoy · …»), y **el `+` para apuntar un plan, una tarea o algo de la
-  compra va arriba, a la derecha de la cabecera de la tarjeta de hoy, con la etiqueta «Apuntar para hoy» a la vista**. Bajo el
+  elegido, que **arranca en hoy sin repetir la tarjeta de arriba** (solo el tiempo, los festivos y quién falta) y lo
+  dice («Hoy · …», «Mañana · Jueves 18 de junio»), y **el `+` para apuntar un plan o una tarea (la compra, con el `+`
+  de su cesta) va arriba, a la derecha de la cabecera de la tarjeta de hoy, con la etiqueta «Apuntar para hoy» a la
+  vista**. «Listas de casa» enseña lo que falta, «Ver todo lo que falta» y el `+`, sin enlace a Listas. Bajo el
   detalle del día elegido, **«Añadir al martes 29»** abre el formulario del plan con esa fecha (no sale con hoy elegido), y
   cerrarlo deja el día elegido. En el móvil, bajo la semana, las tareas, la compra y los cumpleaños; en escritorio, la compra con las
   tareas al lado y los cumpleaños debajo. La tarjeta de hoy es una superficie blanca con
@@ -59,7 +61,8 @@ recomendado».
   vacaciones y descansos como franja, festivos y cumpleaños. Vistas Mes, Semana, Día y Agenda
   (por días o por persona). **El móvil abre en Semana, que empieza hoy** (siete días seguidos, sin
   los pasados); el escritorio abre en Mes, y su semana también empieza hoy. **En la semana del
-  móvil caben columnas enteras** (tres a los 412 px de la suite, encajadas al desplazar) y encima una tira con los
+  móvil caben columnas enteras** (tres desde 346 px de pantalla, con un mínimo de 96 px por columna en el
+  móvil y 110 en escritorio; encajadas al desplazar) y encima una tira con los
   siete días marca los que están a la vista y lleva a cualquiera. **Tocar un día —en la tira o en la
   cabecera de su columna— lo elige**: el `+` propone ese día, el formulario dice a cuál va («Se
   apunta el martes 23 de junio · Cambiar el día») y Día abre en él. Elegir un día del
@@ -133,8 +136,8 @@ recomendado».
   - **El tiempo** de una ciudad por familia (Ajustes → Casa, solo un admin; `families.weather_*`),
     de Open-Meteo y siempre a través de `/api/tiempo`. Chip en Agenda, Semana, Día, el panel del
     día y **cada celda del mes**, en una línea: abajo del todo con la máxima en móvil, y a la derecha del número en escritorio con la mínima y la lluvia desde `xl`. 16 días de
-    previsión: lo demás no lleva nada. **Hora a hora los tres primeros días**: en Día, plegado bajo
-    «Por horas» (cada hora del eje con su porcentaje de lluvia) y, sin desplegar, las horas de lluvia
+    previsión: lo demás no lleva nada. **Hora a hora los cuatro primeros días** (`DIAS_CON_HORAS`): en Día,
+    desplegado de entrada bajo «Por horas» (cada hora del eje con su porcentaje de lluvia) y, plegado, las horas de lluvia
     como bandas azules sobre el eje, **una por tramo** con su rótulo, que lleva el porcentaje si es el mismo en
     todo el tramo («16–19 h · 57 %»); si cambia, cada hora en que cambia lleva el suyo (`lluviaDelEje`); en Semana, el porcentaje del día y `16–19 h`
     en la cabecera de cada día (el día solo en su fila, el dibujo con las temperaturas en la siguiente y
@@ -145,12 +148,15 @@ recomendado».
     57 %» (el porcentaje es el más alto de esas horas), con la **fecha de hoy en la cabecera de la app**.
     **El panel del día (Inicio y Mes) recibe las horas del día elegido** y dice lo mismo que Inicio:
     «Lluvia posible de 8 a 9 y de 17 a 19 h · hasta 57 %»; antes decía «sin detalle por horas aún» de un día
-    que sí las tenía. Distingue el 0 % («sin lluvia»), que no haya dato y que aún no haya horas (del cuarto
-    día en adelante), y el panel de hoy enlaza a Ajustes → Casa, donde se cambia la ciudad. **Tocar el tiempo
-    de Inicio abre «El tiempo de hoy» en un sheet** (`TiempoDelDiaSheet`, con un chevrón como pista): la ciudad,
-    máxima y mínima con su nombre, la lluvia por tramos, **los planes con hora que caen en un tramo**
+    que sí las tenía. Distingue el 0 % («sin lluvia»), que no haya dato y que aún no haya horas (del quinto
+    día en adelante), y desde `lg` el panel de hoy enlaza a Ajustes → Casa, donde se cambia la ciudad (en el móvil
+    esa línea no sale). **Tocar el tiempo
+    de Inicio abre «El tiempo de hoy» en un sheet** (`TiempoDelDiaSheet`, con un chevrón como pista; es el mismo
+    que abre tocar un día en la cabecera de la Semana): la ciudad,
+    máxima y mínima con su nombre, la lluvia por tramos, **el día hora a hora** en una tira que se desliza (de 7
+    a 21 h, en los cuatro primeros días; hoy arranca en la hora en curso), **los planes con hora que caen en un tramo**
     («Reunión de vecinos, a las 18:30, coincide con la lluvia de 17 a 19 h», `planesConLluvia`), «Ver por horas»
-    (Día de hoy con las horas desplegadas) y Ajustes → Casa; no mueve la página ni cambia el día elegido en
+    (Día de hoy con las horas desplegadas) y, desde `lg`, Ajustes → Casa; no mueve la página ni cambia el día elegido en
     «Esta semana». **En Inicio, el tiempo tiene su propia fila** bajo el saludo y el `+` (27-12-2026):
     «Madrid · Máx. 18° · Mín. 14°», «Lluvia posible de 16 a 19 h · Hasta 57 %» y, solo si un plan con hora cae
     en un tramo, «Coincide con Reunión de vecinos a las 18:30» (con varios, «Coincide con 2 planes»).
@@ -158,7 +164,8 @@ recomendado».
     las 18:30» con la probabilidad de la hora en que empieza, o el trozo que cae en ella si la lluvia llega con
     el plan empezado («Posible lluvia de 16 a 18 h · hasta 57 %», `lluviaDelPlan`); solo con las horas del día,
     nunca por el porcentaje del día. **La cabecera compacta de Semana en el móvil** dice «18° · 💧57 %», con el
-    signo, junto a la casilla de las tareas. En modo demo,
+    signo, junto a la casilla de las tareas, cuyo icono va pegado al borde derecho para que un «100 %» no lo
+    pise. En modo demo,
     `CLAVE_TIEMPO_DE_EJEMPLO` en `localStorage` sustituye la previsión de la demo para probar otros casos. El móvil de Inicio es compacto: la
     cabecera de la tarjeta, una fila por plan, la comida y la cena de un solo plato en una línea y filas de
     44 px en la compra y las tareas; a 390×844, con los datos de la demo, la tira de la semana y el rótulo
@@ -287,22 +294,25 @@ recomendado».
 
 ### Portada, acceso y marca
 
-- **`/` pública** (`LandingPage.tsx`): titular y explicación concreta junto a Inicio, botón
-  «Crear mi familia», capturas de Listas y Calendario, registro y después el texto íntegro de
-  Omar y seis preguntas. «Ya tengo cuenta» abre el acceso habitual. El registro usa una sola
-  instancia de `AuthCard`, inicialmente en crear cuenta; `/auth/login` sigue abriendo Entrar.
+- **Favicon**: la casa blanca con una ventana amarilla sobre verde oscuro. El generador
+  `scripts/gen-icons.cjs` produce `src/app/icon.svg` y `src/app/favicon.ico` (16, 32 y 48 px).
+  El icono de la aplicación lleva las dos figuras de la familia.
+- **`/` pública** (`LandingPage.tsx`): el lema y la ilustración de la casa acompañan al ejemplo
+  interactivo (`Ejemplo.tsx`), con «Hoy», «Compra» y «Calendario». En móvil «Ver las pantallas»
+  lleva a «Vista previa». Se puede ampliar cada captura tocándola o con «Ampliar».
+  «Crear mi familia» lleva al formulario de registro en la misma página,
+  con una sola instancia de `AuthCard`. «Entrar» en la cabecera abre `/auth/login`.
+  Bajo el registro está el enlace a Google Play. La historia de Omar y las seis preguntas
+  se pueden desplegar por separado.
   El enlace directo de registro prioriza el formulario en móvil. Al enviarlo, la tarjeta
   muestra la dirección de confirmación e indica que conviene abrir el enlace en el mismo navegador.
-  Los textos viven en `src/components/landing/textos.ts`. Rediseño del 17-10-2026 con enlace
-  a Google Play activado el 19-10-2026. Publicada en `www.farpi.app` mediante el despliegue
-  automático de `main` en Vercel (`0fbb2c0`). Lint, build y suite completa correctos; comprobados
-  también el enlace de descarga, el formulario real y el diseño público en móvil y escritorio.
+  Los textos viven en `src/components/landing/textos.ts`.
 - **Las capturas salen de la app de verdad**: `node scripts/gen-capturas.mjs` las genera contra el
   modo demo con el reloj congelado en el 17-06-2026 (nueve capturas y `public/og.png`; la portada
   usa tres, las otras van a la ficha de Play). Se importan en vez de pedirse por ruta (la caché de
-  imágenes de Next no se entera si no). **Si se regeneran, se revisan las notas de `textos.ts`**,
-  que citan lo que se ve. Las tres de la portada están actualizadas con las capturas del
-  17-10-2026; la primera se carga con prioridad alta al estar en la presentación.
+  imágenes de Next no se entera si no). **Pendiente al cerrar la interfaz de la app**:
+  renovar las capturas del 17-10-2026 y revisar los pies y los textos alternativos de
+  `textos.ts`. Inicio se carga con prioridad alta al estar en la presentación.
 - **El texto de Omar lo escribió él**: no se «mejora la redacción» y una traducción la tiene que dar
   por buena él. Va sin caja, sin firma y sin foto.
 - **Reglas de contenido**: se dice «casa» y no «hogar» (la marca es «¿Qué tenemos que saber hoy en
@@ -356,9 +366,10 @@ recomendado».
   lo consuma. Ajustes permite probar un aviso solo en este dispositivo y distingue si llegó
   pero el sistema rechazó mostrarlo. **La recepción real en el Android del propietario
   sigue pendiente: no vio la prueba aunque el proveedor aceptó los dos envíos.** La versión
-  publicada incluye las preferencias, la corrección del cron y la prueba por dispositivo. El aviso
-  lleva emoji por tipo y, el resumen de la mañana, la imagen de marca (sin verlo aún en un móvil
-  real). Detalle en `docs/notificaciones.md`.
+  publicada incluye las preferencias, la corrección del cron y la prueba por dispositivo.
+  **Resumen de la mañana en el código local**: «Hoy · Miércoles 17» y hasta dos planes con la
+  hora delante, separados por puntos medios, seguidos de las tareas. Usa el icono de Farpi
+  sin banner. La felicitación conserva la tarta. Detalle en `docs/notificaciones.md`.
 - **Cumpleaños en Inicio**: si hoy cumplen varios, una sola tarjeta con una fila por persona; los
   que vienen se agrupan por día. Se tocan para editarlos: el apuntado abre el formulario del
   calendario y el de casa, su ficha.
@@ -367,17 +378,17 @@ recomendado».
 
 ### Calidad, accesibilidad y pruebas
 
-- **1574 tests con el runner de Playwright** (único runner): **1088 unitarios** de lógica pura en
-  `e2e/unit/` (`npm run test:unit`) y **486 de navegador**, ninguno en `fixme`. Este es el **único**
+- **1581 tests con el runner de Playwright** (único runner): **1091 unitarios** de lógica pura en
+  `e2e/unit/` (`npm run test:unit`) y **490 de navegador**, ninguno en `fixme`. Este es el **único**
   sitio con el recuento exacto. Los de navegador son `smoke.spec.ts`, `runtime.spec.ts` (falla ante cualquier
   `console.error`), `guardado.spec.ts`, `dictado.spec.ts`, `buscadores.spec.ts` (el buscador de Notas, Tareas y Documentos, siempre), `lo-que-falta.spec.ts` (la vista de todo lo pendiente en Listas), `inicio.spec.ts` (la tarjeta del día, la semana,
   la compra a la vista y el `+`), `usabilidad.spec.ts` (la revisión de usabilidad: el día elegido, la
   cabecera pegada, la casilla y su confirmación desde Inicio, Tareas y Agenda, «N tareas», «Una
-  tarea», el buscador con tareas, el tiempo de hoy en su sheet, de Inicio al día del calendario con
+  tarea», el buscador con tareas, el tiempo de hoy en su sheet y el de cada día hora a hora, de Inicio al día del calendario con
   cambio de mes y de año, las cabeceras pegadas de Semana y Día, «Posible lluvia» y los arreglos de las
   demás pantallas), `seguridad.spec.ts` (cerrar sesión en otra pestaña y «Quién puede verlo»), `calendario-ausencias.spec.ts` (quién falta y cuánto hay cada día en Mes, Semana, Día y Agenda, a 320, 390, 430 y 1440 px), `dia-elegido.spec.ts` (entrar en Agenda con el día elegido y apuntar desde Inicio para hoy o para el día elegido, con cambio de mes y de año, a 390 y 1440 px), `movil.spec.ts` (390×844), `escritorio.spec.ts` (1440 y 1023 px) y el
   recorrido de idioma. `npm run test:e2e` los corre todos levantando el dev server en :3100.
-  Validación actual: suite completa con **1574 pruebas correctas y ninguna saltada** (27-12-2026),
+  Validación actual: suite completa con **1581 pruebas correctas y ninguna saltada** (28-12-2026),
   lint, tipos y build correctos. El worker se ha probado contra el build servido, con push
   sintético, confirmación y fallback sin conexión.
 - **Contraste medido y AA**: quedan 6 avisos deliberados (días fuera de mes del calendario y el `·`

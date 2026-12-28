@@ -66,7 +66,7 @@ interface ChipTiempoProps {
   /** El tiempo de ese día; sin él (no hay ciudad, o el día queda fuera de la previsión) no se pinta nada. */
   dia: TiempoDelDia | undefined
   /**
-   * Las horas de ese día, **si se tienen** (solo los tres primeros días): con ellas el chip dice
+   * Las horas de ese día, **si se tienen** (solo los cuatro primeros días): con ellas el chip dice
    * el porcentaje del día (también el bajo, pero no el 0 %) y, si llueve, de cuándo a cuándo (`16–19 h`).
    */
   horas?: TiempoDeLaHora[]
@@ -124,7 +124,7 @@ export function ChipTiempo({ dia, horas, forma = 'medio', ciudad, pie, className
   const cuando = cuandoLlueve(resumen, t)
   const cuandoCorto = cuandoLlueve(resumen, t, true)
   // **Con horas, el porcentaje del día se dice también el bajo** (un 3 %, un 14 %): es un día del que
-  // se consulta el detalle (la vista Día y los tres primeros de la semana). **Salvo el 0 %**: un «0 % de
+  // se consulta el detalle (la vista Día y los cuatro primeros de la semana). **Salvo el 0 %**: un «0 % de
   // lluvia» y su gota no dicen nada que no diga la ausencia de gota (24-12-2026). Sin horas se queda lo
   // de siempre: solo desde `LLUVIA_QUE_SE_DICE`. (A un lector de pantalla sí se le dice, en `aria-label`.)
   const conHoras = (horas?.length ?? 0) > 0

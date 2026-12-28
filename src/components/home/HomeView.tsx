@@ -73,12 +73,12 @@ export function HomeView() {
   }
   const [dictandoCompra, setDictandoCompra] = useState(false)
   /**
-   * El día tocado en «Esta semana» (`null`: mañana). Lo leen la semana y «Lo demás por hacer».
+   * El día tocado en «Esta semana» (`null`: hoy). Lo leen la semana y «Lo demás por hacer».
    *
    * **Sobrevive a salir de Inicio** (27-12-2026): se guarda en `sessionStorage`, y al volver del calendario
-   * —adonde lleva el enlace del detalle— sigue elegido el sábado y no vuelve a mañana. Solo en la pestaña y
-   * no en `localStorage`: abrir la app otro día empieza otra vez en mañana. Si el guardado se sale de la
-   * ventana de siete días, `diaElegidoDeLaSemana` vuelve a mañana sola.
+   * —adonde lleva el enlace del detalle— sigue elegido el sábado y no vuelve a hoy. Solo en la pestaña y
+   * no en `localStorage`: abrir la app otro día empieza otra vez en hoy. Si el guardado se sale de la
+   * ventana de siete días, `diaElegidoDeLaSemana` vuelve a hoy sola.
    */
   const [diaTocado, setDiaTocadoEnEstado] = useState<Date | null>(leerDiaTocado)
   function setDiaTocado(dia: Date | null) {
@@ -135,8 +135,7 @@ export function HomeView() {
   function elegirAlta(que: QueApuntar) {
     setAltaAbierta(false)
     if (que === 'plan') apuntarPlan()
-    else if (que === 'tarea') tareaAMano.crear()
-    else setApuntandoEnCesta(true)
+    else tareaAMano.crear()
   }
 
   const handleTaskToggle = tareaAMano.marcar
@@ -299,7 +298,7 @@ export function HomeView() {
         <ExpiringDocs docs={papeles} />
 
         {/* **La semana que viene, como una semana** (24-12-2026): siete celdas con el tiempo y lo que hay cada día, y
-            debajo el detalle del día elegido, que arranca en mañana. Sustituye a «Mañana», «Próximos días» y
+            debajo el detalle del día elegido, que arranca en hoy sin repetir esta tarjeta. Sustituye a «Mañana», «Próximos días» y
             «Próxima semana», tres listas que había que leer enteras para saber cómo estaba la semana. */}
         {ahora && (
           <div id="semana-de-inicio" className="scroll-mt-16 lg:col-span-2">
@@ -403,7 +402,6 @@ export function HomeView() {
           Fuera del contenedor de arriba por lo del `space-y`, como los demás. */}
       <MenuDeAlta
         open={altaAbierta}
-        cesta={cestaDestino?.name ?? null}
         onElegir={elegirAlta}
         onClose={() => setAltaAbierta(false)}
       />

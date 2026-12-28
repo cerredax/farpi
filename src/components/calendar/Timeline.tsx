@@ -103,6 +103,14 @@ const CANAL_HORAS_CON_TIEMPO = 104
 const ANCHO_MINIMO_COLUMNA = 110
 
 /**
+ * **El mínimo en el móvil, 96 px** (28-12-2026). Con 110, tres días pedían 386 px de eje (más el canal), y solo
+ * cabían a partir de 388 px de pantalla: en un Android de 360 o 384 px, o en un iPhone de 375, la semana se veía
+ * de dos en dos días. Con 96 caben tres desde unos 346 px; a 360 cada columna mide ~101 px. En escritorio sigue el
+ * de siempre: allí decide si caben los siete o hay que deslizar, y no se toca por debajo de `lg` ni al revés.
+ */
+const ANCHO_MINIMO_COLUMNA_MOVIL = 96
+
+/**
  * El canal de las horas, **quieto** mientras la semana se recorre a lo ancho. `sticky
  * left-0` en la primera celda no basta: el bloque contenedor de un hijo de una
  * rejilla es su propia área (56 px) y no podría salir de ella. Por eso el canal
@@ -224,7 +232,7 @@ interface TimelineProps {
   /** El tiempo de cada día, por fecha. Sin él (o sin ciudad) las columnas no llevan chip. */
   tiempo?: TiempoPorDia
   /**
-   * El tiempo de cada hora, por fecha (los tres primeros días). En la vista Día va bajo cada
+   * El tiempo de cada hora, por fecha (los cuatro primeros días). En la vista Día va bajo cada
    * hora del eje; en la semana solo sirve para decir cuándo llueve en la cabecera de cada día.
    */
   tiempoHoras?: TiempoPorHora
@@ -286,6 +294,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
 
   const ahoraListo = ahora !== null
   const esEscritorio = useMediaQuery('(min-width: 1024px)')
+  const minimoColumna = esEscritorio ? ANCHO_MINIMO_COLUMNA : ANCHO_MINIMO_COLUMNA_MOVIL
 
   const hoyStr = getLocalDateString(new Date())
 
@@ -353,10 +362,10 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
   const medirEje = useCallback(() => {
     const eje = scrollerRef.current
     if (!eje) return
-    const { cuantas, ancho } = columnasALaVista(eje.clientWidth - canal, days.length, ANCHO_MINIMO_COLUMNA)
+    const { cuantas, ancho } = columnasALaVista(eje.clientWidth - canal, days.length, minimoColumna)
     setAnchoEje(eje.clientWidth)
     setPrimera(primeraALaVista(eje.scrollLeft, ancho ?? 0, days.length, cuantas))
-  }, [canal, days.length])
+  }, [canal, days.length, minimoColumna])
   useEffect(() => {
     const eje = scrollerRef.current
     if (!eje) return
@@ -364,7 +373,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
     observador.observe(eje)
     return () => observador.disconnect()
   }, [medirEje])
-  const { cuantas: aLaVista, ancho: anchoColumna } = columnasALaVista(anchoEje - canal, days.length, ANCHO_MINIMO_COLUMNA)
+  const { cuantas: aLaVista, ancho: anchoColumna } = columnasALaVista(anchoEje - canal, days.length, minimoColumna)
 
   /**
    * **La cabecera de las columnas se queda pegada en la semana del móvil** (27-12-2026). Iba dentro del eje,
@@ -408,14 +417,14 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
    * la semana se recorre con el dedo. Cuando no caben todas, cada una mide **lo justo para
    * que las que se ven entren enteras** (tres de 110,7 px a 390). En escritorio caben todas.
    */
-  const pista = anchoColumna ? `${anchoColumna}px` : `minmax(${ANCHO_MINIMO_COLUMNA}px, 1fr)`
+  const pista = anchoColumna ? `${anchoColumna}px` : `minmax(${minimoColumna}px, 1fr)`
   const columnas = `${canal}px repeat(${days.length}, ${pista})`
   /**
    * El ancho de la rejilla, escrito y no deducido: una rejilla mide lo que su caja
    * (410 px en un móvil) y las columnas de 110 px se le salen; el canal fijo se apoya
    * en ese ancho para saber hasta dónde puede moverse. Con sitio de sobra manda el 100 %.
    */
-  const anchoMinimo = canal + days.length * (anchoColumna ?? ANCHO_MINIMO_COLUMNA)
+  const anchoMinimo = canal + days.length * (anchoColumna ?? minimoColumna)
 
   /**
    * Llevar el eje a un día desde la tira: se desliza hasta su columna (el navegador no pasa del
@@ -600,10 +609,16 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                         onClick={() => onVerTareas(day)}
                         data-ver-tareas
                         aria-label={t.verTareasDelDia(delDia.length, fecha)}
-                        className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded text-primary-strong hover:bg-canvas"
+                        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded text-primary-strong hover:bg-canvas max-lg:justify-end max-lg:pr-1"
                       >
-                        <span aria-hidden className="h-3 w-3 rounded-[2.5px] border-[1.5px] border-current" />
-                        <span aria-hidden className="text-[11px] font-extrabold leading-none tabular-nums">{delDia.length}</span>
+                        {/* **Pegado al borde derecho en el móvil** (28-12-2026): con columnas de 96 px, «19° · 💧58 %» mide
+                            ~60 px y el botón del día deja ~40, así que el tiempo entra en este botón. Centrado, el icono
+                            quedaba a 16 px de su borde y un «100 %» lo pisaba; a la derecha gana 10. El botón sigue
+                            midiendo 44. */}
+                        <span aria-hidden className="flex flex-col items-center gap-0.5">
+                          <span className="h-3 w-3 rounded-[2.5px] border-[1.5px] border-current" />
+                          <span className="text-[11px] font-extrabold leading-none tabular-nums">{delDia.length}</span>
+                        </span>
                       </button>
                     )}
                   </div>
@@ -982,7 +997,7 @@ export function Timeline({ days, events, cumples, kids, members, tasks, tiempo =
                 />
               ))}
 
-              {/* **La lluvia de cada hora** (los tres primeros días, que son los que tienen horas): una
+              {/* **La lluvia de cada hora** (los cuatro primeros días, que son los que tienen horas): una
                   gota y el porcentaje en la esquina de arriba a la derecha de cada franja. En la semana
                   y en la vista Día con el tiempo por horas plegado; desplegado lo dice el canal.
                   **Solo las horas en que merece decirse** (`LLUVIA_QUE_SE_DICE`, la regla del mes): con

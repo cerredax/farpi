@@ -244,18 +244,19 @@ for (const ancho of [390, 1440]) {
     test('el + de arriba apunta para hoy; con hoy elegido en la semana no hay segunda acción', async ({ page }) => {
       await preparar(page, new Date('2026-12-27T10:00:00'))
       await page.goto('/home')
-      // Por defecto el detalle es mañana: la acción es para el lunes 28.
+      // Por defecto el detalle es hoy (28-12-2026): no hay segunda acción, la de arriba ya es para hoy.
+      await expect(diaDeLaSemana(page, /^domingo, 27 de diciembre/)).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('[data-apuntar-en-el-dia]')).toHaveCount(0)
+      // Con mañana elegido, la acción es para el lunes 28; volver a hoy la quita.
+      await diaDeLaSemana(page, /^lunes, 28 de diciembre/).click()
       await expect(page.getByRole('button', { name: 'Añadir al lunes 28', exact: true })).toBeVisible()
-
       await diaDeLaSemana(page, /^domingo, 27 de diciembre/).click()
       await expect(page.locator('[data-apuntar-en-el-dia]')).toHaveCount(0)
 
       await page.getByRole('button', { name: 'Apuntar para hoy', exact: true }).click()
       const menu = page.getByRole('dialog', { name: '¿Qué quieres apuntar?' })
-      // El menú de siempre: plan, tarea y compra.
-      await expect(menu.getByRole('button', { name: 'Un plan' })).toBeVisible()
-      await expect(menu.getByRole('button', { name: 'Una tarea' })).toBeVisible()
-      await expect(menu.getByRole('button', { name: /^Algo en / })).toBeVisible()
+      // El menú: un plan o una tarea (la compra salió el 28-12-2026).
+      await expect(menu.getByRole('button').filter({ hasText: /\S/ })).toHaveText(['Un plan', 'Una tarea'])
       await menu.getByRole('button', { name: 'Un plan' }).click()
       const hoja = page.getByRole('dialog', { name: 'Apuntar en el calendario' })
       await expect(hoja.locator('[data-fecha-destino]')).toContainText('Se apunta el domingo 27 de diciembre')

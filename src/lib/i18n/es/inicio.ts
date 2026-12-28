@@ -35,7 +35,6 @@ export const inicio = {
     titulo: '¿Qué quieres apuntar?',
     plan: 'Un plan',
     tarea: 'Una tarea',
-    enCesta: (cesta: string) => `Algo en ${cesta}`,
   },
 
   /** El rótulo de la columna de planes. En móvil solo lo oyen los lectores de pantalla. */
@@ -101,7 +100,6 @@ export const inicio = {
     vacia: 'La cesta está vacía, de momento',
     apuntarEn: (cesta: string) => `Apuntar algo en ${cesta}`,
     apuntarEnLaLista: 'Apuntar algo en la lista',
-    verTodas: 'Ir a Listas',
     /** Abre Listas en «Lo que falta» (27-12-2026): sustituye al pliegue «Ver todas las listas». */
     verLoQueFalta: 'Ver todo lo que falta',
     /** Bajo el título del sheet de apuntar desde Inicio: por qué va a esa lista. */

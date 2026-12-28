@@ -25,13 +25,13 @@ function plan(titulo: string, hora: string | null, dia = '2026-09-15'): PlanDelA
 }
 
 test.describe('tituloDelAviso', () => {
-  test('es el día de la semana y el número, en mayúscula', () => {
-    expect(tituloDelAviso(new Date('2026-09-15T07:00:00Z'), MADRID)).toBe('Martes 15')
+  test('el título empieza por Hoy y sitúa el día de la semana', () => {
+    expect(tituloDelAviso(new Date('2026-09-15T07:00:00Z'), MADRID)).toBe('Hoy · Martes 15')
   })
 
   test('lo decide el calendario de la familia y no el del servidor', () => {
     // Las 23:30 UTC del 30 de septiembre ya son el 1 de octubre en Madrid.
-    expect(tituloDelAviso(new Date('2026-09-30T23:30:00Z'), MADRID)).toBe('Jueves 1')
+    expect(tituloDelAviso(new Date('2026-09-30T23:30:00Z'), MADRID)).toBe('Hoy · Jueves 1')
   })
 })
 
@@ -54,39 +54,39 @@ test.describe('fraseDeLoDeHoy', () => {
     expect(fraseDeLoDeHoy([], 0, MADRID)).toBe('')
   })
 
-  test('un solo plan se dice como se diría en voz alta', () => {
-    expect(fraseDeLoDeHoy([plan('Dentista', '16:30')], 0, MADRID)).toBe('Dentista, a las 16:30.')
+  test('un solo plan empieza por la hora', () => {
+    expect(fraseDeLoDeHoy([plan('Dentista', '16:30')], 0, MADRID)).toBe('16:30 Dentista')
   })
 
   test('un plan de todo el día no se inventa una hora', () => {
-    expect(fraseDeLoDeHoy([plan('Excursión', null)], 0, MADRID)).toBe('Excursión, todo el día.')
+    expect(fraseDeLoDeHoy([plan('Excursión', null)], 0, MADRID)).toBe('Todo el día: Excursión')
   })
 
-  test('en cuanto hay más de una cosa, van en lista con la hora entre paréntesis', () => {
+  test('los planes se separan con un punto medio', () => {
     const frase = fraseDeLoDeHoy([plan('Dentista', '16:30'), plan('Inglés', '18:00')], 0, MADRID)
-    expect(frase).toBe('Dentista (16:30) y Inglés (18:00).')
+    expect(frase).toBe('16:30 Dentista · 18:00 Inglés')
   })
 
   test('las tareas se cuentan y cierran la lista', () => {
     const frase = fraseDeLoDeHoy([plan('Dentista', '16:30'), plan('Inglés', '18:00')], 2, MADRID)
-    expect(frase).toBe('Dentista (16:30), Inglés (18:00) y 2 tareas pendientes.')
+    expect(frase).toBe('16:30 Dentista · 18:00 Inglés · 2 tareas pendientes')
   })
 
   test('una sola tarea va en singular', () => {
     expect(fraseDeLoDeHoy([plan('Dentista', '16:30')], 1, MADRID))
-      .toBe('Dentista (16:30) y 1 tarea pendiente.')
+      .toBe('16:30 Dentista · 1 tarea pendiente')
   })
 
-  test('sin planes, las tareas necesitan el verbo delante', () => {
-    expect(fraseDeLoDeHoy([], 2, MADRID)).toBe('Tenéis 2 tareas pendientes.')
+  test('sin planes, solo se cuentan las tareas', () => {
+    expect(fraseDeLoDeHoy([], 2, MADRID)).toBe('2 tareas pendientes')
   })
 
-  test('del cuarto plan en adelante se cuentan, no se nombran', () => {
+  test('del tercer plan en adelante se cuentan, no se nombran', () => {
     const frase = fraseDeLoDeHoy(
       [plan('Dentista', '16:30'), plan('Inglés', '18:00'), plan('Cena', '21:00'), plan('Ensayo', '22:00'), plan('Otro', '23:00')],
       0, MADRID,
     )
-    expect(frase).toBe('Dentista (16:30), Inglés (18:00), Cena (21:00) y 2 más.')
+    expect(frase).toBe('16:30 Dentista · 18:00 Inglés · 3 planes más')
   })
 
   test('se ordenan por la hora a la que empiezan, y el día entero va primero', () => {
@@ -94,11 +94,11 @@ test.describe('fraseDeLoDeHoy', () => {
       [plan('Cena', '21:00'), plan('Dentista', '16:30'), plan('Huelga', null)],
       0, MADRID,
     )
-    expect(frase).toBe('Huelga (todo el día), Dentista (16:30) y Cena (21:00).')
+    expect(frase).toBe('Todo el día: Huelga · 16:30 Dentista · 1 plan más')
   })
 
   test('un plan sin título no deja un hueco en la frase', () => {
-    expect(fraseDeLoDeHoy([plan('   ', '16:30')], 0, MADRID)).toBe('Un plan, a las 16:30.')
+    expect(fraseDeLoDeHoy([plan('   ', '16:30')], 0, MADRID)).toBe('16:30 Un plan')
   })
 })
 
@@ -124,8 +124,8 @@ test.describe('avisoDelDia', () => {
       { felicitacion: '', planes: [plan('Dentista', '16:30')], tareas: 0, documentosVencidos: 0, documentosPorVencer: 0 },
       AHORA, MADRID,
     )
-    expect(aviso.title).toBe('Martes 15')
-    expect(aviso.body).toBe('Dentista, a las 16:30.')
+    expect(aviso.title).toBe('Hoy · Martes 15')
+    expect(aviso.body).toBe('16:30 Dentista')
   })
 
   test('el cumpleaños abre el cuerpo, delante de todo lo demás', () => {
@@ -140,7 +140,7 @@ test.describe('avisoDelDia', () => {
       AHORA, MADRID,
     )
     expect(aviso.body).toBe(
-      'Hoy Sofía cumple ocho años. Dentista (16:30) y 2 tareas pendientes. 1 documento caduca este mes.',
+      'Hoy Sofía cumple ocho años. 16:30 Dentista · 2 tareas pendientes. 1 documento caduca este mes.',
     )
   })
 
@@ -157,7 +157,7 @@ test.describe('avisoDelDia', () => {
       },
       AHORA, MADRID,
     )
-    expect(aviso.body).toBe('Hoy Sofía cumple 8 años. Mañana es el cumpleaños de la abuela Carmen. Dentista, a las 16:30.')
+    expect(aviso.body).toBe('Hoy Sofía cumple 8 años. Mañana es el cumpleaños de la abuela Carmen. 16:30 Dentista')
   })
 
   test('un día sin nada más que el cumpleaños de mañana avisa igual', () => {

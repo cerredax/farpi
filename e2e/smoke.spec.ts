@@ -20,18 +20,54 @@ test('la portada enseña el acceso y las capturas cargan', async ({ page }) => {
 
   await expect(page.locator('#entrar').getByText('Crea tu cuenta', { exact: true })).toBeVisible()
   await expect(page.locator('#entrar')).toHaveCount(1)
-  await expect(page.locator('header').getByRole('link', { name: 'Ya tengo cuenta' })).toHaveAttribute('href', '/auth/login')
+  await expect(page.locator('header').getByRole('link', { name: 'Entrar', exact: true })).toHaveAttribute('href', '/auth/login')
   const descarga = page.getByRole('link', { name: 'Descárgala en Google Play', exact: true })
   await expect(descarga).toBeVisible()
   await expect(descarga).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=farpi.app')
+
+  // El enlace de móvil lleva al selector. Al cambiar de vista deben cambiar
+  // juntos la imagen y el ejemplo que se lee debajo de ella.
+  await page.getByRole('link', { name: 'Ver las pantallas' }).click()
+  const ejemplo = page.locator('#asi-se-ve')
+  await expect(ejemplo.getByText('Vista previa', { exact: true })).toBeInViewport()
+  await expect(ejemplo.getByRole('button', { name: 'Hoy', exact: true })).toBeInViewport()
+  for (const [vista, imagen, pie] of [
+    ['Hoy', /Pantalla de Inicio/, 'pediatra'],
+    ['Compra', /Pantalla de Listas/, 'café y leche'],
+    ['Calendario', /Pantalla del mes/, 'María'],
+  ] as const) {
+    const boton = ejemplo.getByRole('button', { name: vista, exact: true })
+    await boton.click()
+    await expect(boton).toHaveAttribute('aria-pressed', 'true')
+    await expect(ejemplo.locator('figcaption')).toContainText(pie)
+    const captura = ejemplo.getByRole('img', { name: imagen })
+    await expect(captura).toBeVisible()
+    await captura.evaluate((img: HTMLImageElement) => img.decode())
+  }
+
+  // Al tocar la captura se amplía la vista seleccionada. Atrás cierra el
+  // panel y devuelve el foco al mismo ejemplo sin salir de la portada.
+  const miniatura = ejemplo.getByRole('img', { name: /Pantalla del mes/ })
+  await miniatura.tap()
+  const panel = page.getByRole('dialog', { name: 'Calendario · Vista ampliada' })
+  await expect(panel).toBeFocused()
+  const ampliada = panel.getByRole('img', { name: /Pantalla del mes/ })
+  await expect(ampliada).toBeVisible()
+  await ampliada.evaluate((img: HTMLImageElement) => img.decode())
+  expect((await ampliada.boundingBox())!.width).toBeGreaterThan((await miniatura.boundingBox())!.width)
+  await page.goBack()
+  await expect(panel).toHaveAttribute('inert', '')
+  await expect(ejemplo.getByRole('button', { name: 'Ampliar · Calendario' })).toBeFocused()
+
   // El botón principal lleva al registro de esta página, sin perder el contexto.
   await page.getByRole('link', { name: 'Crear mi familia', exact: true }).first().click()
   await expect(page).toHaveURL(/#entrar$/)
   await expect(page.locator('#entrar').getByText('Crea tu cuenta', { exact: true })).toBeInViewport()
 
-  const primera = page.getByRole('img', { name: /Pantalla de Inicio/ })
-  await expect(primera).toBeVisible()
-  expect(await primera.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await page.getByText('Leer la historia', { exact: true }).click()
+  await expect(page.locator('#por-que a[href^="mailto:"]')).toBeVisible()
+  await page.getByText('¿Quién ve lo que apuntamos?', { exact: true }).click()
+  await expect(page.getByText(/Vosotros y nadie más/)).toBeVisible()
 })
 
 test('la pantalla de login muestra el modo demo', async ({ page }) => {
@@ -44,7 +80,7 @@ test('el registro directo pone la tarjeta de acceso antes de la presentación en
   await page.goto('/auth/login?modo=registro')
 
   const titulo = page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })
-  const presentacion = page.getByText('Qué tenemos que saber hoy en casa', { exact: true })
+  const presentacion = page.getByText('¿Qué tenemos que saber hoy en casa?', { exact: true })
   await expect(titulo).toBeInViewport()
   expect((await titulo.boundingBox())!.y).toBeLessThan(160)
   await expect(presentacion).toBeHidden()

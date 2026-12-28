@@ -404,8 +404,8 @@ test('en «Añadir a Compra» el micro está en la misma fila que el campo del �
   await page.setViewportSize({ width: 390, height: 844 })
   await conVoz(page, 'leche')
   await page.goto('/home')
-  await page.getByRole('button', { name: 'Apuntar para hoy', exact: true }).click()
-  await page.getByRole('dialog', { name: '¿Qué quieres apuntar?' }).getByRole('button', { name: 'Algo en Compra' }).click()
+  // Desde el `+` de la cesta: el del menú de hoy se quitó el 28-12-2026.
+  await page.getByRole('button', { name: 'Apuntar algo en Compra', exact: true }).click()
   const hoja = page.getByRole('dialog', { name: 'Añadir a Compra' })
   await expect(hoja).toBeVisible()
   await page.waitForTimeout(600) // acaba de subir el sheet: se mide ya quieto

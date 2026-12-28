@@ -41,7 +41,7 @@ async function pedirJson(url: URL): Promise<unknown> {
  *
  * **Es una sola petición**: `daily` y `hourly` viajan juntos. Open-Meteo no deja pedir
  * menos horas que días (las 384 de los 16 son ~11 KB y 0,26 s, medido el 23-12-2026), así
- * que el recorte a los tres primeros días se hace aquí (`leerHoras`) y no en la URL.
+ * que el recorte a los primeros días (`DIAS_CON_HORAS`) se hace aquí (`leerHoras`) y no en la URL.
  */
 export async function pedirPrevision(lat: number, lon: number): Promise<Prevision> {
   const url = new URL(URL_PREVISION)

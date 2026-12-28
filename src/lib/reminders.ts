@@ -19,14 +19,8 @@ export interface PlanDelAviso {
   empiezaEn: string | null
 }
 
-/**
- * Cuántos planes se nombran antes de pasar a contarlos.
- *
- * Tres caben en el renglón y medio que Android enseña sin desplegar. A partir de
- * ahí la frase deja de leerse de un vistazo, que es lo único que se le pide a una
- * notificación, así que el cuarto y siguientes van como "y 2 más".
- */
-const MAX_PLANES_NOMBRADOS = 3
+/** Dejamos sitio para las tareas en la vista compacta del aviso. */
+const MAX_PLANES_NOMBRADOS = 2
 
 /**
  * La hora, en la de la familia, a la que sale el aviso: las siete.
@@ -48,13 +42,13 @@ export function esLaHoraDelAviso(ahora: Date, timeZone: string, hora = HORA_DEL_
   return Number(enLaCasa) === hora
 }
 
-/** "Martes 15". El día en el calendario de la familia, no en el del servidor. */
+/** «Hoy · Martes 15», en el calendario de la familia. */
 export function tituloDelAviso(ahora: Date, timeZone: string): string {
   const partes = new Intl.DateTimeFormat('es-ES', { timeZone, weekday: 'long', day: 'numeric' })
     .formatToParts(ahora)
   const diaSemana = partes.find(p => p.type === 'weekday')?.value ?? ''
   const numero = partes.find(p => p.type === 'day')?.value ?? ''
-  return capitalize(`${diaSemana} ${numero}`.trim())
+  return `Hoy · ${capitalize(`${diaSemana} ${numero}`.trim())}`
 }
 
 /**
@@ -88,61 +82,28 @@ function porOrdenDelDia(planes: PlanDelAviso[]): PlanDelAviso[] {
   })
 }
 
-/** "a, b y c". La coma del final no se pone: en español no hay coma de Oxford. */
-function unirConY(piezas: string[]): string {
-  if (piezas.length === 0) return ''
-  if (piezas.length === 1) return piezas[0]
-  return `${piezas.slice(0, -1).join(', ')} y ${piezas[piezas.length - 1]}`
-}
-
 function tareasEnPalabras(tareas: number): string {
   return tareas === 1 ? '1 tarea pendiente' : `${tareas} tareas pendientes`
 }
 
-/** El nombre del plan con su hora entre paréntesis: "Dentista (16:30)". */
+/** La hora se lee aunque el móvil recorte un título largo. */
 function planConHora(plan: PlanDelAviso, timeZone: string): string {
   const titulo = plan.titulo.trim() || 'Un plan'
-  const hora = plan.empiezaEn === null ? '' : horaDelPlan(plan.empiezaEn, timeZone)
-  return hora ? `${titulo} (${hora})` : `${titulo} (todo el día)`
+  if (plan.empiezaEn === null) return `Todo el día: ${titulo}`
+  const hora = horaDelPlan(plan.empiezaEn, timeZone)
+  return hora ? `${hora} ${titulo}` : titulo
 }
 
-/**
- * Qué hay hoy, dicho por su nombre.
- *
- * Hasta el 15-09-2026 esto contaba en vez de nombrar —"Tenéis 1 evento para
- * hoy"—, y a las nueve de la mañana obligaba a abrir la app para saber cuál era.
- * Nombrarlo tiene un precio que se aceptó a sabiendas: el aviso se lee en la
- * pantalla de bloqueo, así que el título del plan se ve sin desbloquear.
- *
- * Cuando hay un solo plan y nada más, la frase se escribe entera ("Dentista, a
- * las 16:30."); en cuanto hay más de una cosa que decir, todas van en lista con
- * la hora entre paréntesis, que es lo único que se lee de un vistazo.
- */
+/** «10:30 Pediatra de Cris · 18:30 Reunión de vecinos · 2 tareas pendientes». */
 export function fraseDeLoDeHoy(planes: PlanDelAviso[], tareas: number, timeZone: string): string {
   const ordenados = porOrdenDelDia(planes)
   const nombrados = ordenados.slice(0, MAX_PLANES_NOMBRADOS)
   const sinNombrar = ordenados.length - nombrados.length
 
   const piezas = nombrados.map(plan => planConHora(plan, timeZone))
-  if (sinNombrar > 0) piezas.push(`${sinNombrar} más`)
+  if (sinNombrar > 0) piezas.push(sinNombrar === 1 ? '1 plan más' : `${sinNombrar} planes más`)
   if (tareas > 0) piezas.push(tareasEnPalabras(tareas))
-
-  if (piezas.length === 0) return ''
-
-  // Un solo plan y nada que añadir: se escribe como se diría en voz alta, sin
-  // paréntesis. Es el caso más frecuente en una casa y el que peor queda en lista.
-  if (ordenados.length === 1 && piezas.length === 1) {
-    const [plan] = ordenados
-    const titulo = plan.titulo.trim() || 'Un plan'
-    const hora = plan.empiezaEn === null ? '' : horaDelPlan(plan.empiezaEn, timeZone)
-    return hora ? `${titulo}, a las ${hora}.` : `${titulo}, todo el día.`
-  }
-
-  // Sin ningún plan que nombrar, solo quedan tareas: ahí hace falta el verbo,
-  // porque "2 tareas pendientes." a secas no es una frase.
-  if (ordenados.length === 0) return `Tenéis ${unirConY(piezas)}.`
-
-  return `${unirConY(piezas)}.`
+  return piezas.join(' · ')
 }
 
 /**
@@ -178,17 +139,17 @@ export interface DatosDelAviso {
  * El aviso entero: título y cuerpo.
  *
  * El cumpleaños abre el cuerpo. Es lo único de los tres que **caduca el mismo
- * día** —una tarea se hace por la tarde, un papel caduca dentro de un mes—, y
- * leído detrás de "Dentista (16:30)" se queda en la línea que ya nadie mira.
- * El de mañana va justo detrás, por la misma razón: es el que da tiempo a
- * comprar el regalo, y detrás de tres planes Android ya no lo enseña.
+ * día** —una tarea se hace por la tarde, un papel caduca dentro de un mes—.
+ * El de mañana va justo detrás para que dé tiempo a preparar el regalo.
  */
 export function avisoDelDia(datos: DatosDelAviso, ahora: Date, timeZone: string): { title: string; body: string } {
+  const hoy = fraseDeLoDeHoy(datos.planes, datos.tareas, timeZone)
+  const caducidad = fraseDeLoQueCaduca(datos.documentosVencidos, datos.documentosPorVencer)
   const body = [
     datos.felicitacion,
     datos.cumplesDeManana ?? '',
-    fraseDeLoDeHoy(datos.planes, datos.tareas, timeZone),
-    fraseDeLoQueCaduca(datos.documentosVencidos, datos.documentosPorVencer),
+    hoy && caducidad ? `${hoy}.` : hoy,
+    caducidad,
   ].filter(Boolean).join(' ')
 
   return { title: tituloDelAviso(ahora, timeZone), body }
@@ -280,7 +241,7 @@ export interface CargaDelAviso {
   title: string
   body: string
   url: string
-  /** El emoji y la imagen del aviso. Con el contenido oculto no va: un 🎂 ya cuenta algo. */
+  /** El tipo decide el emoji y si el resumen sustituye al anterior. Se omite al ocultar el contenido. */
   tipo?: 'dia' | 'cumple' | 'evento'
   /** El id de una prueba, para que la ventana confirme que llegó. */
   prueba?: string

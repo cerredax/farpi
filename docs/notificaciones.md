@@ -344,16 +344,14 @@ dispositivo, no de la cuenta**: viven en `push_subscriptions` (`notify_daily`,
 
 ## Qué dice el aviso
 
-Desde el 15-09-2026 el aviso **nombra** lo que hay en vez de contarlo. El texto lo
-escribe `src/lib/reminders.ts` —fuera de la ruta del cron, para poder probarlo sin
-levantar nada, con sus 27 unitarios en `e2e/unit/reminders.spec.ts`—:
+El resumen de la mañana se compone en `src/lib/reminders.ts`. El título indica el día
+(«Hoy · Miércoles 17») y el cuerpo pone la hora delante de cada cita, por ejemplo
+«10:30 Pediatra de Cris · 18:30 Reunión de vecinos · 2 tareas pendientes».
 
-- El **título es el día**: "Martes 15".
-- Un solo plan se dice entero: "Fisio, a las 11:00."
-- Varios van en lista con la hora entre paréntesis: "Fisio (11:00) y Dentista (16:30)."
-- Del **cuarto en adelante se cuentan**: "…y 2 más."
-- Lo de **todo el día** va primero y no se inventa una hora: "Excursión (todo el día)".
-- Las **tareas se cuentan**, no se nombran, y cierran la lista.
+- Se nombran los dos primeros planes en orden de agenda. A partir del tercero se
+  indica cuántos quedan («1 plan más» o «2 planes más»).
+- Los planes de día entero van primero, con «Todo el día: Excursión».
+- Las tareas se cuentan al final de la lista.
 - El **cumpleaños abre** el cuerpo y lo que **caduca** va en frase aparte.
 - El **cumpleaños de mañana** va justo detrás del de hoy: "Mañana Leo cumple 5 años."
   Basta él solo para que salga el aviso.
@@ -368,17 +366,14 @@ dispositivo puede pedir lo contrario con un cuarto interruptor, **«Ocultar lo q
 plan y la prueba llegan como «Farpi / Tienes un recordatorio de Farpi.», **sin `tipo`** (el
 emoji ya dice si es un cumpleaños) y con la misma `url`. Lo aplica `cargaDelAviso`
 (`src/lib/reminders.ts`) en los tres envíos; sus unitarios están en `reminders.spec.ts` y
-`prueba-avisos.spec.ts`. **La columna está en `schema.sql` y falta aplicarla en la base real**:
-hasta entonces los dos crons fallan al pedirla. El `alter` está en `docs/project-status.md`,
-pendiente «00».
+`prueba-avisos.spec.ts`. La columna `hide_content` está aplicada en producción y se validó
+el 27-12-2026, según `docs/project-status.md`.
 
-**Cómo se ve** lo decide `public/sw.js`, no el texto. El payload lleva `tipo` (`dia` o
-`cumple` o `evento`) y el worker antepone un emoji al título (☀️ el resumen, 🎂 el resumen de
-un día con felicitación, ⏰ el aviso de un plan). El título **no lleva «Farpi»**: el icono ya
-dice de quién es. Los dos resúmenes llevan `tag` + `renotify`, para sustituir al de ayer si no
-se abrió, y la imagen de marca `public/aviso-banner.png` (2:1, la genera `gen-icons.cjs` y no
-entra en `PRECACHE`); el de un plan no lleva ni una cosa ni otra: dos planes a la misma hora
-se taparían, y a última hora solo importa qué y cuándo. **Lo que no se puede cambiar desde aquí** es el nombre de la página
+**Presentación**. El worker (`public/sw.js`) usa el icono de la casa (`/icon-192.png`) sin
+banner. El resumen habitual (`dia`) lleva el título tal cual. El de un día con felicitación
+(`cumple`) lleva 🎂 y el aviso de un plan (`evento`) lleva ⏰. Los dos resúmenes usan
+`tag: 'farpi-dia'` y `renotify` para sustituir el de ayer si sigue pendiente. Los avisos de
+planes individuales se muestran por separado. El navegador decide el nombre de la página
 que algunos navegadores enseñan bajo el título (Chrome en escritorio, o en Android sin la app
 instalada): lo pone el navegador. Con la app instalada, o desde Google Play, enseña «Farpi»
 en su lugar.

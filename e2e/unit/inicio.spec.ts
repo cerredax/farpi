@@ -48,18 +48,18 @@ test.describe('la semana de Inicio', () => {
     expect(dias.map(fecha)).toEqual(['2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20', '2026-06-21', '2026-06-22', '2026-06-23'])
   })
 
-  test('sin tocar nada, el elegido es mañana', () => {
-    expect(fecha(diaElegidoDeLaSemana(ahora, null))).toBe('2026-06-18')
+  test('sin tocar nada, el elegido es hoy', () => {
+    expect(fecha(diaElegidoDeLaSemana(ahora, null))).toBe('2026-06-17')
   })
 
   test('el día tocado manda mientras esté en la semana', () => {
     expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 20, 9)))).toBe('2026-06-20')
-    expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 17)))).toBe('2026-06-17')
+    expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 18)))).toBe('2026-06-18')
   })
 
-  test('si el tocado se sale de la semana (pasó la medianoche), vuelve a mañana', () => {
-    expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 16)))).toBe('2026-06-18')
-    expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 24)))).toBe('2026-06-18')
+  test('si el tocado se sale de la semana (pasó la medianoche), vuelve a hoy', () => {
+    expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 16)))).toBe('2026-06-17')
+    expect(fecha(diaElegidoDeLaSemana(ahora, new Date(2026, 5, 24)))).toBe('2026-06-17')
   })
 
   test('lo demás por hacer deja fuera, y cuenta, las del día elegido', () => {

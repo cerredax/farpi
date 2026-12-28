@@ -60,7 +60,7 @@ export const acceso = {
   /** `app/auth/login/LoginHero.tsx`. El titular es el de la portada, que es el lema de la marca. */
   hero: {
     lemaDeMarca: 'Familia en calma',
-    titular: 'Qué tenemos que saber hoy en casa',
+    titular: '¿Qué tenemos que saber hoy en casa?',
     /** Va detrás de «Farpi», que se pinta en negrita y no se traduce. */
     parrafo:
       'es el espacio privado de tu familia: todos veis lo mismo sin tener que preguntar, y lo que hay que recordar deja de estar en la cabeza de uno solo.',

@@ -11,7 +11,7 @@ import {
 import { pedirPrevisionDelLugar } from '@/lib/tiempo-cliente'
 
 /**
- * La previsión de la ciudad de la familia: **cada día y, de los tres primeros, cada
+ * La previsión de la ciudad de la familia: **cada día y, de los cuatro primeros, cada
  * hora**, por fecha (`dias['2026-12-23']`, `horas['2026-12-23']`).
  *
  * **Que falle no es un error de la pantalla**: sin ciudad, sin red o con el proveedor

@@ -101,8 +101,11 @@ export function CalendarView() {
    * Si el tiempo de cada hora está desplegado en el eje de la vista Día. **Vive aquí y no en `Timeline`**
    * (27-12-2026) porque su botón va en la cabecera pegada, junto a la fecha: al bajar hasta la tarde la
    * línea del tiempo se va con el eje y el botón se iba con ella.
+   *
+   * **Desplegado de entrada** (28-12-2026): lo que se quiere ver en un día es el tiempo que hace a cada hora,
+   * y abría plegado salvo que se llegara con `&porHoras=1`. Se puede plegar, y sigue plegado al pasar de día.
    */
-  const [porHoras, setPorHoras] = useState(() => !!diaPedido && params.get('porHoras') === '1')
+  const [porHoras, setPorHoras] = useState(true)
   /** El día cuyo tiempo se mira en breve, al tocar el tiempo de una columna de la semana. */
   const [tiempoDelDiaAbierto, setTiempoDelDiaAbierto] = useState<Date | null>(null)
   /**

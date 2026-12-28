@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { elegirVista } from './vistas'
+import { sembrarDemo } from './demo'
+import { db } from '../src/lib/store/db'
 
 // La semana del móvil (23-12-2026): es la vista de partida y **arranca en el día que se
 // mira**, hoy al abrir, no en el lunes. Lo que ya pasó no ocupa columna y un domingo no
@@ -247,6 +249,50 @@ test('la tira de la semana marca los tres días a la vista y lleva a cualquiera,
   expect(m.asoman[0].izquierda).toBeCloseTo(0, 0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+// **En un móvil estrecho, tres días y no dos** (28-12-2026): con el mínimo de 110 px por columna, por debajo de
+// 388 px de pantalla cabían dos (un Android de 360 o 384, un iPhone de 375). En el móvil el mínimo es 96.
+for (const ancho of [360, 375]) {
+  test(`a ${ancho} px se ven tres días enteros, y la cabecera de cada uno cabe con su tiempo`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 780 })
+    await sembrarDemo(page, { families: [{ ...db.families[0], weather_city: 'Madrid', weather_lat: 40.42, weather_lon: -3.7 }] })
+    await page.clock.setFixedTime(MIERCOLES)
+    await page.goto('/calendar')
+    await expect(tira(page)).toBeVisible()
+    const aLaVista = () => tira(page).locator('[data-a-la-vista]').count()
+    await expect.poll(aLaVista).toBe(3)
+    const m = await bordesDeLasColumnas(page)
+    expect(m.asoman, 'tres columnas, enteras').toHaveLength(3)
+    for (const c of m.asoman) expect(c.visible).toBeCloseTo(m.ancho, 0)
+    expect(m.ancho, 'ninguna por debajo del mínimo del móvil').toBeGreaterThanOrEqual(96)
+
+    // La cabecera pegada de cada día a la vista: el día y su tiempo no se salen de la columna, y lo que se toca mide 44.
+    await expect(page.locator('[data-columna-pegada="2026-06-17"] [data-tiempo]')).toBeVisible()
+    const columnas = await page.locator('[data-columna-pegada]').evaluateAll(cs => cs.slice(0, 3).map(c => ({
+      seSale: c.scrollWidth > c.clientWidth + 1,
+      botones: [...c.querySelectorAll('button')].map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) }),
+    })))
+    for (const c of columnas) {
+      expect(c.seSale, 'el contenido cabe en su columna').toBe(false)
+      for (const lado of c.botones) expect(lado, 'cada botón mide 44').toBeGreaterThanOrEqual(44)
+    }
+
+    // En los días con tareas, el tiempo no pisa la casilla de las tareas, ni con un «100 %»: el botón del día
+    // deja ~40 px y «19° · 💧58 %» mide ~60, así que el tiempo entra en el botón de las tareas, cuyo icono va
+    // pegado a su borde derecho.
+    const conTareas = page.locator('[data-columna-pegada]').filter({ has: page.locator('[data-ver-tareas]') }).first()
+    await expect(conTareas.locator('[data-lluvia-columna]')).toBeVisible()
+    const holgura = await conTareas.evaluate(c => {
+      const lluvia = c.querySelector('[data-lluvia-columna]')!
+      lluvia.lastChild!.textContent = '100 %'
+      const tiempo = c.querySelector('[data-tiempo]')!.getBoundingClientRect()
+      const icono = c.querySelector('[data-ver-tareas] span span')!.getBoundingClientRect()
+      return icono.left - tiempo.right
+    })
+    expect(holgura, 'el tiempo acaba antes del icono de las tareas').toBeGreaterThan(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
 
 test('la vista Día y una pantalla donde caben los siete días no llevan tira', async ({ page }) => {
   await page.clock.setFixedTime(MIERCOLES)

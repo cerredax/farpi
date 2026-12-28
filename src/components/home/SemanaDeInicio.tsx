@@ -22,7 +22,7 @@ interface SemanaDeInicioProps {
   cumples: Event[]
   tasks: Task[]
   tiempo?: TiempoPorDia
-  /** Las horas de los tres primeros días, para los tramos de lluvia del detalle. */
+  /** Las horas de los cuatro primeros días, para los tramos de lluvia del detalle. */
   horas?: TiempoPorHora
   kids: Child[]
   members: FamilyMember[]
@@ -30,7 +30,7 @@ interface SemanaDeInicioProps {
   onToggleTask: (id: string) => void
   onEditTask?: (task: Task) => void
   /**
-   * El día tocado, o `null` si no se ha tocado ninguno (entonces es mañana). Lo guarda `HomeView` y no esta
+   * El día tocado, o `null` si no se ha tocado ninguno (entonces es hoy). Lo guarda `HomeView` y no esta
    * sección (27-12-2026): «Lo demás por hacer» lo necesita para no repetir las tareas que ya enseña el detalle.
    */
   tocado: Date | null
@@ -51,10 +51,10 @@ interface SemanaDeInicioProps {
  * Debajo, el detalle del día elegido (`DayPanel`, el mismo del calendario: festivo, quién no está,
  * cumpleaños, planes con su hora y tareas).
  *
- * **Arranca en mañana y no en hoy**: hoy ya está entero en la tarjeta de arriba, y lo que se
- * pregunta al acostarse (y a media tarde, cuando ya no queda nada de hoy) es qué hay mañana. Tocar
- * otro día —o hoy— cambia el detalle. Es lo que hacía la caja de «Mañana» al subir de noche, sin
- * tener que decidir cuándo sube.
+ * **Arranca en hoy, sin repetir la tarjeta de arriba** (28-12-2026). Arrancaba en mañana, porque hoy ya
+ * está entero en la tarjeta, y mañana salía marcado en la semana sin que nadie lo hubiera tocado: se leía
+ * como si fuera hoy. Ahora el marcado es hoy, y su detalle (`sinLoDeHoy`) se queda con lo que la tarjeta
+ * no dice —el tiempo, los festivos y quién falta—. Tocar otro día cambia el detalle.
  *
  * Son **siete días desde hoy** y no la semana de lunes a domingo: un sábado, esta última enseñaría
  * dos días y cinco ya pasados. Más allá de la semana está el calendario, a un toque.
@@ -70,7 +70,7 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
   const locale = localeDeFechas(useIdioma())
   const hoy = startOfDay(ahora)
   const dias = diasDeLaSemanaDeInicio(ahora)
-  // Si la pantalla pasa la medianoche abierta, lo elegido puede salirse de la semana: vuelve a mañana.
+  // Si la pantalla pasa la medianoche abierta, lo elegido puede salirse de la semana: vuelve a hoy.
   const elegido = diaElegidoDeLaSemana(ahora, tocado)
   const diaEscrito = format(elegido, tt.calendario.formatos.diaYNumero, { locale })
 
@@ -109,6 +109,7 @@ export function SemanaDeInicio({ ahora, events, cumples, tasks, tiempo = SIN_TIE
         onToggleTask={onToggleTask}
         onEditTask={onEditTask}
         ciudad={ciudad}
+        sinLoDeHoy
       />
       {/* **Apuntar en el día elegido, junto a su detalle** (27-12-2026). El `+` de arriba apunta para hoy, y quien
           había tocado el martes 29 lo pulsaba y el formulario proponía el domingo 27. Con hoy elegido no sale: ya

@@ -25,10 +25,9 @@ demo guarda los cambios en el navegador. Las pruebas y las capturas conservan
 la semana del 17 de junio de 2026. Las capturas usan la demo interactiva y
 las pruebas usan la semilla fija.
 
-La base está validada con `node scripts/validate-rls.mjs`: **258/258** (28-12-2026). **Lo que queda
-no es código de producto**: pruebas que piden un aparato delante, decisiones sin tomar,
-funcionalidades que no existen y los pasos de Google Play. La lista entera, en «Siguiente paso
-recomendado».
+La base está validada con `node scripts/validate-rls.mjs`: **258/258** (28-12-2026). Quedan pruebas en dispositivos reales,
+decisiones del titular, la actualización de las imágenes en Google Play y el caso de tres
+planes simultáneos en la semana móvil. Véase «Siguiente paso recomendado».
 
 ## Implementado
 
@@ -53,15 +52,15 @@ recomendado».
   atrasada; lo atrasado se arrastra a hoy. En móvil, si hay más de dos franjas apuntadas, el menú
   adelanta comida y cena cuando las hay y deja desplegar el resto. Tocar
   un plan lo abre en edición. «Listas de casa» enseña **las tres primeras cosas de la cesta
-  principal** —la que más tiene pendiente, la misma a la que apunta su `+`— y un botón
-  «Ver todas las listas» con chevron; abierto, cada lista con lo suyo. Planes, tareas y menú
+  principal**, la que más tiene pendiente. Su `+` fija la lista al abrir el formulario.
+  «Ver todo lo que falta» abre todas las listas en `/lists?vista=falta`. Planes, tareas y menú
   son **una sola superficie con separadores** y, en escritorio, **tres columnas** (por debajo de
   `lg`, apilados). **La cabecera de la app dice la fecha de hoy** («Miércoles, 17 de junio»), donde
   las demás pantallas dicen su nombre; el nombre queda para los lectores de pantalla.
   La barra móvil distingue la sección activa con un fondo tras el icono y `aria-current`.
 - **Calendario**: eventos, series (semanales, anuales y cada dos semanas, con o sin fecha de fin),
   vacaciones y descansos como franja, festivos y cumpleaños. Vistas Mes, Semana, Día y Agenda
-  (por días o por persona). **El móvil abre en Semana, que empieza hoy** (siete días seguidos, sin
+  (por días o por persona). En escritorio la agenda acompaña al mes. **El móvil abre en Semana, que empieza hoy** (siete días seguidos, sin
   los pasados); el escritorio abre en Mes, y su semana también empieza hoy. **En la semana del
   móvil caben columnas enteras** (tres desde 346 px de pantalla, con un mínimo de 96 px por columna en el
   móvil y 110 en escritorio; encajadas al desplazar) y encima una tira con los
@@ -171,9 +170,8 @@ recomendado».
     pise. En modo demo,
     `CLAVE_TIEMPO_DE_EJEMPLO` en `localStorage` sustituye la previsión de la demo para probar otros casos. El móvil de Inicio es compacto: la
     cabecera de la tarjeta, una fila por plan, la comida y la cena de un solo plato en una línea y filas de
-    44 px en la compra y las tareas; a 390×844, con los datos de la demo, la tira de la semana y el rótulo
-    «Mañana» entran sin bajar. Sin ciudad o con el
-    proveedor caído no se nota. **Probado en modo demo y contra la API real desde la consola (las
+    44 px en la compra y las tareas. A 390×844 el rótulo «Esta semana» queda por encima de la barra de abajo.
+    Sin ciudad o con el proveedor caído no hay previsión. **Probado en modo demo y contra la API real desde la consola (las
     horas también, con una llamada de prueba); sin probar contra Open-Meteo desde la app servida**
     (ver «Para retomar»).
 - **Tareas**: recurrencia, prioridad, dueño (un adulto o un hijo), quién la marcó y filtro por
@@ -273,7 +271,7 @@ recomendado».
     BBVA, leído en el navegador. Nada entra sin confirmarlo; de la cuenta solo se guardan los
     cuatro últimos dígitos.
 - **Ajustes**: familia (miembros, invitaciones, hijos y adultos sin cuenta, roles, cerrar una
-  familia), casa (franjas de comida y **ciudad del tiempo**), cuenta (los avisos de este dispositivo
+  familia), casa (franjas de comida y **ciudad del tiempo**), cuenta (instalación, los avisos de este dispositivo
   y **su prueba**, idioma, contraseña, copia de seguridad, borrar cuenta), sincronización (Drive) y
   legal. En móvil es un índice de filas, cada una con una línea que dice qué hay dentro; en escritorio,
   pestañas de pie. Sus bloques llevan el rótulo de sección del resto de la app (`CardSection`).
@@ -321,9 +319,9 @@ recomendado».
   casa?»); los textos no llevan guion largo; los datos de demo son los de una casa (Carlos, María y
   su hija Cris), las listas son de cosas y no de tareas, y lo que crea un test no puede llamarse
   como algo de la demo.
-- Páginas públicas `/privacidad`, `/terminos` y `/borrar-cuenta`, actualizadas el 30-09-2026 (las
-  fichas de documentos que quedan sin archivo al borrar una cuenta, el correo de las invitaciones,
-  los cuatro últimos dígitos del extracto, Gmail como proveedor de correo y los avisos).
+- Páginas públicas `/privacidad`, `/terminos` y `/borrar-cuenta`, revisadas el 28-12-2026.
+  La versión de los Términos está en `src/lib/legal.ts`. Antes de entrar o aceptar una invitación
+  se comprueba la aceptación de esa versión.
 - El enlace se ve al compartirlo (`openGraph` y `twitter`, con `metadataBase` de `SITE_URL`).
 - El botón «Continuar con Google» usa la paleta de Google al pasar el ratón; es el único azul de
   la app fuera de «hoy» en el calendario y de los gráficos, y va literal a propósito. No se ve en
@@ -398,9 +396,10 @@ recomendado».
   de `Garantias`). Reglas: el verde de marca no es color de texto (`primary-strong`), `faint` y
   `muted-soft` son para decoración, el color de una persona va de fondo y el nombre en tinta
   (`.etiqueta-persona`) y el rojo relleno con texto blanco es `danger-strong`.
-- **Ningún control baja de 44×44 px**, también dentro de los sheets (se abren uno a uno en
-  `e2e/movil.spec.ts`); el suelo duro es 24 px (WCAG 2.5.8). Única excepción: el correo inline del
-  texto de Omar.
+- **Objetivos de toque en móvil**. `e2e/movil.spec.ts` comprueba 44×44 px a 390 px, también
+  dentro de los formularios. El correo en línea del texto de Omar queda fuera de esta medida.
+  Con tres planes simultáneos en Semana cada bloque mide 33 px. Este caso está pendiente en
+  «Para retomar», punto 7.
   La pasada a 390×844 espera la cabecera y las fuentes antes de comprobar el ancho,
   los sheets cerrados y ambos mínimos de toque en una sola visita por ruta. Se mide la caja, sin
   área ampliada (`area-de-toque` ya no existe), y donde un control tiene vecinos pegados —los
@@ -417,9 +416,9 @@ recomendado».
   `useSheetForm`/`useSheetDelete`, paleta tokenizada en `globals.css` y vistas grandes despiezadas
   en hooks y componentes.
 - **La app en otro idioma**: el diccionario está en `src/lib/i18n/` y el idioma es del dispositivo
-  (cookie `farpi_idioma`). Traducido: navegación, aviso de guardado, arranque, marco de Ajustes,
-  validadores, errores de Supabase, Listas, Comidas, el acceso y las pantallas de fallo. El inglés
-  no se ofrece hasta que esté todo (`IDIOMAS_OFRECIDOS`).
+  (cookie `farpi_idioma`). La interfaz privada tiene diccionario en inglés.
+  El selector ofrece castellano (`IDIOMAS_OFRECIDOS`). Quedan decisiones sobre los avisos,
+  los correos y los textos que genera el servidor. La portada sigue en castellano.
 - `scripts/validate-rls.mjs`: validación de RLS, RPCs e integridad contra el Supabase real.
 
 ### Rendimiento
@@ -531,9 +530,8 @@ claves ni secretos en el repositorio.
 
 ## Siguiente paso recomendado
 
-La app está en producción y en uso diario por la familia. **No queda código de producto
-pendiente.** Esta es la lista entera y no hay otra; el porqué de cada decisión, en
-`docs/architecture.md`.
+La app está en producción y en uso diario por la familia. La lista reúne las comprobaciones,
+decisiones y mejoras pendientes. Las decisiones de producto están en [Arquitectura](./architecture.md).
 
 ### Para retomar (lista de trabajo)
 
@@ -613,18 +611,11 @@ En orden. Lo de abajo explica cada punto.
    por Google. La ficha pública responde 200 y muestra Farpi (19-10-2026), además de la
    confirmación del propietario de que ya está publicada.
    `PLAY_STORE_PUBLICADA = true` activa el enlace a `farpi.app` en Google Play desde la portada.
-   **La declaración corregida de Seguridad de los datos ya está publicada**: la ficha pública
-   de Google Play muestra los trece tipos preparados en `data_safety_farpi.csv` (19-10-2026).
-   Nombre, correo e IDs de usuario figuran con Funcionalidad y Gestión de la cuenta; el resto
-   del contenido aparece opcional. Audio está declarado como recogido y compartido para el
-   dictado; también aparecen el cifrado en tránsito y la solicitud de borrado.
-   `/borrar-cuenta` ya explica también cómo borrar datos sin darse de baja (17-10-2026), así
-   que la declaración opcional de borrado parcial ya puede añadirse al export tras desplegar.
-   `data_safety_farpi.csv` conserva en la raíz las respuestas importadas y el mismo esquema
-   de la plantilla oficial. Omite la declaración opcional de borrado parcial. Para el dictado
-   declara de forma conservadora
-   audio recogido y compartido con Google, sin asumir tratamiento exclusivamente temporal:
-   la conservación del proveedor no está confirmada y Farpi solo guarda la transcripción.
+   **Seguridad de los datos**. La ficha pública se comprobó el 19-10-2026. El titular confirmó
+   el 28-12-2026 que actualizó en Console la eliminación de datos a petición y el tratamiento
+   temporal del audio. La exportación `data_safety_farpi.csv` es la de octubre. La última revisión
+   de Console se describe en [Google Play](./play-store.md). Falta verificar la ficha pública
+   después de esos cambios.
    Las 24 capturas del 28-12-2026 están generadas y comprobadas en `google-play/capturas/`, con
    Inicio, Calendario y Listas primero. Falta sustituir las de octubre en Console por las de cada
    formato, siguiendo el orden de los nombres. Se regeneran con `scripts/gen-capturas-play.mjs`.

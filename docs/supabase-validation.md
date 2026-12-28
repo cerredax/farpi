@@ -141,14 +141,11 @@ API REST con él. Es el mismo trayecto que recorre la app (JWT → PostgREST →
 valida también que las policies se aplican con el token del usuario y no solo a nivel de rol
 de base de datos.
 
-**Cuatro usuarios, no dos.** A y B empiezan en familias distintas, pero en la sección de
-invitaciones B acepta unirse a la familia de A y deja de ser ajeno. Por eso existe un tercer
-usuario C que nunca entra en ninguna familia: es el que prueba el aislamiento a partir de ese
-punto, y sin él media suite pasaría por el motivo equivocado. El cuarto, D, nace **después**
-de escribirse una invitación: prueba que registrarse con el correo de otra persona al ver su
-`invite_id` no abre ninguna puerta, y sirve además para lo contrario —borrar su cuenta
-teniendo un papel suyo en una familia que sigue viva—, que es el caso que tiene que
-**funcionar**.
+**Cuatro usuarios.** A y B empiezan en familias distintas. B acepta una invitación a la
+familia de A y deja de ser ajeno. C prueba el aislamiento hasta la sección 13 bis bis, en
+la que entra para subir una ficha y sale. D nace después de que se escriba una invitación.
+Se comprueba que no puede aceptarla. En la sección 12, la cuenta de servicio crea una ficha
+a nombre de D y se comprueba que al borrarlo la ficha permanece en la familia sin dueño.
 
 **Y el orden de la limpieza importa.** Borra las familias **antes** que los usuarios, y con
 la familia se van las fichas en cascada; así, cuando le toca el turno al usuario, ya no queda

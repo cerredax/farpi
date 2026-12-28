@@ -83,8 +83,10 @@ siembras parciales siguen usando la versión 20.
 La fecha de estreno (`fechaDeDemo`, opcional) permite que el primer día llueva
 de 16 a 19 en Madrid y coincida con la reunión de las 18:30. Los días siguientes
 se calculan con `previsionDeDemo`. Si hay una previsión de ejemplo guardada,
-esta tiene prioridad. Playwright y los dos scripts de capturas fijan
-`NEXT_PUBLIC_DEMO_FIJA=1` para usar la plantilla del 17 de junio de 2026.
+esta tiene prioridad. Playwright fija `NEXT_PUBLIC_DEMO_FIJA=1` para usar la
+plantilla del 17 de junio de 2026. Los generadores de capturas usan la demo
+interactiva (`NEXT_PUBLIC_DEMO_FIJA=0`) con el reloj de Madrid fijado a las
+09:40 de ese día, incluida la previsión de la ciudad.
 
 El mock debe comportarse lo más parecido posible a Supabase:
 
@@ -104,18 +106,18 @@ documentos se borró el 27-08-2026 y los archivos viven en el Google Drive de qu
 
 Estado: proyecto creado y esquema aplicado; UI conectada por `src/lib/supabase-repos/` (un
 módulo por dominio, igual que el mock); auth, invitaciones por magic link y roles operativos.
-La última pasada de `node scripts/validate-rls.mjs` dio **206/206** (30-09-2026), con
-`fixed_entry_overrides` dentro. El historial de cada validación está en
-`docs/supabase-validation.md`, que es donde vive.
+El resultado y el alcance de la última pasada están en [Validación Supabase](./supabase-validation.md).
 
-`mapFamily` (`src/lib/supabase-repos/family.ts`) normaliza un `meal_slots` ausente a "las
-cuatro franjas". Para producción ya no hace falta, pero es lo que permite desplegar código
-antes que SQL, que es el orden en el que pasan las cosas aquí.
+`mapFamily` (`src/lib/supabase-repos/family.ts`) normaliza un `meal_slots` ausente a las
+cuatro franjas predeterminadas. El orden del despliegue depende de la compatibilidad
+entre versiones. Si la app nueva depende de una columna o RPC, se aplica primero el SQL.
+Si el SQL exige algo que solo hace la app nueva, como registrar la aceptación de los
+Términos, se despliega primero la app. Véase [Puesta en producción](./produccion.md).
 
 ### El esquema es un solo archivo
 
 Todo está en **`supabase/schema.sql`**: tablas, restricciones, índices, triggers, funciones,
-RLS y RPCs. Aplicado sobre un proyecto vacío deja una base idéntica a la de producción.
+RLS y RPCs. Es la referencia para una instalación desde cero.
 
 Se aplica a mano por el SQL Editor. **No hay CLI de Supabase enlazada, y es a propósito**:
 local y producción apuntan al mismo proyecto, así que un `db push` distraído escribiría
@@ -127,10 +129,9 @@ saber qué valores admitía `events.kind` había que abrir tres archivos y segui
 `drop constraint`. Las 21 siguen en git, en el commit anterior al aplastado.
 
 El precio del aplastado, dicho claro: el archivo nuevo **no se ha aplicado nunca a un
-proyecto vacío**. Su equivalencia con la base real está comprobada objeto por objeto
-—tablas, columnas, restricciones, índices, triggers, funciones, policies y grants, todos
-cuadran— pero no ejecutada de punta a punta. Quien levante un proyecto de cero es quien lo
-confirmará.
+proyecto vacío**. Se ha comparado con la base real objeto por objeto. Hay tres índices
+retirados del archivo que siguen en producción. La diferencia y los `drop` correspondientes
+se documentan en [Estado del proyecto](./project-status.md).
 
 **Para cambiar algo**: se edita `schema.sql` *y* se aplica el `alter` suelto en el SQL
 Editor. Las dos cosas, o el archivo miente. Después, `node scripts/validate-rls.mjs`, y se
@@ -369,7 +370,7 @@ la invoca Vercel. Una ruta API nueva que la UI vaya a llamar tiene que hacer lo 
 
 ### Cabeceras
 
-Seis en `next.config.ts` para todas las rutas, **CSP** y **HSTS** incluidas (la de HSTS la
+Siete en `next.config.ts` para todas las rutas, **CSP** y **HSTS** incluidas (la de HSTS la
 pone además Vercel por su cuenta; está escrita porque era el único control que vivía en la
 plataforma y no aquí). La CSP estuvo meses aparcada por un motivo que sigue siendo cierto
 —Next inyecta scripts en línea y una CSP mal puesta rompe producción sin avisar en local—, y
@@ -393,8 +394,8 @@ función; la estricta solo cambia `script-src` a `'self' 'nonce-…' 'strict-dyn
 `Content-Security-Policy-Report-Only`: el navegador la evalúa y avisa, y no bloquea nada. Next
 lee el nonce de esa cabecera de la petición y se lo pone a sus scripts (lo hace
 `get-script-nonce-from-header.js`, que mira la normal y, si no hay, la de solo informe). Lo que
-cuesta aplicarla: el nonce exige renderizar en cada petición, y las páginas que hoy se generan al
-construir (la portada, las legales) se quedarían sin él. Los estilos quedan fuera del ensayo:
+cuesta aplicarla: el nonce exige renderizar en cada petición. La portada y las páginas legales
+ya se sirven por petición al leer la cookie del idioma. Los estilos quedan fuera del ensayo:
 React y Tailwind escriben atributos `style`, que no admiten nonce. El procedimiento, en
 `docs/produccion.md`.
 
@@ -572,7 +573,7 @@ la papelera, un archivo de la cuenta de Google de otro. Ahora son dos:
   pierde la referencia. Si el archivo ya no estaba, se sigue. La ruta devuelve 403 a quien no es
   el dueño: que la interfaz no ofrezca el botón no protege el archivo.
 
-En la demo no hay Drive y las dos quitan la ficha.
+En la demo solo se quita la ficha.
 
 ### Publicación en Google
 
@@ -1712,9 +1713,9 @@ sabe deshacer**: un evento de una serie no (ver arriba) y conserva su confirmaci
 restaurada no pisa el hueco si otra persona lo ha rellenado mientras tanto (el repo la
 sobrescribiría): lo dice y no la recupera. Un apunte vuelve con su huella del banco.
 
-**Siguen con el doble toque de `DeleteButton`**: el fijo y el documento. Un fijo se lleva con él
-sus ajustes de mes (`on delete cascade`), que no se pueden volver a crear con `createFixedEntry`, y
-un documento es un papel importante. «Eliminar» pasa a «Confirmar» y el segundo toque cierra el sheet.
+**El fijo conserva el doble toque de `DeleteButton`** porque se lleva sus ajustes de mes.
+**El documento** pide confirmar en el formulario. Solo el dueño puede elegir entre quitar
+la ficha y enviar también el archivo a la papelera de su Drive.
 
 **Cuatro borrados se salen de ahí y preguntan en el sheet**: eliminar una lista, una partida, una
 persona y una familia. El criterio es el mismo —*el doble toque vale para lo que se ve*—: estos
@@ -1761,24 +1762,22 @@ px**, un píxel por debajo del corte, donde todo tiene que seguir igual.
 ### La navegación
 
 Es lo único que cambia de sitio: `BottomNav` desaparece con `lg:hidden` y `SideNav`
-(`hidden lg:flex`, 224 px a la izquierda) toma su lugar. **No enseñan lo mismo**: la columna
-lleva las **seis** secciones (`SECCIONES`) y la barra de abajo cinco más "Más"
-(`SECCIONES_MOVIL`, que se deriva de la anterior quitando Documentos). Ajustes no es una sección
-en ninguna de las dos: en escritorio se entra por el pie de `SideNav` (`AccountFooter`) y en
-móvil por "Más" (`MoreMenu`); a 390 px no caben siete etiquetas.
+(`hidden lg:flex`, 224 px a la izquierda) toma su lugar. La columna lleva las **nueve** secciones de `SECCIONES`. La barra de
+abajo lleva Inicio, Calendario, Listas, Tareas y Comidas, más «Más» para Finanzas,
+Notas, Cumpleaños y Documentos. `SECCIONES_MOVIL` filtra por `enMas`. Ajustes se abre
+desde el pie de `SideNav` en escritorio y desde `MoreMenu` en móvil.
 
 `AppShell` monta `SideNav` **después** de `TopBar` —con el mismo `z-50`, lo último se pinta
 encima y la columna tiene que tapar la esquina de la cabecera— y **antes** de `main`, para que el
 velo de un sheet la cubra al abrirse.
 
-Un detalle que se paga en cualquier `sticky` de la app: **quien hace scroll es el `<main>` de
-`AppShell`** (`overflow-y-auto pt-14`), no la ventana. El desplazamiento se mide contra ese
-contenedor, que ya empieza por debajo de `TopBar`, así que el `top` va en el orden del padding de
-la vista (24 px) y no en el alto de la cabecera.
+En móvil se desplaza la ventana. `AppShell` usa `overflow-x-clip` para dejar que las
+cabeceras del calendario se peguen a la pantalla. Desde `lg` se desplaza `main`
+(`overflow-y-auto pt-14`), y las posiciones fijas se miden respecto a ese contenedor.
 
 ### Cómo aprovecha el ancho cada vista
 
-- `CalendarView`: dos columnas desde `lg`.
+- `CalendarView`: el mes ocupa el ancho disponible. Desde 1400 px la agenda queda al lado.
 - `MealsView`: rejilla semanal de siete días desde `lg` (`WeekGrid`) y, junto a ella o debajo, el menú en lista
   (`WeekMenuList`), con la lista vertical (`WeekList`) por debajo de `lg`. Cambiaba en `md` y era la única pantalla que se adelantaba al corte.
 - `TasksView`: las pendientes en dos columnas desde `lg`, y las completadas igual al desplegarse.
@@ -1789,7 +1788,7 @@ la vista (24 px) y no en el alto de la cabecera.
   izquierda —con icono, y pegada con `lg:sticky`— y el contenido ocupa el resto hasta
   `lg:max-w-5xl`. Esa columna es el `role="tablist"`, y **hay uno solo**: duplicarlo repetiría los
   `id` de cada pestaña y dejaría los `aria-controls` apuntando a dos sitios.
-- Home sigue siendo la columna de móvil centrada.
+- `HomeView`: la tarjeta de hoy reparte planes, tareas y menú en columnas desde `lg`.
 
 El truco que se repite: la rejilla se pone en el contenedor que ya existía y la cabecera de la
 sección ocupa la fila con `lg:col-span-2`. Así no hace falta envolver la lista en un div nuevo y
@@ -2459,7 +2458,7 @@ decisiones, cada una con su porqué:
   `17 MIÉ ☀️ 18/14°`, con la máxima y la mínima, y debajo los planes y las tareas con el ancho entero. Del
   24-12 al 27-12 iban a la izquierda, en una columna de 112 px con ciudad, y a 390 px un título se quedaba en
   palabra y media; ahora un título ocupa hasta **dos líneas** antes de cortarse, y lo de al lado (la persona)
-  cede antes que él. Es igual en la columna de la agenda de escritorio. En el resto de vistas va bajo el número de cada columna en Semana (con la mínima), en su propia
+  cede antes que él. Es igual en la columna de la agenda de escritorio. En Semana va bajo el día, con la mínima si caben los siete días, en su propia
   línea con palabras en Día y a la derecha del rótulo en el panel del día. **En la rejilla del
   mes sí, desde el 23-12-2026** (ver «El mes y las horas»): hasta entonces no, porque las celdas
   parecían no tener sitio.
@@ -2530,7 +2529,7 @@ decisiones, cada una con su porqué:
     un frío que en España es raro, y la salida era quitar el termómetro o encoger el dibujo, que es
     lo que se pidió que se leyera. Si aparece en una ciudad de montaña, se quita el termómetro.
   - **Semana: y además la lluvia de cada hora, dentro de las columnas** (`data-lluvia-hora`,
-    23-12-2026, «en la agenda semanal no veo desglosado el porcentaje por horas»). En los tres
+    23-12-2026, «en la agenda semanal no veo desglosado el porcentaje por horas»). En los cuatro
     primeros días, una gota con el porcentaje en la esquina de arriba a la derecha de cada franja.
     **Solo las horas desde el 20 %** (`LLUVIA_QUE_SE_DICE`, la regla del mes): se probó con las de
     todas las horas y la columna era una fila de «3, 4, 5…» que tapaba el 57 que se buscaba; Día,
@@ -2592,13 +2591,13 @@ decisiones, cada una con su porqué:
   salen igual en todas partes pero pierden el color.
 - **Se lee de un vistazo.** El dibujo mide 20–24 px y las temperaturas van en tinta (la máxima en
   negrita, la mínima más suave; **salvo en la celda del mes del móvil**, donde van en gris para que manden los puntos), apiladas bajo el número del día. Empezó en 11 px y gris apagado, y
-  con el móvil a un brazo no se veía (23-12-2026). En la semana, el dibujo y las temperaturas van en una
-  fila bajo el número del día. La semana descuenta de la altura de la hora lo que
+  con el móvil a un brazo no se veía (23-12-2026). En Semana, la cabecera compacta muestra la máxima y la lluvia junto a las tareas.
+  Cuando caben los siete días, el dibujo y las dos temperaturas van bajo el número del día. La semana descuenta de la altura de la hora lo que
   ocupa la fila de días con el tiempo delante (3 rem). `e2e/tiempo.spec.ts` fija los tamaños.
 - **El dibujo nunca va solo.** El estado, las temperaturas y la lluvia van en `aria-label` y
   `title`, y el color no dice nada (es tinta). La probabilidad de lluvia de un día **sin horas** se
   dice solo desde el 20 % (`LLUVIA_QUE_SE_DICE`), en el panel del día y bajo cada columna de la
-  semana más allá del tercer día: por debajo es ruido. **Con horas** (la vista Día y los tres
+  semana a partir del quinto día: por debajo es ruido. **Con horas** (la vista Día y los cuatro
   primeros días de la semana) se dice también el bajo (un 3 %, un 14 %): ahí es la respuesta a «¿llueve
   hoy?». **El 0 % no**: no sale ni la gota ni el número, que la ausencia ya dice lo mismo (a un lector
   de pantalla sí, en el `aria-label`).
@@ -2634,8 +2633,7 @@ decisiones, cada una con su porqué:
   `TiempoDeLaHora` y `CiudadEncontrada`. Se descartó AEMET (oficial, pero pide clave, solo cubre España y
   no se leyeron sus condiciones enteras) y MET Noruega (exige identificarse con un contacto real
   en cada petición).
-- **Sale en Inicio**, junto al saludo de la tarjeta del día, **con palabras** (27-12-2026): «🌧️ Madrid ·
-  18°/14°» y debajo «Lluvia posible de 16 a 19 h · hasta 57 %». Era `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`: no
+- **Sale en Inicio**, bajo el saludo en móvil y a su lado en escritorio: «Madrid · Máx. 18° · Mín. 14°» y debajo «Lluvia posible de 16 a 19 h · hasta 57 %». Era `🌧️ 🌡18°/14° · 💧57 % · 16–19 h`: no
   decía de dónde era el tiempo —es el de la casa, no el de donde está el móvil— y el 57 % del día parecía
   el de esas tres horas; ahora el porcentaje es **el más alto de las horas con lluvia**. **Tocarlo abre un
   sheet con el tiempo de hoy** (`TiempoDelDiaSheet`) y no el detalle de «Esta semana», que es lo que hizo
@@ -2713,18 +2711,17 @@ hidratar (el HTML servido llevaría el día del build) y la tarjeta ya no la rep
 reversión **deliberada** de lo que decía el comentario de `TopBar` (el saludo con la fecha debajo en
 dos sitios era decir la hora dos veces); el saludo sigue solo en la tarjeta.
 
-**La tarjeta dice tres cosas que antes había que buscar** (23-12-2026): el tiempo de hoy, cuál es el
-siguiente plan y cuánto falta, y un `+` para apuntar. **Y en el móvil cabe en menos sitio**
-(24-12-2026, «el buenos días y demás se come mucho espacio»): de 134 px de cabecera antes del primer
-plan a ~114, y las filas de debajo, de 77 a 46 los planes y de 68 a 45 las tareas. Lo que se
-decidió, y lo que se descartó:
+**El cambio de día** se calcula en `StoreProvider` con la próxima medianoche local y se vuelve
+a comprobar al recuperar la pestaña. Cabecera, planes, tareas, comidas, cumpleaños y caducidades
+usan la misma fecha. Inicio pide la previsión una vez y la comparte entre la tarjeta, el detalle
+del día y la semana. `e2e/inicio.spec.ts` cubre el cambio de día con la app abierta.
 
-- **La cabecera es una sola fila y la tarjeta es blanca** (`HomeView`, 24-12-2026, «lo veo mucho saludo y poca
-  información»). El saludo, **en pequeño**, y **el tiempo a su derecha, en la misma línea**, como ya iba en
-  escritorio (en el móvil bajaba a una fila propia: una fila menos; si no cupiera, salta debajo en vez de
-  recortarse). **El `+` va a la derecha de esta misma fila** (24-12-2026, «da de alta muchas cosas»: arriba, que es
-  donde se busca; ver más abajo). Ya no hay casita con
-  sol ni saludo grande ni caja crema con degradado: la tarjeta es la misma superficie blanca, con borde y
+**La tarjeta dice tres cosas**. El tiempo de hoy, cuál es el siguiente plan y cuánto falta,
+y un `+` para apuntar.
+
+- **La cabecera es blanca**. En móvil el saludo y el `+` comparten la primera fila, con el tiempo en una
+  fila propia debajo si hay ciudad. En escritorio el saludo y el tiempo van juntos.
+  Ya no hay casita con sol ni saludo grande ni caja crema con degradado: la tarjeta es la misma superficie blanca, con borde y
   sombra, que las demás secciones, y lo primero que se ve de la pantalla son los planes.
   `DayIllustration` se queda solo en el login y la portada. Desde `lg` el saludo se agranda y la línea
   de «Siguiente» ocupa lo que sobra; por debajo de `lg` no se pinta.
@@ -2769,10 +2766,7 @@ decidió, y lo que se descartó:
   tercera fila, «Algo en Compra», que apuntaba en la lista que la app elegía sola, y no gustaba que el
   `+` de hoy decidiera la lista; la compra se apunta con el `+` de «Listas de casa», que dice en cuál cae.
   **Vive arriba, a la derecha de la cabecera de la tarjeta de hoy** (24-12-2026, «da de alta muchas
-  cosas»). Pasó un rato al rótulo de «Esta semana» (para no gastar una fila en el móvil) y volvió: con el
-  saludo y el tiempo en una sola línea, el botón ya no cuesta una fila, porque en el móvil le roba su relleno
-  a la tarjeta (`-my-2`: la cabecera crece 8 px). **El precio**: son 56 px menos de ancho, y a 390 px el tiempo con
-  lluvia (206 px) ya no cabe junto al saludo y baja debajo (sin lluvia sigue en la línea; desde ~430 px, siempre).
+  cosas»).
   No vive en `TopBar` porque los sheets cuelgan de esta pantalla. Se descartó un `+` flotante (la regla de
   `ViewHeader`: el alta va arriba).
 - **El `+` de arriba apunta para hoy, y lo dice** («Apuntar para hoy», a la vista: `BotonAlta` con
@@ -2801,24 +2795,13 @@ ve en escritorio, donde comparte fila con los otros dos; en móvil abre la tarje
 saludo y se queda para quien escucha. Si ningún bloque tiene nada que decir —un día con solo un
 cumpleaños— el recuadro se apaga solo (`empty:hidden`) y no queda una caja blanca vacía.
 
-**La compra se ve sin desplegar** (23-12-2026). Plegada enseñaba solo los nombres de las cestas:
-decía *dónde* faltaba algo pero no *qué*, y la pregunta de la puerta del súper —«¿hace falta
-leche?»— obligaba a abrirla. Ahora se ven **las tres primeras cosas de la cesta principal** —la
-misma a la que apunta el `+`, que se pasa desde `HomeView` y no se recalcula: un empate se rompería
-distinto— y el pliegue es un botón **«Ver todas las listas» con un chevron** (24-12-2026; antes decía «Y 10 más ·
-Farmacia, Casa», que se leía como una cifra suelta y no como un botón; el enlace del pie a la pantalla de Listas
-pasó a «Ir a Listas» para no repetir el texto; **el 28-12-2026 se quitó**: en la cesta se ve lo que falta y
-se apunta, y Listas ya está en la barra de abajo). Siguen valiendo la regla de agosto (**ni total por cesta ni el
-nombre de la lista repetido**: la principal encabeza sus filas y abierto cada una va
-encima de lo suyo) y que el pliegue y el despliegue se toquen en el mismo sitio, **debajo**; antes
-el botón estaba arriba y saltaba al abrir. Sin nada que desplegar —todo a la vista y ninguna otra
-lista— no hay botón.
+**La compra se ve sin desplegar.** Inicio enseña las tres primeras cosas de la cesta con más
+pendientes. La cesta de la vista y la del `+` son la misma, incluso en empate. El formulario
+conserva esa elección mientras se escribe. «Ver todo lo que falta» abre `/lists?vista=falta`
+con todas las listas agrupadas, también si solo hay una. Volver atrás lleva a Inicio.
 
-**La primera pantalla del móvil sigue enseñando que hay compra debajo** (`e2e/movil.spec.ts`, el
-rótulo de «Listas de casa» tiene que quedar sobre la barra de abajo a 390×844). Con la cabecera
-nueva ya no cabía, y se recuperó el sitio donde no costaba nada: filas de tareas de 44 px en vez de
-52 (el botón ya medía 44), un saludo sin la holgura que tenía y menos aire entre bloques. **Si algo
-más entra en la tarjeta, ese test avisará antes que nadie.**
+**La primera pantalla del móvil enseña el rótulo de «Esta semana»** (`e2e/movil.spec.ts`,
+390×844). La compra queda más abajo, después del detalle de la semana y las tareas.
 
 **Las tareas de hoy tienen tope, y la píldora dice desde cuándo.** Seis atrasadas —que no es un
 caso raro, es lo que pasa en cuanto una semana se tuerce— empujaban la compra y los planes fuera de
@@ -2868,24 +2851,16 @@ semana: en una rejilla se ve de un vistazo qué día está cargado y cuál está
   elegir otro día vuelven a su sitio. La cuenta es de `lib/inicio.ts` (`tareasFueraDelDia`,
   `diaElegidoDeLaSemana`), y por eso el día elegido vive ahora en `HomeView` y no en `SemanaDeInicio`.
 
-**El aviso de los papeles que caducan** es lo único de la casa que se estropea solo y sin avisar:
-el DNI vale hasta que un día no vale. El dato estaba (`selectExpiryState`) y el recordatorio diario
-ya lo mandaba por push, pero en pantalla había que entrar en Documentos. **No usa `HomeSection`** y
-es a propósito: las secciones son el ritmo de lo que se mira a diario, y esto no está casi nunca
-—los días normales devuelve `null` y no ocupa nada—; cuando está no se navega, se atiende. Una
-tarjeta con rótulo en mayúsculas y "ver todos" al pie prometería una lista que se consulta, y
-habría gastado además el quinto color de acento en una paleta de marca que solo tiene cuatro. Con
-un solo papel se dice **cuál** y **cuándo** —«"DNI de Carlos" caducó el 20 de agosto»—, que es la
-diferencia entre un aviso que se atiende desde la cama y uno que obliga a entrar a ver de qué
-habla; con varios ya no cabe y se cuentan. Dos tonos: lo vencido en rojo porque ya está mal, lo que
-va a vencer en el amarillo de los avisos, que dice "hay tiempo, pero ponte".
+**El aviso de los papeles que caducan** aparece entre la tarjeta de hoy y la semana. Un
+solo papel muestra su nombre y la fecha. Con varios se cuentan. El rojo indica que ya
+caducó y el amarillo avisa de los próximos 30 días. Tocar el aviso lleva a Documentos.
 
 **Se descartó el saludo con el nombre de la familia.** El saludo contextual ya estaba
 (`getGreeting`); lo nuevo habría sido el nombre, y hay una familia por sesión, no se confunde con
 ninguna y el dato ya vive en el selector de familia. Un nombre que nunca cambia, en el renglón más
 caro de la pantalla, deja de leerse a la semana.
 
-**El enlace del pie de cada sección** («Ver calendario», «Ver todas las listas») va en
+**El enlace del pie de cada sección** («Ver calendario», «Ver todo lo que falta») va en
 `primary-strong` y con un chevron: era el único sitio pulsable de la tarjeta y el que peor se leía
 —verde de marca sobre blanco, 2,61:1, y encima el texto más pequeño de la pantalla, 12 px—, y en
 una tarjeta sin bordes ni fondo propio un texto suelto al pie no se distingue de un rótulo.
@@ -3008,9 +2983,10 @@ tira y sí en el sheet.
 
 ### Ajustes y navegación
 
-**Ajustes se agrupa por para qué entras**: "Tu familia", "Personas", "Preferencias de la casa",
-"Cuenta y seguridad" y "Legal", más "Modo demo" cuando toca. Eran once secciones al mismo nivel en
-una columna que en móvil no se acababa nunca.
+**Ajustes se agrupa por para qué entras**. Familia reúne nombre, personas e invitaciones.
+Casa reúne las franjas de comida y la ciudad. Cuenta incluye instalación, recordatorios,
+idioma, contraseña, copia de seguridad y borrado. Sincronización reúne Google Drive y Legal
+enlaza las páginas públicas. El reinicio de la demo solo se ofrece en modo demo.
 
 **Sin plegables, y a propósito.** El repositorio ya se dio ese golpe dos veces: el catálogo de las
 listas arrancaba plegado y se abrió, y las tareas del día solo se pliegan porque hoy acumula todo
@@ -3144,16 +3120,13 @@ falte una frase no compila, y `e2e/unit/portada-textos.spec.ts` le pasa las regl
 (ni un guion largo, nada vacío). No se usa ninguna librería de i18n a propósito: es una página,
 y un objeto tipado hace lo mismo sin dependencia.
 
-Lo que **no** es solo traducir, y va primero: **la app todavía no está entera en inglés**. Se
-decidió traducirla también (28-09-2026, sección siguiente), pero hoy solo lo está el primer
-tramo: quien se diera de alta desde una portada en inglés entraría en unos sheets en castellano,
-y le llegarían en castellano los correos de confirmación. Por eso `/en` no se abre antes de que
-la app esté completa: venderla en un idioma y servirla en otro es la clase de sorpresa que la
-portada evita en todo lo demás.
+La interfaz privada tiene diccionario en inglés y se prueba con la cookie del dispositivo.
+El selector sigue ofreciendo solo castellano. Antes de abrir `/en` quedan las decisiones de
+la sección siguiente, entre ellas los correos y los avisos que envía el servidor.
 
 Para abrir `/en`, en este orden:
 
-1. **`PORTADA_EN`** en `textos.ts`, con `idioma: 'en'`, y añadida a `IDIOMAS` en el test. La
+1. **`PORTADA_EN`** en `textos.ts`, con `idioma: 'en'`, y añadida a `IDIOMAS` en el test. El
    **texto de Omar** no se traduce solo: lo escribió él y la versión inglesa la tiene que dar por
    buena él (el porqué, junto a ella en `textos.ts`).
 2. **`src/app/en/page.tsx`**, copia de `src/app/page.tsx` que pasa `textos={PORTADA_EN}`, y
@@ -3304,12 +3277,9 @@ herramienta de trabajo. Al escribir textos nuevos:
     `--farpi-sage` acabó siendo una terracota y `--farpi-terracota` un turquesa. Suena raro y aun
     así es lo correcto: renombrarlos arrastra el bloque `@theme inline` y las utilidades
     `*-farpi-*` que salen de él.
-  - **El acento de marca tiene dos papeles**: relleno con blanco encima (`bg-primary text-white`,
-    12 sitios) y texto sobre el crema (`text-primary`, 57 usos y mucho de 9-12 px). Un acento
-    cálido y bonito rara vez cumple 4,5:1 en los dos, así que o se oscurece el token —y se nota— o
-    se acepta AA solo para texto grande y el texto pequeño tira de `primary-strong`. La salvia
-    original no cumple en ninguno de los dos (2,61 y 2,44), que es el precio conocido de tener esta
-    paleta.
+  - **El acento de marca** se usa en fondos y decoración. El texto y los controles usan
+    `primary-strong` o las variantes de contraste de cada color. La salvia original
+    da 2,61:1 sobre blanco y 2,44:1 sobre crema.
   - **`FAMILY_COLOR` (`src/lib/constants.ts`) es el token `sand` copiado a mano**, porque viaja en
     `style` y no en clases. Cambiar la paleta y olvidarlo no rompe nada: los dos amarillos
     simplemente dejan de ser el mismo y nadie avisa. Igual que el `themeColor` de `layout.tsx`, el
@@ -3317,9 +3287,6 @@ herramienta de trabajo. Al escribir textos nuevos:
 
 ## Decisiones pendientes
 
-- Si el modo demo será permanente o solo de desarrollo/pruebas.
-- Si se publica en Google Play como TWA. Afecta poco al código (assetlinks y package name), pero
-  fija el dominio para siempre.
 - **Si se sincroniza Google Calendar por usuario.** Lo que hay montado juega a favor: el login con
   Google ya existe sobre Supabase, así que el proyecto en Google Cloud está creado y el baile de
   OAuth hecho, y la sesión trae `provider_token` y `provider_refresh_token`. Dos cosas lo frenan, y

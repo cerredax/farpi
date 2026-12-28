@@ -1,6 +1,10 @@
 # Checklist de pruebas manuales
 
-Ejecutar en modo demo, sin Supabase configurado, en móvil o DevTools con ancho aproximado de 390 px.
+Usar la demo a 390 px para la revisión general. La primera apertura y el reinicio adaptan
+los datos a la fecha local. Los ejemplos del miércoles 17 de junio de 2026 corresponden a
+la semana fija de Playwright. Para repetir las cifras de Finanzas de septiembre, la suite
+usa el 15 de septiembre de 2026. Las pruebas con sesión real se indican aparte y requieren
+una cuenta de prueba, porque local y producción comparten Supabase.
 
 ## 0. Validación técnica
 
@@ -73,13 +77,14 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] Muestra listas pendientes.
 - [ ] Permite marcar tareas desde Inicio.
 - [ ] Permite marcar ítems de lista desde Inicio.
-- [ ] Muestra próximos eventos ordenados.
-- [ ] En "Esta semana", cada evento lleva el punto de color de quien lo tiene; los de toda la familia, el amarillo.
+- [ ] «Esta semana» enseña siete días desde hoy, con recuentos de planes y tareas, las franjas
+      de ausencias y el tiempo si hay ciudad. Tocar otro día abre el detalle bajo la tira.
+- [ ] Con la app abierta al pasar la medianoche o al volver al día siguiente, cambian juntos
+      la cabecera, los planes, las tareas y el menú. Lo comprueba `e2e/inicio.spec.ts`.
 - [ ] Un ítem de lista con más de una unidad enseña «×3» detrás del nombre. Con una sola
       no se escribe nada, que «×1» es decir lo que ya dice la fila.
-- [ ] **Ni las vacaciones, ni los descansos, ni los festivos salen aquí**, ni en "hoy" ni
-      en "esta semana". No son planes: dicen quién no está o que el día no es de nadie, y
-      su sitio es el calendario. Apunta un festivo para hoy y comprueba que no aparece.
+- [ ] Los festivos, las vacaciones y los descansos quedan fuera de «Planes de hoy».
+      Apunta un festivo para hoy y comprueba que sí aparece en el detalle de «Esta semana».
 - [ ] **Cumpleaños.** Ponle a un hijo la fecha de nacimiento de hoy (cambiando el año) en
       Ajustes: el cumpleaños abre la tarjeta de hoy, con la tarta y su color, y dice los
       años que cumple. Ponle a otra persona una fecha dentro de la semana que viene: sale
@@ -94,25 +99,17 @@ mostrar el aviso. En un Android real, con el build publicado:
       para corregirlos (editar la abuela de la demo, 22 de junio, conserva «cumple 68 años»); al eliminar,
       ofrece borrar solo ese año o la serie entera. **Las filas del bloque «Cumpleaños» del calendario
       miden 44 px** y el texto va a 12 px.
-- [ ] Abajo del todo, el enlace a Ajustes (solo en móvil; en escritorio está en la barra
-      lateral).
-- [ ] **La fecha en la cabecera** (23-12-2026): la barra de arriba de Inicio dice «Miércoles, 17 de
-      junio» (el de hoy) donde las demás pantallas dicen su nombre, **en gris y algo más pequeña que
-      ellas** (no en el verde de marca), y la tarjeta ya no la repite. Al
-      abrir la app no parpadea un «Inicio» que luego cambie. En escritorio igual.
-- [ ] **Cabecera de la tarjeta** (24-12-2026). **Una sola línea**: el saludo y, a su derecha, el
-      tiempo de hoy (`🌧️ 🌡18°/14° · 💧57 % · 16–19 h`), también en el móvil y también con «Buenas
-      noches». Sin ciudad, solo el saludo. En escritorio, la línea `Siguiente: Dentista · 17:15 · en
-      2 h 15 min` va a continuación, como siempre. **El `+` no está aquí**, sino en el rótulo de
-      «Esta semana».
+- [ ] **La fecha en la cabecera** tiene el mismo tamaño y peso que los títulos de las demás
+      pantallas. El lector de pantalla anuncia «Inicio» seguido de la fecha.
+- [ ] **Cabecera de la tarjeta**. En móvil el saludo y «Apuntar para hoy» van en una fila.
+      Si hay ciudad, el tiempo ocupa la siguiente y se puede tocar. En escritorio el saludo,
+      el tiempo y cuánto falta para el siguiente plan comparten la cabecera.
 - [ ] **«Siguiente» en el móvil** (24-12-2026): no hay línea de «Siguiente» en la cabecera; el plan
       resaltado (el próximo) dice debajo de su título `Siguiente · en 2 h 15 min`. Con un plan en
       marcha dice `Ahora` en su fila. Con todos los planes terminados no sale nada.
 - [ ] **Filas compactas en el móvil** (24-12-2026): cada plan es una sola línea, con quien lo tiene
       (si alguien) **a la derecha** del título; las cosas de la compra y las tareas de «Lo demás por
-      hacer» miden lo mismo que su círculo (unos 44 px), sin relleno de más. Con 10 cosas apuntadas
-      y la lista desplegada la pantalla sigue siendo manejable. En escritorio nada ha cambiado: el
-      chip sigue bajo el título y las filas conservan su aire.
+      hacer» miden lo mismo que su círculo (unos 44 px). En escritorio el chip va bajo el título.
 - [ ] **El `+` de la cabecera de la tarjeta de hoy** (arriba a la derecha, en la línea del saludo; no en «Esta semana») abre «¿Qué quieres apuntar?» con un plan y una tarea, **sin la
       compra** (se apunta con el `+` de «Listas de casa»). Cada fila abre su formulario sin salir de Inicio y lo guardado aparece en la
       tarjeta: el plan de hoy (y pasa a ser el siguiente si es el próximo), la tarea con fecha de
@@ -120,18 +117,17 @@ mostrar el aviso. En un Android real, con el build publicado:
 - [ ] **«Esta semana» arranca en hoy**: hoy marcado, y su detalle sin los planes, las tareas ni los cumpleaños
       de la tarjeta de arriba (sí el tiempo, un festivo o quien falte). La línea «El tiempo de…, la ciudad de la
       casa · Se cambia en Ajustes → Casa» no sale a ningún ancho, ni ahí ni en el sheet del tiempo de hoy.
-- [ ] **La semana de Inicio** (24-12-2026). Justo bajo la tarjeta del día, «Esta semana»: siete días
-      desde hoy con su número, el tiempo y los puntos de quién tiene algo, y debajo el detalle de
-      **mañana** (a cualquier hora). Tocar otro día cambia el detalle; un plan se abre en edición.
-      No hay cajas «Mañana», «Próximos días» ni «Próxima semana». A 390 px la tira no desborda y las
-      celdas miden 44 px. El rótulo del día elegido lleva un filete debajo que lo separa de lo que se toca.
+- [ ] **La semana de Inicio**. El día elegido lleva un aro verde. Al tocar otro día se ve
+      su detalle, con un enlace al calendario y la opción de apuntar un plan en esa fecha.
+      Al volver por la barra se conserva la elección. Al recargar Inicio vuelve a hoy.
 - [ ] **Un día sin planes ni tareas en escritorio**: la columna dice «Planes de hoy», el mensaje va centrado con el
       corazón grande y «Apuntar un plan» abre el formulario. En el móvil, una sola fila y sin enlace.
-- [ ] **La tarjeta de hoy es blanca y compacta.** Saludo en pequeño con el tiempo a su lado si hay
-      ciudad, sin casita ni saludo grande. «Lo demás por hacer» dice «18 jun», no «06/18».
+- [ ] **La tarjeta de hoy es blanca y compacta.** Saludo en pequeño y previsión si hay ciudad, sin casita ni saludo grande. «Lo demás por hacer» dice «18 jun», no «06/18».
 - [ ] **La compra se ve sin desplegar.** Salen las tres primeras cosas de la cesta principal, con su
-      check, y un botón «Ver todas las listas ⌄» que las abre todas. Marcar una sin
-      abrir nada la quita. Con pocas cosas y una sola lista, no hay pliegue.
+      check. Marcar una la quita. «Ver todo lo que falta» abre la vista agrupada de Listas.
+- [ ] **El destino de la compra**. Con el formulario abierto, terminar la compra en otra
+      pestaña y esperar el refresco. La lista del borrador sigue siendo la original. Si se
+      borra, se conserva lo escrito y se pide otra lista. Automatizado en `e2e/inicio.spec.ts`.
 - [ ] **Una sola superficie.** Planes, tareas y menú comparten recuadro con líneas entre ellos, sin
       cajas dentro de cajas. En escritorio van en tres columnas del mismo ancho; a 1023 px, apilados.
 
@@ -161,8 +157,8 @@ mostrar el aviso. En un Android real, con el build publicado:
 
 ### Las vistas
 
-- [ ] En móvil hay cuatro pestañas: **Agenda, Día, Semana y Mes**. En escritorio, tres:
-      **Día, Semana y Mes** (la agenda no está: para eso está el mes con sus títulos).
+- [ ] En móvil hay cuatro vistas: **Agenda, Día, Semana y Mes**. En escritorio, tres:
+      **Día, Semana y Mes**. La agenda acompaña al mes en escritorio.
 - [ ] **El escritorio abre en Mes y el móvil en Semana.** La semana, en los dos, **empieza hoy**: un
       miércoles, la primera columna es el miércoles y no hay lunes ni martes; un domingo siguen
       siendo siete días. Las flechas pasan de siete en siete, «Hoy» aparece al irse de ahí y
@@ -256,7 +252,7 @@ mostrar el aviso. En un Android real, con el build publicado:
       la barra del navegador se comportan distinto.
 - [ ] «N tareas» en Día y Semana abre las de ese día; «Una tarea» en el alta abre la tarea con el día elegido.
 - [ ] **Con dos tramos de lluvia** (8–9 y 17–19), Inicio, su detalle, el panel del mes y la línea de Día dicen los
-      dos, y ninguno «sin detalle por horas aún»; ese aviso solo sale del cuarto día en adelante. Una banda
+      dos, y ninguno «sin detalle por horas aún»; ese aviso solo sale del quinto día en adelante. Una banda
       con el mismo porcentaje en todas sus horas lo dice una vez («16–19 h · 57 %»). Automatizado en
       `e2e/usabilidad.spec.ts` y `e2e/tiempo.spec.ts` con una previsión de ejemplo; **falta con Open-Meteo real**.
 - [ ] En el mes del móvil, la tarea es una casilla vacía y el plan un círculo; se distinguen sin mirar el color.
@@ -291,14 +287,14 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] **Los dibujos se ven bien en tu móvil** (24-12-2026): mirar uno de niebla (sale `☁️`, no un
       cuadrado) y los de lluvia, nieve y tormenta en Android/iOS reales. Solo se han visto en un Windows
       11; si alguno sale raro, avisar. **En Agenda, el día y el tiempo van en una fila**: `17 MIÉ ☀️ 18/14°`
-      (máxima y mínima), centrada en vertical con la hora y el título del evento; los títulos empiezan en el
-      mismo sitio en todas las filas y los largos siguen cabiendo en dos líneas.
+      (máxima y mínima), encima de los planes y las tareas. Los títulos empiezan en el
+      mismo sitio en todas las filas y los largos caben en dos líneas.
 - [ ] En el calendario salen los chips en Agenda, Semana, Día, el panel del día **y en cada celda
-      del mes** (en el móvil el dibujo y `máx/mín°` **abajo del todo**; en escritorio el número a la
+      del mes** (en el móvil el dibujo y la máxima **abajo del todo**; en escritorio el número a la
       izquierda y el tiempo a su derecha, en la misma fila). Dejar el ratón sobre uno (escritorio) dice el
       estado con palabras. **La celda del mes no crece** ni tapa los puntos del día.
 - [ ] **El tiempo en el mes, en una línea** (24-12-2026). **Móvil**: abajo del todo de cada celda,
-      bajo los puntos, el dibujo y `máx/mín°` (`18/14°`); **sin porcentaje de lluvia** (está en el
+      bajo los puntos, el dibujo y la máxima (`18°`); **sin porcentaje de lluvia** (está en el
       detalle del día al tocarlo). **Escritorio**: el número a la izquierda y, a su derecha en la misma
       fila, el dibujo y las temperaturas (`18/14°`; solo la máxima por debajo de 1280 px) y, desde 1280 px,
       la lluvia con su gota (`💧57`; el signo desde 1536 px; entre 1400 y 1439 px no se pinta). En los
@@ -315,7 +311,8 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       dibujo, la temperatura y **el porcentaje de lluvia de las horas que tienen alguno** (en negrita y
       de marca donde llueve, apagado donde no); **una hora con 0 % no lleva gota ni número**, y su
       temperatura sigue en la misma vertical que las demás; en Semana, bajo cada uno de esos cuatro días, el
-      porcentaje del día (`57 %`, también uno bajo, nunca `0 %`) y, si llueve, `16–19 h`, en la misma línea. El
+      porcentaje del día (`57 %`, también uno bajo, nunca `0 %`). El tramo `16–19 h` se ve
+      en la cabecera amplia y en el detalle del día. El
       quinto día ya no lleva horas: el canal vuelve a su ancho de siempre y el porcentaje solo
       sale desde el 20 %. Contrastar un par de horas con otra aplicación del tiempo y comprobar
       que ningún `100 %` se corta por el borde de la pantalla.
@@ -339,17 +336,12 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       con el dedo. Hoy arranca en la hora en curso; del quinto día en adelante no hay tira. Probar el deslizamiento
       en Safari de iOS y en la TWA. *Automatizado en Chromium (`e2e/usabilidad.spec.ts`).*
 - [ ] **«Posible lluvia» en Agenda**, con Open-Meteo de verdad: solo en los planes cuya hora pisa un
-      tramo de las bandas de Día, nunca en un día sin horas (del cuarto en adelante).
-: en cada columna, **el día y el número
-      solos en su fila**; debajo, a la izquierda, **el dibujo y, a su derecha, las temperaturas, en la
-      misma fila** (`⛅ 🌡18°/14°`), y debajo la lluvia (`57 % · 16–19 h`) **solo si la hay**: un día
-      con 0 % no lleva gota ni número. En el móvil y en escritorio. Mirar a mano un día de invierno
-      (`-5°/-8°`): la fila no se sale de su columna. **En Día**, la línea de arriba tampoco dice «0 % de
-      lluvia» en un día seco, y **el canal de horas** alinea en vertical los dibujos, las temperaturas
-      y las gotas, aunque unas horas digan `3 %` y otras `100 %`.
-- [ ] **Se leen sin acercarse el móvil**: el dibujo grande, la máxima en tinta y negrita, la
-      mínima más suave y, si va a llover, el porcentaje debajo (con horas, también el bajo; el 0 %, no). La fila de los días de la semana
-      no empuja las horas fuera de la pantalla de forma rara.
+      tramo de las bandas de Día, nunca en un día sin horas (del quinto en adelante).
+- [ ] **Cabecera de Semana**. Cuando caben los siete días, se ve el dibujo con las dos
+      temperaturas y debajo la lluvia. A 390 px la cabecera compacta muestra la máxima,
+      el porcentaje de lluvia cuando corresponde y las tareas. Tocar el día abre el detalle.
+      En Día, el canal de horas alinea los dibujos, los grados y las gotas, aunque unas
+      horas digan `3 %` y otras `100 %`. La lluvia del 0 % se indica como «sin lluvia».
 - [ ] **Qué icono lleva cada número** (23-12-2026): la lluvia, una gota en todas partes (horas de
       Día, cabecera de Semana, línea de Día y celda del mes); la temperatura, un termómetro solo en
       la cabecera de Semana y en la línea de Día. Con un estado largo (`Chubascos de nieve`) la
@@ -362,7 +354,7 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 
 ### Lo de siempre
 
-- [ ] Se puede crear, editar y borrar un evento; el borrado pide doble confirmación.
+- [ ] Se puede crear, editar y borrar un plan. Al borrar uno suelto se ofrece «Deshacer». En una serie se elige entre borrar solo uno o la serie entera.
 - [ ] Los eventos de los hijos usan su color.
 - [ ] Un evento de todo el día no se desplaza de día.
 - [ ] **Al editar unas vacaciones, la fecha de inicio no retrocede un día.** Falló solo
@@ -372,16 +364,16 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] El buscador vive en la pestaña **Agenda** y solo aparece a partir de unos cuantos
       eventos (`MINIMO_PARA_BUSCAR`). Encuentra los pasados, no solo los del tramo
       pintado, y al vaciarlo se vuelve al día en el que estabas.
-- [ ] Al apuntar un evento, el tipo se elige en un desplegable: Evento, Vacaciones,
-      Descanso o Festivo. Los tres últimos ocupan días completos y piden fecha final; solo
-      el evento exige título.
+- [ ] Al apuntar, «Qué es» ofrece Un plan, Vacaciones, Descanso, Festivo y Cumpleaños.
+      Vacaciones, Descanso y Festivo ocupan días completos y piden fecha final. El plan
+      necesita título y el cumpleaños pide de quién es.
 
 ## 5. Tareas
 
 - [ ] Se puede crear tarea.
 - [ ] Se puede editar tarea.
 - [ ] Se puede completar y descompletar.
-- [ ] Se puede borrar con doble confirmación.
+- [ ] Se puede borrar desde el formulario y recuperar con «Deshacer».
 - [ ] Las prioridades se distinguen visualmente.
 - [ ] **Prioridad y repetición son dos desplegables en una sola fila** (24-12-2026) en el formulario de la tarea, de
       44 px y sin desbordar a 390 px. Por defecto «Media» y «No se repite»; al elegir una repetición sale «Termina el»,
@@ -393,7 +385,7 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Marcar «Dar la vitamina a Cris» (se repite cada día) dice «Hecha hoy · Próxima vez, mañana», y
       Deshacer devuelve la fecha. Automatizado en demo; **falta con datos reales** (`supabase-repos/tasks.ts`
       devuelve el resultado desde el 27-12-2026 y la suite no pasa por ahí).
-- [ ] Al marcar una tarea sale el aviso "Hecho · Deshacer" y se va solo a los 6 s.
+- [ ] Al marcar una tarea suelta sale «Hecho · Deshacer» y se va solo a los 8 s.
 - [ ] Deshacer devuelve la tarea: la normal se desmarca y la que se repite recupera su fecha.
 - [ ] Se puede asignar una tarea a un adulto o a un hijo, y el nombre sale en la lista.
 - [ ] **El buscador de tareas está siempre** (también con ninguna tarea; 24-12-2026), dice `Buscar…` y filtra por título y notas. **Tareas, Listas, Notas, Documentos y Cumpleaños no llevan cuenta** («0 tareas de la familia», «6 listas de la familia»), ni en el móvil ni en escritorio:
@@ -422,8 +414,8 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
       blanco; las que están al día no salen. Dentro de una lista **ya no hay** botón de compartir. Solo aparece
       si el navegador sabe compartir (móvil) y hay algo pendiente. En un móvil real: que el chat que se elige
       recibe el texto bien.
-- [ ] Se puede editar ítem tocando su nombre (el sheet ya solo edita, no crea).
-- [ ] Marcar un ítem lo baja al catálogo ("Apuntar de lo de siempre"), que sale abierto al entrar en la lista y se puede plegar a mano.
+- [ ] Tocar el nombre de un ítem lo edita. El formulario también sirve para apuntar desde Inicio y «Lo que falta».
+- [ ] Marcar un ítem lo baja al catálogo («Lo de siempre»), que sale abierto al entrar en la lista y se puede plegar a mano.
 - [ ] En el catálogo el botón es un `+`, no un tic: vuelve a apuntar que hace falta.
 - [ ] Se puede mover un ítem a otra lista; la lista en la que ya está no se ofrece.
 - [ ] **Las unidades se cambian desde la propia fila**, con los botones de más y de menos,
@@ -468,14 +460,13 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Fecha por defecto usa fecha local.
 - [ ] No se crean duplicados por familia, fecha y slot.
 - [ ] Si un slot ya existe, el comportamiento de actualización queda claro.
-- [ ] Ajustes → Comidas: apagar una franja la quita de la semana, de "Hoy", del menú de
+- [ ] Ajustes → Casa → Franjas de comida: apagar una franja la quita de la semana, de "Hoy", del menú de
       Inicio y del formulario. Encenderla otra vez devuelve lo que hubiera apuntado en ella.
 - [ ] La última franja encendida no se puede apagar y la fila lo explica.
 - [ ] Con varios móviles: el cambio se ve en el otro al recargar (es de la familia, no del
       dispositivo).
-- [ ] Con una cuenta que no es admin de la familia, el interruptor da error al guardar (el
-      mismo límite que renombrar la familia).
-- [ ] Ajustes → Comidas: `Comedor` aparece **apagado** en una familia nueva, y encenderlo
+- [ ] Con una cuenta sin permisos de administrador, se ven las franjas y el aviso de que solo un administrador puede cambiarlas.
+- [ ] Ajustes → Casa: `Comedor` aparece **apagado** en una familia nueva, y encenderlo
       añade su fila justo detrás de `Comida`.
 - [ ] Comedor y comida piden primero, segundo y postre; desayuno, merienda y cena, un
       plato solo. Automatizado en `e2e/runtime.spec.ts`, que además comprueba que cambiar
@@ -499,7 +490,7 @@ Automatizado en modo demo (`e2e/tiempo.spec.ts`, a 390 px) y la lectura de Open-
 - [ ] Si borras el último documento de la categoría que estás mirando, su pastilla sigue
       ahí (si no, la pantalla se queda vacía sin decir por qué).
 - [ ] Las once categorías siguen estando **al guardar un documento**, tengan papeles o no.
-- [ ] La fila de filtros se reparte en varias líneas y no se arrastra, ni en móvil ni en escritorio.
+- [ ] La fila de filtros muestra hasta cuatro categorías y «+N más» si hay más. Se reparte en varias líneas sin desplazamiento horizontal.
 - [ ] Cada categoría enseña su icono en el filtro, en el chip de la tarjeta y en el sheet.
 - [ ] El buscador filtra por nombre y descripción, y manda sobre la categoría abierta.
 - [ ] Un documento con caducidad la enseña en su tarjeta: ámbar dentro de 30 días, rojo si ya pasó.
@@ -543,8 +534,8 @@ verdad, que es que el otro vea el documento sin conectar nada.
       dueña devuelve 403 y no toca nada.
 - [ ] Quitar de la familia a quien subió un documento: la familia ya no puede abrirlo («ya no
       está en la familia») y la ficha se puede quitar. Volver a invitarle **no** lo reactiva.
-- [ ] En Ajustes → Cuenta y seguridad, la tarjeta de Google Drive dice con qué correo
-      está conectado. A la otra cuenta, que no ha conectado nada, **no le sale**.
+- [ ] En Ajustes → Sincronización, la tarjeta de Google Drive dice con qué correo
+      está conectado. A quien no ha conectado su Drive le explica cómo subir un documento.
 - [ ] Desconectar desde Ajustes. Los archivos siguen en el Drive del dueño.
 - [ ] Con la conexión deshecha, la otra cuenta intenta abrir un documento: el aviso
       **nombra al dueño** y dice que tiene que volver a conectar. Que no diga solo
@@ -562,7 +553,7 @@ verdad, que es que el otro vea el documento sin conectar nada.
 - [ ] Se muestran las cuatro notas mock, y las dos fijadas (Wifi y Teléfonos) van arriba.
 - [ ] El cuerpo se lee **desde la tarjeta**, con sus saltos de línea, sin abrir nada.
 - [ ] Se puede crear, editar y borrar una nota, y aparece sin recargar.
-- [ ] Una nota sin contenido vale; una sin título, no (el botón se queda apagado).
+- [ ] Una nota sin contenido vale. Al guardar sin título se pide rellenarlo.
 - [ ] El buscador encuentra por título y por cuerpo, sin tildes y sin mayúsculas.
 - [ ] Marcar «Arriba del todo» la sube; desmarcarla la devuelve a su sitio por fecha.
 - [ ] Una nota muy larga se corta a seis líneas en la tarjeta y se lee entera al abrirla.
@@ -571,9 +562,8 @@ verdad, que es que el otro vea el documento sin conectar nada.
 
 ## 8c. Finanzas
 
-Los datos de demo están sembrados en junio de 2026, así que el mes en curso arranca sin
-apuntes: para ver los sembrados hay que ir hacia atrás con la flecha. **Los fijos sí
-se ven desde el primer momento**, en cualquier mes, porque no dependen de él.
+La demo interactiva coloca los apuntes en el mes de estreno. Los ejemplos con cifras
+de junio, julio y septiembre usan la semilla fija y el reloj de las pruebas de Finanzas.
 
 **Fijos**
 
@@ -620,7 +610,7 @@ el idioma y los controles a 390 px están automatizados en `e2e/fijos.spec.ts`.
 - [ ] Las cuatro pestañas **se ven enteras a 390 px, sin arrastrar** (14-09-2026): son
       una barra segmentada que ocupa el ancho. Si alguna se sale o queda recortada, se ha
       tocado el reparto. En escritorio la barra **no se estira**: se queda a su tamaño.
-- [ ] Se llaman **«Este mes», «Evolución», «Fijos» y «Presupuestos»** (14-09-2026) y la
+- [ ] Se llaman **«Este mes», «Estadísticas», «Fijos» y «Presupuestos»** y la
       barra es un **segmentado**: canal gris, la activa como una tarjeta blanca con
       sombra. Los cuatro rótulos van **en tinta** — si los tres apagados salen en gris se
       ha vuelto a meter `muted` sobre `surface`, que no llega a 4,5:1.
@@ -630,7 +620,7 @@ el idioma y los controles a 390 px están automatizados en `e2e/fijos.spec.ts`.
 - [ ] **Todos los importes llevan sus dos decimales** (14-09-2026): «400,00 €», no
       «400 €». Se mira en columna —la cuenta del mes, las partidas, el día a día—, que es
       donde se nota. Las dos excepciones a propósito: los rótulos de dentro de los
-      gráficos de Evolución, redondeados al euro, y «Como mucho 1.000.000 €» del validador.
+      gráficos de Estadísticas, redondeados al euro, y «Como mucho 1.000.000 €» del validador.
 - [ ] La ruta es **`/finances`** (14-09-2026), y **`/finanzas` sigue funcionando**: entrar
       por la vieja lleva a la nueva con un 308. Se comprueba contra `npm run start`, no
       contra el dev server.
@@ -673,8 +663,6 @@ el idioma y los controles a 390 px están automatizados en `e2e/fijos.spec.ts`.
 - [ ] **La letra se lee**: el texto de Finanzas va a 13 px, no a 11. Si algo se ve
       diminuto es que se ha colado un `text-[11px]` nuevo.
 
-- [ ] La pestaña se llama **«Evolución»** y tiene hasta **cuatro bloques**, en este
-      orden: cómo va el mes, cómo van los meses, en qué se va y de cada 100 € que entran.
 - [ ] **«Cómo va el mes»** solo sale mirando el mes en curso: dice «A día N llevas X. A
       estas alturas sueles llevar Y», dibuja dos líneas —la de este mes cortada en hoy,
       con su punto, y la de siempre en gris punteado— y lleva leyenda, que es el único
@@ -988,8 +976,7 @@ con la de la familia real.
 - [ ] Con dos pestañas abiertas, cerrar sesión en una manda la otra a la portada.
 - [ ] Tras cerrar sesión, `caches.keys()` no tiene `farpi-paginas-*` con contenido y en
       `localStorage` no queda `farpi_active_family`.
-- [ ] Cerrar sesión **sin red** con avisos activados: al volver la red, ese móvil ya no recibe el
-      resumen de la mañana de esa cuenta.
+- [ ] Con avisos activados, reintentar el cierre al recuperar la red. Tras confirmar que se cerró la sesión, ese móvil deja de recibir los avisos de esa cuenta.
 - [ ] Borrar la cuenta con Drive conectado: en «Terceros con acceso a tu cuenta» de Google ya no
       aparece Farpi.
 
@@ -1107,12 +1094,13 @@ invitación solo con credenciales reales, en una cuenta de prueba.
 > sesiones de usuario reales y crea y borra sus propios usuarios y familias de
 > prueba. Ejecutarlo (`node scripts/validate-rls.mjs`) es más fiable que ir a mano, y
 > es lo que pide `CLAUDE.md` después de tocar el esquema, una policy o una RPC. La
-> última pasada fue de **206/206** (30-09-2026).
+> última pasada está en [Validación Supabase](./supabase-validation.md).
 > Lo de abajo queda como referencia de qué cubre.
 
 - [ ] `supabase/schema.sql` aplicado (sustituye a las 21 migraciones desde el 26-08-2026).
 - [ ] Tablas, índices y triggers existen.
 - [ ] RLS está activado en tablas privadas.
+- [ ] `accept_terms` registra la versión aceptada. Sin aceptación, no se puede crear una familia ni aceptar una invitación.
 - [ ] RPC `create_family_with_admin` crea familia y miembro admin.
 - [ ] RPC `update_family_member_profile`: uno mismo edita su nombre y color; un admin edita a otro de su familia; alguien de fuera no puede.
 - [ ] Quitar a un miembro **pregunta** en el sheet: dice que pierde el acceso, que su
@@ -1130,8 +1118,9 @@ invitación solo con credenciales reales, en una cuenta de prueba.
 - [ ] Trigger rechaza `document` con `child_id` de otra familia.
 - [ ] Trigger rechaza `task` con `child_id` de otra familia.
 - [ ] Trigger rechaza `task` con `member_id` de otra familia.
-- [ ] `events.kind` solo acepta `evento`, `vacaciones`, `descanso` y `festivo`, y los tres
-      últimos exigen día completo y fecha final.
+- [ ] `events.kind` admite `evento`, `vacaciones`, `descanso`, `festivo` y `cumple`.
+      Vacaciones, descanso y festivo exigen día completo y fecha final. Un cumpleaños
+      ocupa un único día completo y lleva `end_at` a nulo.
 - [ ] `list_items.quantity` solo acepta de 1 a 99.
 - [x] ~~Bucket `documents`~~: **borrado el 27-08-2026**. No hay Storage que comprobar;
       los archivos viven en el Google Drive de quien los sube y los sirve Farpi por

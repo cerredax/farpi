@@ -153,8 +153,8 @@ La app está **funcionalmente completa** y verificada (build, lint y la suite en
 - PWA instalable (iconos + manifest), accesibilidad revisada.
 - Código refactorizado: sin código muerto, sheets y detección de demo unificados, paleta tokenizada.
 
-El backend está **validado** (§4): **206/206** comprobaciones de RLS, RPCs e integridad
-(05-09-2026). La app está desplegada y operativa en **https://www.farpi.app** desde el
+El backend está **validado**. El resultado más reciente está en [Validación Supabase](./supabase-validation.md).
+La app está desplegada y operativa en **https://www.farpi.app** desde el
 15-09-2026 (§0). La URL de Vercel sigue sirviendo, pero el host de la casa es ese.
 
 Arquitectura y detalle: `architecture.md`. Estado y lo que falta: `project-status.md`.
@@ -240,15 +240,15 @@ En **Vercel → proyecto `farpi` → Settings → Environment Variables** (marca
       Validado después con `node scripts/validate-rls.mjs`: **163/163**.
 - [x] **Email**: proveedor SMTP configurado (Auth → Emails, en `.../auth/smtp`); es **Gmail**, y
       `/privacidad` lo nombra así (si cambia de proveedor, se cambia también allí). Sin esto, las invitaciones por magic link y la confirmación de cuenta no se envían.
-- [x] **Confirm email** (Auth → Sign In / Providers → Email): debe estar **activado** en producción. Si lo desactivas para probar en local, acuérdate de volver a activarlo.
+- [x] **Confirm email** (Auth → Sign In / Providers → Email) permanece activo. Las pruebas locales con credenciales usan el mismo proyecto que producción.
       Desde el 03-09-2026 **la seguridad de las invitaciones ya no depende de este ajuste**:
       `accept_family_invite` exige además que la cuenta la haya creado el propio correo de
       invitación o que existiera antes de escribirse. Sigue teniendo que estar activado —un
       correo sin confirmar es una cuenta que no se sabe de quién es— pero apagarlo ya no
       abre la puerta de la familia.
-- [ ] **Google** (opcional): el botón "Continuar con Google" del login se muestra solo si el proveedor está habilitado en Supabase — la app lo consulta en `/auth/v1/settings` (ver `src/lib/supabase/auth-providers.ts`). Si lo habilitas, añade también el redirect `https://<dominio>/auth/callback`.
-
-> Estado a 2026-08-03: esquema completo (11 tablas), claves nuevas funcionando, SMTP propio configurado y primer usuario creado. Solo está activo el proveedor `email`; Google sigue desactivado.
+- [x] **Google**. El proveedor estaba habilitado en Supabase Auth en la comprobación
+      del 28-12-2026. La app consulta `/auth/v1/settings` para mostrar «Continuar con Google»
+      y vuelve a `/auth/callback` (`src/lib/supabase/auth-providers.ts`).
 
 ---
 
@@ -298,11 +298,16 @@ El proyecto está vinculado a Vercel y a GitHub (`cerredax/farpi`).
 
 Build local de comprobación: `npm run build`.
 
-**El SQL va antes que el código.** Si un cambio añade una columna o una RPC que el código
-nuevo usa, se aplica en el SQL Editor **antes** del `git push`: al revés, entre el despliegue
-y el SQL, lo que la usa falla (con el refuerzo del 27-12-2026, borrar la cuenta y los dos
-crons de avisos). Lo que el código viejo no conoce no le estorba, así que en ese orden no
-hay ventana rota.
+**Orden de despliegue.** Antes de aplicar el delta, comprobar qué combinación de código y
+esquema admite ambas versiones:
+
+- Si la app nueva depende de columnas o RPC nuevas, aplicar primero el SQL y validar.
+  Así se hizo con el refuerzo de avisos y borrado de cuenta del 27-12-2026.
+- Si el SQL exige algo que solo hace la app nueva, desplegar primero la app. El cambio de
+  Términos del 28-12-2026 requería registrar la aceptación antes de exigirla al crear una
+  familia o aceptar una invitación. Con el SQL primero, la app antigua bloqueaba ambas acciones.
+
+Tras aplicar el delta, registrar la validación en [Validación Supabase](./supabase-validation.md).
 
 ### Ensayar la CSP estricta
 
@@ -311,10 +316,21 @@ La CSP en vigor lleva `'unsafe-inline'` en los scripts. La estricta (nonce por p
 `CSP_ESTRICTA=ensayo`: no bloquea nada, el navegador cuenta en la consola lo que bloquearía.
 Para ensayarla:
 
-1. En local, modo demo: `CSP_ESTRICTA=ensayo npm run build && CSP_ESTRICTA=ensayo npm run start`,
-   y recorrer las rutas escuchando `securitypolicyviolation` (o mirando la consola). Cada
-   violación es un script que Next no ha marcado con el nonce.
-2. Lo mismo con las credenciales reales de `.env.local`, mirando solo (sin crear ni borrar).
+1. En local, forzar la demo con los mismos valores de `playwright.config.ts` para que
+   prevalezcan sobre `.env.local`. En una sesión de PowerShell dedicada al ensayo:
+
+   ```powershell
+   $env:NEXT_PUBLIC_SUPABASE_URL = 'your-supabase-project-url'
+   $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = 'your-anon-key'
+   $env:CSP_ESTRICTA = 'ensayo'
+   npm.cmd run build
+   if ($LASTEXITCODE -eq 0) { npm.cmd run start }
+   ```
+
+   Recorrer las rutas escuchando `securitypolicyviolation` o mirando la consola. Al acabar,
+   cerrar esa sesión para que los valores de demo no afecten al build siguiente.
+2. En una nueva sesión, con `CSP_ESTRICTA=ensayo` y las credenciales de `.env.local`,
+   repetir el build y la visita sin crear ni borrar datos.
 3. En un preview de Vercel con la variable puesta, un par de días de uso.
 4. Si no sale nada, pasar a aplicarla es decisión aparte: la política estricta exige que
    las páginas se rendericen por petición (el nonce cambia cada vez), y eso tiene coste.
@@ -326,13 +342,15 @@ en móvil y escritorio, sin enviar formularios ni escribir en Supabase.
 
 ---
 
-## 4. Validación Supabase — COMPLETADA (2026-08-06)
+## 4. Validación Supabase
 
-Resultados en **`docs/supabase-validation.md`**: 211/211 comprobaciones correctas, incluidas las preferencias de avisos por dispositivo (última pasada, 15-10-2026). Repetible con `node scripts/validate-rls.mjs`.
+[Validación Supabase](./supabase-validation.md) recoge los resultados, incluida la aceptación
+de los Términos, las preferencias de avisos y la retirada del acceso a documentos. El arnés
+`node scripts/validate-rls.mjs` escribe en el proyecto real y elimina sus datos de prueba.
 
 - [x] Cuatro usuarios y tres familias de prueba (creados y eliminados durante la ejecución).
 - [x] RLS por tabla y aislamiento entre familias, con sesiones de usuario reales.
-- [x] Las 5 RPCs, incluida la regla del último admin.
+- [x] RPCs de familias, invitaciones, aceptación de los Términos, borrado de cuentas y cierre de meses.
 - [x] Triggers de integridad cross-family.
 - [x] Los documentos en Drive: nadie puede apuntar una ficha al Drive de otra persona, ni
       reescribir el dueño o la ruta de una que ya existe, y un ajeno no ve el documento
@@ -351,14 +369,13 @@ Resultados en **`docs/supabase-validation.md`**: 211/211 comprobaciones correcta
 > la familia** desde el 05-08-2026, así que entrar, crear, invitar y abrir un papel se
 > prueban solos todos los días.
 >
-> **La última pasada fue el 15-09-2026**, con el dominio nuevo, y no entera: las tres que
-> el cambio de host podía romper —entrar por magic link, abrir un documento ya subido y
-> desconectar y volver a conectar Drive—. Pasaron las tres; el detalle, en §0. Instalar
-> como PWA sigue sin comprobarse en un móvil de verdad, y es el mismo punto abierto que
-> arrastra desde la primera prueba en un móvil de verdad.
+> El 15-09-2026 se comprobaron el acceso por enlace, la apertura de documentos y la
+> reconexión de Drive tras cambiar de dominio. El 19-10-2026 se probó el alta con una
+> cuenta nueva. Quedó pendiente confirmar el correo y completar el recorrido.
+> [Estado del proyecto](./project-status.md) recoge las pruebas pendientes.
 
 - [ ] `/auth/login` muestra el **formulario real** (no "Modo local activo").
-- [ ] Registro → confirmación por email → login.
+- [ ] Registro → confirmación por email → login. Comprobar la aceptación de los Términos.
 - [ ] Onboarding: crear familia.
 - [ ] Crear evento, tarea, lista + ítem y comida; recargar y comprobar persistencia.
 - [ ] Subir un documento y pulsar **Abrir documento**: el archivo va al Google Drive de
@@ -381,8 +398,8 @@ app. UptimeRobot sigue los redirects, así que apuntando ahí también parece fu
 estuvo un rato—, pero mide 1,3 s de rodeo y, si ese ajuste se apagara alguna vez, daría por
 bueno el 308 sin tocar Supabase jamás: verde permanente y falso.
 
-De propina, mantiene Supabase despierto mejor que el cron: son ~17.000 consultas al día
-contra una. Y no le hace ruido, porque `/api/salud` guarda su medida diez segundos
+De propina, mantiene Supabase despierto mejor que el cron: son 288 comprobaciones al día
+con una frecuencia de cinco minutos. Y no le hace ruido, porque `/api/salud` guarda su medida diez segundos
 (`VALIDEZ_MS`).
 
 Lo que **no** hay que montar: telemetría de errores del cliente. Es una app familiar con
@@ -402,8 +419,8 @@ datos médicos y DNI dentro; mandar trazas a un tercero cuesta más de lo que re
 - [x] `CRON_SECRET` en Vercel y cron respondiendo 200 (04-08-2026).
 - [x] Revalidar RLS tras las migraciones 015 y 016 — hecho el 06-08-2026, 51/51 (§4).
 - [ ] Revisar límites de envío de email del proveedor (Gmail SMTP: ~500/día).
-- [x] Claves VAPID en Vercel y push funcionando (28-08-2026, §2.1).
-- [x] Ejecución automática de las 07:00 UTC comprobada en los logs de Vercel (06-08-2026). El keep-alive de Supabase corre solo, no solo a mano.
+- [x] Claves VAPID en Vercel y envío comprobado (28-08-2026, §2.1). La recepción en Android sigue pendiente.
+- [ ] Confirmar en los logs que los dos trabajos diarios de las 05:00 y 06:00 UTC hacen el mantenimiento y solo el de las siete de Madrid envía avisos.
 - [x] Pasar la app por un móvil de verdad (05-08-2026): sin incidencias. Quedan
   sueltos Safari de iOS y la PWA instalada, porque la prueba fue en Android. Ver
   `project-status.md`, «Siguiente paso recomendado».
@@ -412,9 +429,9 @@ datos médicos y DNI dentro; mandar trazas a un tercero cuesta más de lo que re
 - [x] PWA **offline** (service worker registrado en producción, con fallback `/offline`).
 - [x] Tokenizar los colores one-off (hecho 2026-08-03: 109 → 36 apariciones).
 - [x] Tests e2e de flujos CRUD (`e2e/runtime.spec.ts`) y de móvil a 390 px (`e2e/movil.spec.ts`).
-- [x] Backup/export de datos de la familia (27-08-2026). Desde Ajustes, un JSON con todo
-  lo de la casa; la lógica, en `src/lib/export.ts`. No se lleva los archivos de los
-  documentos, que viven en el Drive de quien los sube y tienen su propia papelera.
+- [x] **Copia de seguridad** en Ajustes → Cuenta. Se eligen las categorías y se descarga
+  un JSON cifrado por defecto. Incluye las fichas de documentos, mientras los archivos
+  siguen en Drive. Véase [Cómo abrir la copia](./project-status.md#copia-de-seguridad-cómo-se-abre).
 - [x] Publicar en Google Play como TWA: package name (`farpi.app`), SHA-256 de la firma,
   `public/.well-known/assetlinks.json` y la guía `docs/play-store.md`. Producción publicada en
   Console y confirmada por el propietario; enlace de descarga activado en la portada el 19-10-2026.

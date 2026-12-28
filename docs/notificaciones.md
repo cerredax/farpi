@@ -2,14 +2,14 @@
 
 Estado y pasos para activar los recordatorios por notificación push.
 
-## Validación actual (14-12-2026)
+## Última comprobación de entrega documentada (14-12-2026)
 
 - El 14-12-2026, una comprobación de solo lectura registró 12 ejecuciones del cron de eventos
   en una hora. En las seis horas consultadas, 69 respuestas indicaron que no había avisos
   pendientes y 3 llamadas agotaron el tiempo de espera. No había avisos de eventos previstos
   para esas seis horas.
-- Las preferencias por dispositivo están aplicadas en Supabase. La validación de permisos
-  pasa 211/211 comprobaciones; detalle en `docs/supabase-validation.md`.
+- Las preferencias por dispositivo y la opción de ocultar el contenido están aplicadas en
+  Supabase. Los resultados se recogen en [Validación Supabase](./supabase-validation.md).
 - La versión publicada consulta destinatarios y suscripciones antes de reclamar cada aviso.
   `/api/salud` responde 200 y el job automático de eventos también ha respondido 200 tras el
   despliegue. Los dos trabajos diarios de Vercel están activos a las 05:00 y 06:00 UTC.
@@ -45,28 +45,19 @@ por FCM y la visibilidad en el Android del propietario siguen pendientes de comp
   los avisos y en los Runtime Logs de Vercel queda su host: se añade a la lista. Darse de baja no
   comprueba el host a propósito, para que una suscripción vieja siempre se pueda quitar.
 - **BD** (`supabase/schema.sql`): tabla `push_subscriptions` con RLS por usuario, ya aplicada.
-- **UI**: tarjeta "Recordatorios" en Ajustes (solo en modo real) para activar/desactivar.
+- **UI**: Ajustes → Cuenta → Recordatorios (solo en modo real) para activar, desactivar y probar los avisos.
 
-La UI solo ofrece activar cuando hay **backend real** y **clave VAPID pública**; si no, muestra "Estarán disponibles próximamente".
+En modo demo la tarjeta de avisos se oculta. Si falta la clave VAPID pública en modo real, muestra «Estarán disponibles próximamente».
 
-## Estado: funcionando desde el 28-08-2026
+## Envío y recepción
 
-El camino se recorrió entero por primera vez ese día: claves VAPID en Vercel,
-activar los avisos desde Ajustes con una cuenta real y el cron devolviendo
-`{ ok: true, sent: 1, fallidos: 0 }`. Lo que sigue queda como referencia de
-configuración, no como pendientes.
+El 28-08-2026 se comprobó el envío con una cuenta real (`sent: 1, fallidos: 0`).
+El proveedor puede aceptar el envío sin que el teléfono llegue a mostrarlo. Para
+comprobar la recepción en un navegador concreto, usar **Probar en este dispositivo**.
 
-**Que funcione no significa que le llegue a alguien**, y esa distinción costó una
-semana de silencio en septiembre: ver **"Una suscripción es un navegador, no una
-persona"** más abajo.
-
-**El cron dispara solo**, y eso ya no es una suposición. Se vio en los logs de Vercel
-el 06-08-2026 (la ejecución de las 07:00 UTC devolviendo `keptAlive: true`) y se
-revisó otra vez el 15-09-2026 con el CLI, después de cambiar el `CRON_SECRET` y el
-texto del aviso: el trabajo está registrado (`0 7 * * *`), activo desde el 17-06-2026
-con `disabledAt: null`, enganchado al despliegue vigente, y disparado por la vía del
-propio Vercel (`vercel crons run`) contesta 200. El `CRON_SECRET` también está: la
-ruta responde 401 y no el 503 de "cron no configurado".
+La programación actual está en `vercel.json`. Hay dos ejecuciones diarias a las
+05:00 y 06:00 UTC. Solo la que corresponde a las siete de Madrid envía el resumen.
+La prueba de un plan con hora usa el cron de Supabase de cada cinco minutos.
 
 Y una cosa que conviene saber antes de asustarse: **cada ejecución sale marcada como
 `error` en los logs de Vercel**, y no lo es. Es un `DeprecationWarning` de `url.parse()`
@@ -116,10 +107,12 @@ npm run build && npm run start
 
 Con las tres variables (más `CRON_SECRET`) en `.env.local`:
 
-1. Ajustes → **Activar notificaciones**. Eso guarda una suscripción real en
+1. Ajustes → Cuenta → Recordatorios → **Activar notificaciones**. Eso guarda una suscripción real en
    `push_subscriptions` de la base de producción, porque `.env.local` apunta ahí. Es
    la acción normal de un usuario y se deshace con el botón de desactivar.
-2. Dispara el cron a mano (PowerShell):
+2. Para comprobar solo ese dispositivo, usa **Probar en este dispositivo**. El cron
+   manual es una prueba distinta: puede cerrar meses en la base real y enviar avisos
+   a todas las cuentas con suscripciones. Para comprobar ese flujo en PowerShell:
 
 ```powershell
 Invoke-RestMethod "http://localhost:3000/api/cron/reminders?forzar=1" -Headers @{ Authorization = "Bearer TU_CRON_SECRET" }
@@ -136,8 +129,7 @@ Cómo leer la respuesta:
   crea uno y repite.
 - `{ sent: 0, fallidos: 2 }` — los envíos fallaron. El motivo sale por consola
   (`[cron] Envío push fallido: …`), normalmente una clave mal pegada.
-- `{ skipped: 'VAPID no configurado' }` — faltan variables, o no reiniciaste `dev`
-  después de tocar `.env.local`.
+- `{ skipped: 'VAPID no configurado' }` — revisar las variables y volver a construir el build si se cambió una clave pública.
 
 ### 4. El emisor de recordatorios (hecho)
 Ya está implementado en `src/app/api/cron/reminders/route.ts` y programado en `vercel.json` (**dos crons diarios, a las 05:00 y a las 06:00 UTC**, para que el aviso salga a las **siete de Madrid** en verano y en invierno; ver la nota de abajo). Cada ejecución:
@@ -149,7 +141,7 @@ Ya está implementado en `src/app/api/cron/reminders/route.ts` y programado en `
 Para que envíe (además de las claves VAPID) conviene proteger el endpoint con:
 - `CRON_SECRET` — Vercel añade `Authorization: Bearer <CRON_SECRET>` a las llamadas del cron; el endpoint lo verifica.
 
-> Nota: el plan **Hobby de Vercel** admite cien crons por proyecto, cada uno **una vez al día** y con precisión de hora: `0 5 * * *` salta en cualquier minuto entre las 05:00 y las 05:59. Vercel programa en UTC y Madrid cambia de hora, así que ninguna hora UTC son las siete todo el año: en verano lo son las 05:00 y en invierno las 06:00. Por eso hay dos, y la ruta pregunta cada vez `esLaHoraDelAviso` (`src/lib/reminders.ts`): la que cae a las siete de Madrid avisa y la otra hace solo el keep-alive y el cierre de mes, y contesta `fueraDeHora: true`. El aviso llega, pues, **entre las 07:00 y las 07:59**. Hasta el 28-09-2026 era un solo cron a las 07:00 UTC, que son las 09:00 en verano: tarde para acordarse de un cumpleaños. "Hoy" se calcula con `FARPI_TIME_ZONE` (`Europe/Madrid` por defecto).
+> Nota: el plan **Hobby de Vercel** admite cien crons por proyecto, cada uno **una vez al día** y con precisión de hora: `0 5 * * *` salta en cualquier minuto entre las 05:00 y las 05:59. Vercel programa en UTC y Madrid cambia de hora, así que ninguna hora UTC son las siete todo el año: en verano lo son las 05:00 y en invierno las 06:00. Por eso hay dos, y la ruta pregunta cada vez `esLaHoraDelAviso` (`src/lib/reminders.ts`): la que cae a las siete de Madrid avisa y la otra hace solo el keep-alive y el cierre de mes, y contesta `fueraDeHora: true`. La ventana de envío es **entre las 07:00 y las 07:59**. Hasta el 28-09-2026 era un solo cron a las 07:00 UTC, que son las 09:00 en verano: tarde para acordarse de un cumpleaños. "Hoy" se calcula con `FARPI_TIME_ZONE` (`Europe/Madrid` por defecto).
 
 ## El aviso de cada evento («30 minutos antes»)
 
@@ -173,7 +165,7 @@ busca los eventos cuyo momento de avisar ya ha llegado (`avisosDeEventoPendiente
 - **Si falla el envío a todos, se suelta la fila** y la siguiente vuelta lo reintenta (dentro
   del margen). Si nadie tiene los avisos activados, la fila se queda: no hay nada que reintentar.
 
-**Quién llama: Supabase, no Vercel.** El plan Hobby de Vercel solo admite un cron al día, así
+**Quién llama: Supabase.** En Hobby, cada tarea de Vercel puede ejecutarse como máximo una vez al día, así
 que la ruta **no está en `vercel.json`**. La llama `pg_cron` con `pg_net`, desde la propia base.
 Se monta **una vez**, en el SQL Editor (sustituye `TU_CRON_SECRET` por el mismo valor que tiene
 `CRON_SECRET` en Vercel, y **no lo pegues en ningún archivo del repositorio**):
@@ -216,8 +208,9 @@ select start_time, status, return_message from cron.job_run_details order by sta
 select created, status_code, left(content::text, 200) from net._http_response order by created desc limit 5;
 ```
 
-Para probarlo de punta a punta: apunta un plan que empiece dentro de 20 minutos con «15
-minutos antes» y con los avisos activados en un móvil; en 5 minutos tiene que llegar. La
+Para probarlo de punta a punta, apunta un plan que empiece dentro de 20 minutos con «15
+minutos antes» y con los avisos activados en un móvil. El aviso vence a los 5 minutos y el
+job lo recoge en la siguiente ejecución, hasta 5 minutos después en condiciones normales. La
 ruta también se puede llamar a mano (`Authorization: Bearer <CRON_SECRET>`), pero solo
 avisa de lo que toque en ese momento. **Para apagarlo**: `select cron.unschedule('farpi-avisos-de-eventos');`.
 
@@ -300,13 +293,15 @@ el 28-09-2026 se repara sola por tres sitios:
 - **Al cerrar sesión** (`darDeBajaEsteDispositivo`, desde `signOut`): se borra la fila
   de ese dispositivo, para que en un móvil compartido no le lleguen a nadie los avisos
   de otra cuenta. La suscripción del navegador se queda, y al volver a entrar se guarda
-  con la cuenta que entre.
+  con la cuenta que entre. Si el servidor no confirma la baja en tres segundos,
+  Farpi intenta cancelar también la suscripción del navegador. Si se cancela,
+  habrá que activar los avisos de nuevo al entrar.
 
 **Desactivar en Ajustes** deja una marca en `localStorage` (`farpi_avisos_apagados`),
 porque el permiso sigue concedido y sin ella la reparación volvería a suscribir a quien
 acaba de decir que no. Activar la quita. Cerrar sesión no la pone.
 
-Nada de esto lo cubre la suite, que corre en modo demo sin VAPID. Se comprueba a mano
+La suite comprueba la lógica con respuestas simuladas. El recorrido con VAPID se comprueba a mano
 contra `npm run start`: activar, borrar la fila de `push_subscriptions` y recargar, y
 tiene que volver; cerrar sesión, y tiene que irse.
 
@@ -323,10 +318,11 @@ diga lo que diga su pantalla de Ajustes.
 
 ## Qué avisos quiere cada dispositivo
 
-En Ajustes, con los avisos activados, hay tres interruptores: **resumen de cada mañana**,
+En Ajustes → Cuenta → Recordatorios hay tres interruptores para elegir qué se recibe, **resumen de cada mañana**,
 **aviso de cada plan** y **cumpleaños**. Se guardan al tocarlos, sin botón, y **son del
 dispositivo, no de la cuenta**: viven en `push_subscriptions` (`notify_daily`,
 `notify_events`, `notify_birthdays`, todas `true` por defecto), una fila por navegador.
+El cuarto interruptor, «Ocultar lo que dicen», controla el contenido visible (`hide_content`).
 
 - `PATCH /api/push` los cambia, solo en la fila del propio usuario, y contesta 404 si ese
   navegador no está dado de alta (el interruptor vuelve atrás: no miente).
@@ -337,7 +333,7 @@ dispositivo, no de la cuenta**: viven en `push_subscriptions` (`notify_daily`,
   los dos apagados no sale nada. El de cada plan filtra por `notify_events`.
 - **Aplicado y validado en la base real** (15-10-2026): las tres columnas son booleanos
   obligatorios con valor inicial `true`. La API REST las reconoce y el arnés de RLS pasa
-  **211/211** comprobaciones, incluidas las cinco de preferencias por dispositivo.
+  pasó **211/211** comprobaciones ese día, incluidas las cinco de preferencias por dispositivo.
 - **El aviso se reclama después de leer sus destinatarios y suscripciones.** Si falla una
   de esas lecturas, no se consume el aviso y la siguiente ejecución puede reintentarlo.
   Lo comprueba `e2e/unit/envio-avisos.spec.ts`.

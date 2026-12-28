@@ -5,7 +5,7 @@ abre `https://www.farpi.app` a pantalla completa, sin la barra del navegador. No
 base de código: lo que se publica en Vercel es lo que se ve en la app. Esta guía es el
 orden en que se hace, y lo que ya está hecho en el repositorio para que funcione.
 
-## Estado actual (19-10-2026)
+## Estado del paquete Android y de la ficha (28-12-2026)
 
 - El proyecto Android está en `../farpi-android`: paquete `farpi.app`, versión 2,
   destino `https://www.farpi.app/home`, SDK objetivo 36 y delegación de notificaciones activa.
@@ -16,7 +16,7 @@ orden en que se hace, y lo que ya está hecho en el repositorio para que funcion
   revisión; esto no confirma que estén aplicados a la ficha pública.
 - La ficha pública de `farpi.app` responde 200 y muestra Farpi; el propietario confirma la
   publicación. La nueva portada ofrece «Descárgala en Google Play» con el enlace directo.
-- La declaración corregida de Seguridad de los datos está visible en la ficha pública:
+- En la ficha pública del 19-10-2026 se comprobó la declaración de Seguridad de los datos:
   trece tipos de datos, audio compartido para el dictado, cifrado en tránsito y solicitud de
   borrado (19-10-2026). No se ha confirmado la conservación del audio por su proveedor.
 - Revisada el 28-12-2026 tras la revisión legal: «Sí» a la eliminación de datos a petición, con
@@ -177,6 +177,8 @@ Texto propuesto para la ficha, si Play pide una descripción del borrado:
 > En una familia compartida, lo que apuntaste para todos se queda para las demás personas.
 > Los archivos de tus documentos siguen en tu Google Drive. Detalle en
 > https://www.farpi.app/borrar-cuenta
+
+
 - **Acceso para revisión**: Play pide una cuenta con la que entrar. Hay que crearla en
   la base real, porque no hay otro entorno; una familia de prueba con datos inventados, y
   borrarla después de la revisión.
@@ -194,7 +196,7 @@ tarda del proceso:
 
 ## 7. Al publicar
 
-- Cambiar el «Próximamente en Google Play» de la portada por el enlace a la ficha.
+- Verificar el enlace a la ficha en la portada (`PLAY_STORE_PUBLICADA` en `src/lib/constants.ts`).
 - Actualizar `docs/project-status.md` y `docs/produccion.md`.
 - Una versión nueva de la web **no** obliga a subir una versión nueva a Play: la TWA carga
   la web. Solo hace falta un `.aab` nuevo si cambia algo de la parte Android (el icono, el

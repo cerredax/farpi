@@ -237,7 +237,8 @@ mostrar el aviso. En un Android real, con el build publicado:
       «hasta el 12 jun»: eso es solo para la que está ocurriendo ahora. Míralo apuntando
       unas vacaciones que acabaran la semana pasada.
 - [ ] Una ausencia de varios días sale **una vez** en el bloque, no una por día, y en la agenda
-      va en su bloque «Ausencias», no repetida en cada día.
+      va en su bloque «Vacaciones y descansos», no repetida en cada día: una línea por persona y
+      una pastilla por periodo, con solo las fechas.
 - [ ] Se editan desde ese bloque, desde el detalle del día, desde su franja en Semana y Día y
       desde la agenda.
 - [ ] En **Semana** es una sola franja con un solo rótulo; si empezó antes o sigue después, ese

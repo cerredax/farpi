@@ -131,7 +131,7 @@ export function conDiaVacio<E, T>(dias: DiaDeAgenda<E, T>[], dia: Date): DiaDeAg
 
 /**
  * Las ausencias que pisan los días de la agenda, **cada una una vez** y en orden de fecha (27-12-2026): el
- * bloque «Ausencias» de encima de la lista. Una ausencia no es un plan de cada día que dura —repetida en cada
+ * bloque «Vacaciones y descansos» de encima de la lista. Una ausencia no es un plan de cada día que dura —repetida en cada
  * fila, siete días de vacaciones eran siete líneas iguales—, así que va aparte, con su periodo entero.
  */
 export function ausenciasDeLaAgenda(desde: Date, eventos: Event[]): Event[] {

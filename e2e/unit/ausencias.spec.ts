@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { diaVecino, finDeAusencia, franjasDeLosDias, ordenDeAusencias, periodoDeAusencia, tramosDeAusencia } from '@/lib/ausencias'
+import { diaVecino, fechasDeAusencia, finDeAusencia, franjasDeLosDias, ordenDeAusencias, periodoDeAusencia, tramosDeAusencia } from '@/lib/ausencias'
 import { resumenDelDia } from '@/components/calendar/DayActivity'
 import { calendario as en } from '@/lib/i18n/en/calendario'
 import { localeDeFechas } from '@/lib/i18n/fechas'
@@ -170,6 +170,14 @@ test.describe('periodoDeAusencia y finDeAusencia', () => {
     const locale = localeDeFechas('en')
     expect(periodoDeAusencia(carlos, en, locale)).toBe('On holiday from 15 to 21 June')
     expect(periodoDeAusencia(ausencia('m1', '2026-06-17', '2026-06-17', 'descanso'), en, locale)).toBe('Day off on 17 June')
+  })
+
+  test('la pastilla de la agenda: solo las fechas, cortas', () => {
+    expect(fechasDeAusencia(ausencia('m1', '2026-06-22', '2026-06-22', 'descanso'))).toBe('22 jun')
+    expect(fechasDeAusencia(maria)).toBe('17–18 jun')
+    expect(fechasDeAusencia(ausencia('m1', '2026-06-28', '2026-07-03'))).toBe('28 jun – 3 jul')
+    expect(fechasDeAusencia(ausencia('m1', '2026-12-28', '2027-01-03'))).toBe('28 dic – 3 ene')
+    expect(fechasDeAusencia(carlos, en, localeDeFechas('en'))).toBe('15–21 Jun')
   })
 
   test('la vista Día dice hasta cuándo', () => {

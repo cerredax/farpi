@@ -251,7 +251,8 @@ test('unas vacaciones ocupan todos los días del rango', async ({ page }) => {
 
   // Y en el bloque, una vez y con nombre: siete días no son siete filas. El
   // bloque nace plegado, así que primero hay que abrirlo.
-  await expect(page.getByText('Vacaciones y descansos')).toBeVisible()
+  // Por su botón: la agenda, oculta en el móvil con el mes delante, tiene un bloque con el mismo título.
+  await expect(page.getByRole('button', { name: /^Vacaciones y descansos/ })).toBeVisible()
   await abrirBloque(page, 'Vacaciones y descansos')
   const bloque = page.getByRole('button', { name: /^Editar [^:]*: Familia de vacaciones/ })
   await expect(bloque).toHaveCount(1)

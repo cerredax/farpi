@@ -232,12 +232,12 @@ test.describe('Semana, Día y Agenda en el móvil', () => {
     await expect(page.getByRole('dialog', { name: 'Editar lo apuntado' }).getByLabel('Desde')).toHaveValue('2026-06-15')
   })
 
-  test('Agenda: el bloque «Ausencias» con cada periodo una vez, por persona y en el buscador', async ({ page }) => {
+  test('Agenda: el bloque «Vacaciones y descansos» con cada periodo una vez, por persona y en el buscador', async ({ page }) => {
     await preparar(page)
     await page.goto('/calendar')
     await elegirVista(page, 'Agenda')
     const bloque = page.locator('[data-bloque-ausencias]')
-    await expect(bloque.getByRole('heading', { name: 'Ausencias' })).toBeVisible()
+    await expect(bloque.getByRole('heading', { name: 'Vacaciones y descansos' })).toBeVisible()
     await expect(bloque.locator('[data-fila-ausencia]')).toHaveCount(2)
     await expect(bloque.getByRole('button', { name: 'Editar: Carlos · Vacaciones del 15 al 21 de junio' })).toBeVisible()
     // Las ausencias no se repiten como un plan de cada día.
@@ -247,7 +247,7 @@ test.describe('Semana, Día y Agenda en el móvil', () => {
     await page.getByRole('button', { name: 'Por persona' }).click()
     const deCarlos = page.getByRole('region', { name: 'Carlos', exact: true })
     await expect(deCarlos.locator('[data-fila-ausencia]')).toHaveCount(1)
-    await expect(deCarlos.locator('[data-fila-ausencia]')).toHaveText('Vacaciones del 15 al 21 de junio')
+    await expect(deCarlos.locator('[data-fila-ausencia]')).toHaveText('15–21 jun')
     await expect(page.getByRole('region', { name: 'María', exact: true }).locator('[data-fila-ausencia]')).toHaveCount(1)
     await page.getByRole('button', { name: 'Por día' }).click()
 
@@ -256,6 +256,31 @@ test.describe('Semana, Día y Agenda en el móvil', () => {
     const resultado = page.locator('[data-resultado="ausencia"]')
     await expect(resultado).toHaveCount(1)
     await expect(resultado).toContainText('Ausencia')
+  })
+
+  test('Agenda: los descansos de una persona van en una línea, con su nombre una vez', async ({ page }) => {
+    // María descansa además el 22 y el 26: tres periodos suyos y uno de Carlos.
+    await preparar(page, [
+      ausencia('a-maria-2', 'descanso', { member_id: 'm2' }, '2026-06-22', '2026-06-22'),
+      ausencia('a-maria-3', 'descanso', { member_id: 'm2' }, '2026-06-26', '2026-06-26'),
+    ])
+    await page.goto('/calendar')
+    await elegirVista(page, 'Agenda')
+    const bloque = page.locator('[data-bloque-ausencias]')
+    await expect(bloque.locator('li')).toHaveCount(2)
+    await expect(bloque.locator('.etiqueta-persona')).toHaveText(['Carlos', 'María'])
+    const deMaria = bloque.locator('li').nth(1).locator('[data-fila-ausencia]')
+    // Solo las fechas: el tipo lo dice el icono, y la frase entera, el nombre accesible.
+    await expect(deMaria).toHaveText(['17–18 jun', '22 jun', '26 jun'])
+    await expect(deMaria.nth(1)).toHaveAccessibleName('Editar: María · Descansa el 22 de junio')
+    // Cada pastilla abre la suya y se toca con un dedo.
+    for (const pastilla of await deMaria.all()) expect((await pastilla.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // Las tres en el mismo renglón: son pastillas que envuelven, no una fila por descanso.
+    const ys = await Promise.all((await deMaria.all()).map(async p => (await p.boundingBox())!.y))
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await deMaria.nth(1).click()
+    await expect(page.getByRole('dialog', { name: 'Editar lo apuntado' }).getByLabel('Desde')).toHaveValue('2026-06-22')
   })
 })
 

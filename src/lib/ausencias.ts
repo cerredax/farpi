@@ -218,6 +218,26 @@ export function periodoDeAusencia(
 }
 
 /**
+ * Las fechas de una ausencia, **solas y cortas**, para la pastilla de la agenda (28-12-2026): «22 jun»,
+ * «17–18 jun», «28 jun – 3 jul». El tipo no va escrito porque lo dicen el icono de la pastilla y el título del
+ * bloque, y el nombre porque va una vez delante; la frase entera (`periodoDeAusencia`) es su nombre accesible.
+ * Con «Descansa del 17 al 18 de junio» cabía una pastilla por renglón en un móvil, y ocho descansos de la
+ * misma persona volvían a ser ocho líneas. Sin año: la agenda mira mes y medio desde hoy.
+ */
+export function fechasDeAusencia(
+  event: Event,
+  t: Diccionario['calendario'] = es,
+  locale: Locale = localeDeFechas('es'),
+): string {
+  const inicio = extractDate(event.start_at)
+  const fin = extractDate(event.end_at ?? event.start_at)
+  const corta = (dia: string) => format(parseISO(dia), t.formatos.diaYMesCorto, { locale })
+  if (inicio === fin) return corta(fin)
+  if (inicio.slice(0, 7) === fin.slice(0, 7)) return `${format(parseISO(inicio), 'd', { locale })}–${corta(fin)}`
+  return `${corta(inicio)} – ${corta(fin)}`
+}
+
+/**
  * Lo que dice de una ausencia la vista Día: el tipo y **hasta cuándo** («Vacaciones hasta el 21 de junio»),
  * que es lo que hace falta saber mirando un día. Si es de un solo día, su fecha.
  */

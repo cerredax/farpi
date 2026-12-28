@@ -119,7 +119,6 @@ export const calendario: typeof es = {
     tipoTarea: 'Task',
     tipoAusencia: 'Time off',
     sinPlanes: 'No plans',
-    ausencias: 'Time off',
     diaSinNada: 'No plans or tasks for this day.',
   },
 

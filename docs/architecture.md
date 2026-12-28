@@ -664,8 +664,12 @@ sobre cadenas `yyyy-MM-dd`, no sobre `Date`, para no arrastrar líos de zona hor
 **Vacaciones y descansos son lo mismo para el calendario: quién no está.** Los dos son
 `isAbsence`, y ninguno de los dos **sale entre los días de la agenda**: ocupan días seguidos y se
 repetían en todos, así que un descanso de tres días eran tres filas con el mismo texto. Desde el
-27-12-2026 van en su propio bloque, **«Ausencias»**, encima de los días: cada periodo una vez, con su
-nombre y sus fechas (`ausenciasDeLaAgenda`), y en «Por persona» dentro del grupo de cada uno.
+27-12-2026 van en su propio bloque encima de los días, cada periodo una vez (`ausenciasDeLaAgenda`), y en
+«Por persona» dentro del grupo de cada uno. Desde el 28-12-2026 el bloque se llama como el de debajo del mes,
+**«Vacaciones y descansos»**, y va **una línea por persona**: el nombre una vez y cada periodo en una pastilla
+que dice solo sus fechas («17–18 jun», `fechasDeAusencia`), con el tipo en el icono y la frase entera en el
+nombre accesible. Una fila por periodo con la frase entera repetía el nombre en cada descanso, y en un móvil
+no cabían dos pastillas largas por renglón.
 
 Tampoco son un plan de hoy. Un evento de rango queda **fuera** de la lista de eventos, de los
 planes de hoy (`selectTodayEvents`) y del recordatorio diario: estar de vacaciones no es un
@@ -715,7 +719,8 @@ bloque «¿quién y hasta cuándo?».
 agenda y los nombres accesibles: tipo y fechas, «Vacaciones del 15 al 21 de junio», «Descansa el 17 de
 junio»; el mes una vez si no cambia y el año solo si cruza de año (`periodoDeAusencia`). En la vista Día
 basta con hasta cuándo, «Vacaciones hasta el 21 de junio» (`finDeAusencia`). La fila que lo dice es
-`FilaAusencia`, la misma en el detalle del día y en la agenda, y la fila entera abre la ausencia.
+`FilaAusencia`, la del detalle del día y los resultados del buscador, y la fila entera abre la ausencia; en
+el bloque de la agenda, la pastilla de `AusenciasDePersona`.
 
 El tramo del que habla el bloque es **exactamente** el que se pinta: el mes en modo mes —no sus
 seis filas, desde que la rejilla no presta días de fuera—. Contar las seis filas hacía que el

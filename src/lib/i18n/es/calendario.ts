@@ -152,8 +152,6 @@ export const calendario = {
     tipoTarea: 'Tarea',
     tipoAusencia: 'Ausencia',
     sinPlanes: 'Sin planes',
-    /** El bloque de quien falta en los días de la agenda: cada periodo una vez, con su nombre y sus fechas. */
-    ausencias: 'Ausencias',
     /** La fila del día elegido cuando no tiene nada: se entra en la agenda con él y debajo sigue lo siguiente. */
     diaSinNada: 'No hay planes ni tareas para este día.',
   },
@@ -168,7 +166,7 @@ export const calendario = {
     ocultar: 'Ocultar las tareas',
   },
 
-  /** El bloque "Vacaciones y descansos" (`Availability`). */
+  /** El bloque "Vacaciones y descansos": el de debajo del mes (`Availability`) y el de encima de la agenda. */
   ausencias: {
     titulo: 'Vacaciones y descansos',
     /** Lo que se dice de quien falta, según cuándo. `fecha` va ya escrita ("15 ago"). */

@@ -550,7 +550,7 @@ export function selectAgendaMatches(
   /**
    * El nombre de quien falta en una ausencia (27-12-2026): «Carlos» encuentra sus vacaciones, que se titulan
    * «Vacaciones» y no llevan su nombre en ningún campo. Las ausencias salen **una vez cada una**, como
-   * `ausencia` y no como plan, igual que en el bloque «Ausencias» de la agenda.
+   * `ausencia` y no como plan, igual que en el bloque «Vacaciones y descansos» de la agenda.
    */
   nombreDe: (event: Event) => string | null | undefined = () => null,
 ): CoincidenciaDeAgenda[] {

@@ -94,9 +94,10 @@ recomendado».
   - **Entrar en Agenda coloca la página en el día elegido** (desde el selector y desde «Ver todo lo que
     viene»): con hoy, arriba del todo; con otro día, su fila bajo la cabecera; un día sin nada lo dice
     («No hay planes ni tareas para este día.») y debajo sigue lo siguiente. Buscando, arriba.
-  - **Agenda: bloque «Ausencias»** encima de los días, cada periodo una vez; en «Por persona», las de
-    cada uno en su grupo (sale también quien solo tiene una ausencia), y el buscador las encuentra por
-    el nombre de quien falta, como «Ausencia».
+  - **Agenda: bloque «Vacaciones y descansos»** encima de los días, una línea por persona con su
+    nombre una vez y cada periodo en una pastilla con solo sus fechas («17–18 jun»); en «Por persona»,
+    las mismas pastillas en su grupo (sale también quien solo tiene una ausencia), y el buscador las
+    encuentra por el nombre de quien falta, como «Ausencia».
   - «Vacaciones y descansos» va por personas y plegado; «Cumpleaños» también, con número en el
     título. Si no queda nadie disponible, el día lleva una sola franja amarilla.
   - Pulsar un hueco del eje en Día y Semana abre el alta con esa hora; doble clic en el mes o en la

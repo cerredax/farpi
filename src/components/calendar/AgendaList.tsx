@@ -19,7 +19,7 @@ import { cuandoLlueve, SIN_HORAS, SIN_TIEMPO, TRAMOS_QUE_SE_DICEN, type TiempoDe
 import { lluviaDelPlan, type LluviaDelPlan } from '@/lib/timeline'
 import { ChipTiempo } from './ChipTiempo'
 import { DayTasks } from './DayTasks'
-import { FilaAusencia } from './FilaAusencia'
+import { AusenciasDePersona, FilaAusencia } from './FilaAusencia'
 
 /**
  * La agenda: una lista continua de los días con algo, en tramos (o agrupada por
@@ -486,12 +486,10 @@ export function AgendaList({ desde, focusDay, entrada, elegido, events, kids, me
               </h2>
               <div className={TARJETA}>
                 <ul className="divide-y divide-hairline">
-                  {/* Sus ausencias primero, cada una una vez y sin repetir su nombre: ya está en el rótulo. */}
+                  {/* Sus ausencias primero, cada una una vez, en pastillas y sin repetir su nombre: ya está en el rótulo. */}
                   {grupo.ausencias.length > 0 && (
                     <li className="px-2 py-1">
-                      {grupo.ausencias.map(event => (
-                        <FilaAusencia key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} mostrarPersona={false} />
-                      ))}
+                      <AusenciasDePersona persona={grupo.persona} ausencias={grupo.ausencias} onEdit={onEdit} conNombre={false} />
                     </li>
                   )}
                   {grupo.dias.map((dia, i) => (
@@ -523,16 +521,21 @@ export function AgendaList({ desde, focusDay, entrada, elegido, events, kids, me
         /* **Una lista continua y nada más** (la vista Programación de Google Calendar):
            cada tramo es una sección con su rótulo y, dentro, una fila por día con algo. */
         <section aria-label={t.agenda.nombre} className="space-y-4">
-          {/* **Quien falta, en un bloque y antes que los días** (27-12-2026): cada periodo una vez, con su nombre y
-              sus fechas, y la fila abre la ausencia. Iban en la lista como un plan más de cada día —o no iban—, y
-              unas vacaciones de una semana no se veían de un vistazo. */}
+          {/* **Quien falta, en un bloque y antes que los días** (27-12-2026): cada periodo una vez, con sus fechas,
+              y la pastilla abre la ausencia. Iban en la lista como un plan más de cada día —o no iban—, y unas
+              vacaciones de una semana no se veían de un vistazo. **Una línea por persona** desde el 28-12-2026, con
+              el título del bloque de debajo del mes: una fila por periodo repetía el nombre en cada descanso. */}
           {ausencias.length > 0 && (
-            <section aria-label={t.agenda.ausencias} data-bloque-ausencias className="space-y-2">
-              <h2 className={ROTULO}>{t.agenda.ausencias}</h2>
+            <section aria-label={t.ausencias.titulo} data-bloque-ausencias className="space-y-2">
+              <h2 className={ROTULO}>{t.ausencias.titulo}</h2>
               <div className={`${TARJETA} px-2 py-1`}>
-                {ausencias.map(event => (
-                  <FilaAusencia key={event.id} event={event} kids={kids} members={members} onEdit={onEdit} />
-                ))}
+                <ul>
+                  {ausenciasPorPersona.map(grupo => (
+                    <li key={grupo.persona.key} className="py-0.5">
+                      <AusenciasDePersona persona={grupo.persona} ausencias={grupo.ausencias} onEdit={onEdit} />
+                    </li>
+                  ))}
+                </ul>
               </div>
             </section>
           )}

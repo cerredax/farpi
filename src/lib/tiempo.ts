@@ -290,6 +290,9 @@ export const LLUVIA_POR_HORAS = 40
 /** Las horas que se miran para decir cuándo llueve: las del día, no la madrugada. */
 const HORAS_DE_DIA = { desde: 7, hasta: 22 }
 
+/** El día entero: lo que mira la banda del eje, que solo dibuja las horas que pinta (ver `lluviaDelEje`). */
+const DIA_ENTERO = { desde: 0, hasta: 24 }
+
 /**
  * **Las horas de la tira del sheet del tiempo** (28-12-2026): las del día —de las 7 a las 21, las mismas
  * que miran los tramos de lluvia—, una vez cada una y en orden. Es lo que se enseña hora a hora al tocar
@@ -322,10 +325,13 @@ export const TRAMOS_QUE_SE_DICEN = 2
  * justo lo que se quería saber, que a mediodía no llueve. Con más de
  * `TRAMOS_QUE_SE_DICEN` tramos se habla de lluvia intermitente (`resumenDeLluvia`) y el
  * detalle hora a hora está en la vista Día.
+ *
+ * `ventana` son las horas que se miran: las del día para decirlo en palabras, y el día entero para
+ * la banda del eje (`lluviaDelEje`).
  */
-export function tramosDeLluvia(horas: TiempoDeLaHora[] | undefined): TramoDeLluvia[] {
+export function tramosDeLluvia(horas: TiempoDeLaHora[] | undefined, ventana = HORAS_DE_DIA): TramoDeLluvia[] {
   const lluviosas = [...new Set((horas ?? [])
-    .filter(h => h.hora >= HORAS_DE_DIA.desde && h.hora < HORAS_DE_DIA.hasta
+    .filter(h => h.hora >= ventana.desde && h.hora < ventana.hasta
       && h.lluvia !== null && h.lluvia >= LLUVIA_POR_HORAS)
     .map(h => h.hora))]
     .sort((a, b) => a - b)
@@ -406,11 +412,16 @@ export interface LluviaDelEje {
  *   que repite el porcentaje de la anterior tampoco lo vuelve a decir.
  *
  * Los umbrales no cambian, y el detalle hora a hora, con todos los valores, sigue en «Por horas».
+ *
+ * **Las bandas miran el día entero, no las 7–22 h del resumen** (28-12-2026). Con la ventana del
+ * resumen, la de un día que llovía de 16 a 23 acababa a las 22:00 («16–22 h») y justo debajo la
+ * fila de las 22:00 decía «88 %» en negrita: el eje enseña esa hora, así que la banda también. Las
+ * palabras del día siguen hablando de las horas del día (`tramosDeLluvia` sin ventana).
  */
 export function lluviaDelEje(horas: TiempoDeLaHora[] | undefined): LluviaDelEje {
   const porHora = new Map<number, number | null>()
   for (const h of horas ?? []) porHora.set(h.hora, h.lluvia)
-  const tramos: TramoDelEje[] = tramosDeLluvia(horas).map(tramo => {
+  const tramos: TramoDelEje[] = tramosDeLluvia(horas, DIA_ENTERO).map(tramo => {
     const valores: (number | null | undefined)[] = []
     for (let h = tramo.desde; h < tramo.hasta; h++) valores.push(porHora.get(h))
     const primero = valores[0]

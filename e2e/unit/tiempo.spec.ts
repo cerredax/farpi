@@ -370,6 +370,21 @@ test.describe('cuándo llueve', () => {
     expect(lluviaDelEje(undefined)).toEqual({ tramos: [], etiquetas: [] })
   })
 
+  // 28-12-2026: la banda acababa a las 22:00 («16–22 h») y la fila de las 22:00, que el eje pinta, decía «88 %».
+  test('el eje: la banda llega hasta la última hora con lluvia, también pasadas las 22', () => {
+    const horas = [hora(16, 60), hora(17, 60), hora(18, 70), hora(19, 70), hora(20, 80), hora(21, 85), hora(22, 88), hora(23, 10)]
+    const r = lluviaDelEje(horas)
+    expect(r.tramos).toEqual([{ desde: 16, hasta: 23, porcentaje: null }])
+    // La hora de las 22 ya no es un porcentaje suelto fuera de la banda: si cambia, lo dice dentro de ella.
+    expect(r.etiquetas.find(e => e.hora === 22)).toEqual({ hora: 22, lluvia: 88 })
+    expect(r.tramos.some(t => 22 >= t.desde && 22 < t.hasta)).toBe(true)
+    // Y la madrugada también: si el eje la pinta, se ve dónde llueve.
+    expect(lluviaDelEje([hora(5, 90), hora(6, 90), hora(7, 90)]).tramos).toEqual([{ desde: 5, hasta: 8, porcentaje: 90 }])
+    // Lo que se dice con palabras sigue hablando de las horas del día, de 7 a 22.
+    expect(tramosDeLluvia(horas)).toEqual([{ desde: 16, hasta: 22 }])
+    expect(cuandoLlueve(resumenDeLluvia(horas), es.calendario.tiempo, true)).toBe('16–22 h')
+  })
+
   test('las horas repetidas o desordenadas no parten un tramo', () => {
     expect(tramosDeLluvia([hora(18, 60), hora(16, 60), hora(17, 60), hora(17, 60)])).toEqual([{ desde: 16, hasta: 19 }])
   })

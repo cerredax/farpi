@@ -12,11 +12,9 @@ orden en que se hace, y lo que ya está hecho en el repositorio para que funcion
   `https://www.farpi.app/home`, SDK objetivo 36 y mínimo 24, delegación de notificaciones con
   la casa en silueta como icono, barras del sistema en los colores de la app y los atajos
   «Lo que falta» y «Calendario» al dejar pulsado el icono.
-- El app bundle **3 (3) está enviado a revisión para producción** (29-12-2026). Antes pasó por
-  la prueba interna y el propietario lo probó en el móvil con todo bien (paso 8). Falta que
-  Google lo apruebe.
-- Hasta entonces, en producción sigue el 2 (2), con notas en castellano. La distribución está
-  configurada **solo para España**.
+- El app bundle **3 (3) está publicado en producción**: el propietario lo probó en el móvil
+  desde la prueba interna, con todo bien (paso 8), y Google lo aprobó el 29-12-2026. Notas en
+  castellano; la distribución está configurada **solo para España**.
 - Console ya muestra la última versión de producción **publicada al 100 %**, con la notificación
   «Se ha publicado la actualización de la aplicación». Hay otros cambios listos para enviar a
   revisión; esto no confirma que estén aplicados a la ficha pública.

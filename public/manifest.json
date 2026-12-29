@@ -39,6 +39,48 @@
       "purpose": "maskable"
     }
   ],
+  "shortcuts": [
+    {
+      "name": "Lo que falta",
+      "short_name": "Lo que falta",
+      "description": "Todo lo que falta en casa, de todas las listas",
+      "url": "/lists?vista=falta",
+      "icons": [
+        {
+          "src": "/icon-atajo-falta-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        },
+        {
+          "src": "/icon-atajo-falta-192-maskable.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "maskable"
+        }
+      ]
+    },
+    {
+      "name": "Calendario",
+      "short_name": "Calendario",
+      "description": "Los planes de la familia",
+      "url": "/calendar",
+      "icons": [
+        {
+          "src": "/icon-atajo-calendario-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        },
+        {
+          "src": "/icon-atajo-calendario-192-maskable.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "maskable"
+        }
+      ]
+    }
+  ],
   "lang": "es",
   "dir": "ltr",
   "categories": [

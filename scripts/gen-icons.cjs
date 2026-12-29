@@ -46,6 +46,29 @@ const badgeSvg = `<svg width="96" height="96" viewBox="0 0 64 64" xmlns="http://
   <path transform="translate(32 32.2) scale(1.15) translate(-32 -32.2)" d="M14.3 30.9C13.4 30.1 13.3 28.7 14.1 27.8L29 15.4C30.7 14 33.3 14 35 15.4L49.9 27.8C50.8 28.7 50.7 30.1 49.7 30.9C48.9 31.7 47.6 31.7 46.7 31L45.5 30V44.2C45.5 47.4 42.9 50 39.7 50H24.3C21.1 50 18.5 47.4 18.5 44.2V30L17.3 31C16.4 31.7 15.1 31.7 14.3 30.9Z" fill="#FFFFFF"/>
 </svg>`
 
+// Atajos: lo que sale al dejar pulsado el icono de la app (manifest.json →
+// `shortcuts`, y la app de Google Play los copia). El mismo dibujo de lucide que
+// la sección lleva en la navegación (`secciones.ts`), en claro sobre el verde del
+// icono, para que se lean como parte de Farpi. Van en `any` y en `maskable`, no en
+// `monochrome`: Bubblewrap tiñe el monocromo con el color del tema y lo pone sobre
+// gris claro, y el verde salvia ahí apenas se distingue.
+const ATAJOS = {
+  calendario: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  falta: '<path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/>',
+}
+
+// El dibujo ocupa 28 de 64: dentro de la caja del icono `any` y del círculo seguro
+// del maskable (radio 40 %), que es lo que el sistema puede recortar.
+function atajoSvg(trazos, maskable) {
+  const fondo = maskable
+    ? '<rect width="64" height="64" fill="#8BA888"/>'
+    : '<rect x="5" y="5" width="54" height="54" rx="16" fill="#8BA888"/>'
+  return `<svg width="192" height="192" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  ${fondo}
+  <g transform="translate(18 18) scale(1.1667)" fill="none" stroke="#FAF7F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${trazos}</g>
+</svg>`
+}
+
 async function render(svg, size, outPath) {
   await sharp(Buffer.from(svg)).resize(size, size).png().toFile(outPath)
   console.log('✓', path.relative(ROOT, outPath))
@@ -100,6 +123,10 @@ async function main() {
   await render(maskableSvg, 192, path.join(PUBLIC, 'icon-192-maskable.png'))
   await render(maskableSvg, 512, path.join(PUBLIC, 'icon-512-maskable.png'))
   await render(badgeSvg, 96, path.join(PUBLIC, 'icon-badge-96.png'))
+  for (const [nombre, trazos] of Object.entries(ATAJOS)) {
+    await render(atajoSvg(trazos, false), 192, path.join(PUBLIC, `icon-atajo-${nombre}-192.png`))
+    await render(atajoSvg(trazos, true), 192, path.join(PUBLIC, `icon-atajo-${nombre}-192-maskable.png`))
+  }
   // Apple touch icon: sin transparencia, App Router lo sirve desde src/app.
   await render(maskableSvg, 180, path.join(APP, 'apple-icon.png'))
   fs.writeFileSync(path.join(APP, 'icon.svg'), faviconSvg)

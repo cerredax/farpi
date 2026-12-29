@@ -351,9 +351,10 @@ planes simultáneos en la semana móvil. Véase «Siguiente paso recomendado».
   públicas se sirven, las rutas API dan 503 con JSON y el resto enseña `/no-disponible`.
   **`/api/salud`** mide las dos mitades de Supabase (200 o 503) y está vigilada desde UptimeRobot
   cada cinco minutos, contra el `www`.
-- **PWA**: iconos `any` y `maskable`, `manifest.json` (con `id`, `scope`, `lang`, categorías y
-  capturas) y `public/sw.js` con fallback `/offline`. Dos cachés (`farpi-paginas-v2` y
-  `farpi-estaticos-v2`); cerrar sesión vacía la de páginas; solo se cachean navegaciones que
+- **PWA**: iconos `any` y `maskable`, `manifest.json` (con `id`, `scope`, `lang`, categorías,
+  capturas y dos atajos al dejar pulsado el icono, «Lo que falta» y «Calendario») y
+  `public/sw.js` con fallback `/offline`. Dos cachés (`farpi-paginas-vN` y
+  `farpi-estaticos-vN`); cerrar sesión vacía la de páginas; solo se cachean navegaciones que
   salieron bien. Se prueba contra `npm run start`.
 - **Notificaciones**: resumen de las siete (planes, tareas pendientes, cumpleaños de hoy y de
   mañana, papeles por caducar) y **aviso de cada evento**, cuyo disparador es un job de `pg_cron`

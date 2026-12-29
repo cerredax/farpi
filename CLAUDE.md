@@ -171,8 +171,8 @@ Pantallas (src/components/**)
 las navegaciones con fallback a `/offline`, stale-while-revalidate en los estáticos y
 **nunca** cachea `/api`, `/auth` ni Supabase.
 
-**Son dos cachés y no una** desde el 03-09-2026: `farpi-paginas-v2` guarda las
-navegaciones y `farpi-estaticos-v2` el precache y lo estático. Están separadas porque
+**Son dos cachés y no una** desde el 03-09-2026: `farpi-paginas-vN` guarda las
+navegaciones y `farpi-estaticos-vN` el precache y lo estático. Están separadas porque
 **cerrar sesión vacía la de páginas** —lo que se cacheó de una navegación se vio con la
 sesión abierta— y con una sola caché había que elegir entre dejarlas ahí o llevarse por
 delante `/offline`, que solo se repone en el `install` del worker siguiente. Lo pide la

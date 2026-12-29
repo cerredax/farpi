@@ -17,9 +17,10 @@
 // la siguiente versión del worker— y quedarse sin fallback de sin conexión hasta
 // entonces.
 // v2 el 28-09-2026: `manifest.json`, que va en el precache, ganó `id`, `scope` y
-// las capturas para Google Play.
-const CACHE_PAGINAS = 'farpi-paginas-v2'
-const CACHE_ESTATICOS = 'farpi-estaticos-v2'
+// las capturas para Google Play. v3 el 29-12-2026: ganó los atajos («Lo que
+// falta» y «Calendario») que salen al dejar pulsado el icono.
+const CACHE_PAGINAS = 'farpi-paginas-v3'
+const CACHE_ESTATICOS = 'farpi-estaticos-v3'
 /** Las que valen ahora. El `activate` borra toda caché que no esté aquí. */
 const CACHES_VIGENTES = [CACHE_PAGINAS, CACHE_ESTATICOS]
 const OFFLINE_URL = '/offline'

@@ -608,6 +608,9 @@ En orden. Lo de abajo explica cada punto.
 6. **Google Play**, siguiendo `docs/play-store.md`: Console muestra la última versión de
    producción publicada al 100 % (17-10-2026), con otros cambios listos para enviar a revisión.
    La distribución sigue configurada solo para España.
+   La **versión 3** de la app Android (atajos, barras del sistema a juego e icono de notificación)
+   está en la prueba interna desde el 29-12-2026: falta comprobarla en el móvil y promocionarla
+   a producción (`docs/play-store.md`, paso 8).
    La asociación Android de `public/.well-known/assetlinks.json` está publicada y verificada
    por Google. La ficha pública responde 200 y muestra Farpi (19-10-2026), además de la
    confirmación del propietario de que ya está publicada.
@@ -645,8 +648,9 @@ Es lo único que no ve ninguna herramienta.
 
 ### 2. Decisión sin tomar
 
-- **Google Play (TWA)**: el package name es **`farpi.app`**. El paquete Android 2 está generado y
-  guardado en Play; abre `/home` de la web y delega notificaciones. La asociación con el dominio
+- **Google Play (TWA)**: el package name es **`farpi.app`**. En producción está el paquete
+  Android 2 y el 3 está en la prueba interna; abre `/home` de la web y delega notificaciones.
+  La asociación con el dominio
   está publicada. Console muestra producción publicada al 100 % y el propietario confirma
   la ficha pública. El enlace de la portada está activado; quedan los cambios pendientes de
   la ficha por revisar en Console.

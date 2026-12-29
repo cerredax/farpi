@@ -5,12 +5,18 @@ abre `https://www.farpi.app` a pantalla completa, sin la barra del navegador. No
 base de código: lo que se publica en Vercel es lo que se ve en la app. Esta guía es el
 orden en que se hace, y lo que ya está hecho en el repositorio para que funcione.
 
-## Estado del paquete Android y de la ficha (28-12-2026)
+## Estado del paquete Android y de la ficha (29-12-2026)
 
-- El proyecto Android está en `../farpi-android`: paquete `farpi.app`, versión 2,
-  destino `https://www.farpi.app/home`, SDK objetivo 36 y delegación de notificaciones activa.
-- El app bundle 2 (2) ya está en la biblioteca de Play y añadido a la versión de producción,
-  con notas en castellano. La distribución está configurada **solo para España**.
+- El proyecto Android está en `../farpi-android`, con su historial en GitHub
+  (`cerredax/farpi-android`, privado): paquete `farpi.app`, versión 3, destino
+  `https://www.farpi.app/home`, SDK objetivo 36 y mínimo 24, delegación de notificaciones con
+  la casa en silueta como icono, barras del sistema en los colores de la app y los atajos
+  «Lo que falta» y «Calendario» al dejar pulsado el icono.
+- El app bundle **3 (3) está subido a la prueba interna** (29-12-2026, lo confirma el
+  propietario). Falta instalarlo desde el enlace de tester, comprobarlo en el móvil (paso 8) y
+  promocionarlo a producción.
+- En producción sigue el 2 (2), con notas en castellano. La distribución está configurada
+  **solo para España**.
 - Console ya muestra la última versión de producción **publicada al 100 %**, con la notificación
   «Se ha publicado la actualización de la aplicación». Hay otros cambios listos para enviar a
   revisión; esto no confirma que estén aplicados a la ficha pública.
@@ -32,7 +38,8 @@ orden en que se hace, y lo que ya está hecho en el repositorio para que funcion
 
 - **`public/manifest.json`** con `id: "/home"` —el mismo que tenían por defecto las PWA
   ya instaladas, porque es su `start_url`, así que no las duplica—, `scope: "/"`, `lang`,
-  `categories`, los iconos `any` y `maskable` y las nueve capturas de `public/capturas/`.
+  `categories`, los iconos `any` y `maskable`, las nueve capturas de `public/capturas/` y los
+  dos atajos (`shortcuts`), que la app de Play copia al generarse.
 - **`/privacidad`**, **`/terminos`** y **`/borrar-cuenta`**, las tres sin sesión
   (`PUBLIC_ROUTES`). La última es la URL de borrado de cuenta que Play exige.
 - **`public/.well-known/assetlinks.json`**, con la huella pública de firma de Google Play,
@@ -200,4 +207,28 @@ tarda del proceso:
 - Actualizar `docs/project-status.md` y `docs/produccion.md`.
 - Una versión nueva de la web **no** obliga a subir una versión nueva a Play: la TWA carga
   la web. Solo hace falta un `.aab` nuevo si cambia algo de la parte Android (el icono, el
-  nombre, la huella, la versión de Bubblewrap).
+  nombre, la huella, la versión de Bubblewrap, los atajos).
+
+## 8. Una versión nueva de la app Android
+
+El proyecto vive en `../farpi-android`, con su historial en GitHub (`cerredax/farpi-android`,
+privado). `android.keystore` está en `.gitignore` y no debe salir de esa carpeta.
+
+1. Se cambia `twa-manifest.json` y se regenera con `bubblewrap update`, que sube la versión
+   (`--skipVersionUpgrade` si la que hay aún no se ha subido a Play). `app/build.gradle` sale
+   de ahí: no se edita a mano.
+2. Bubblewrap **descarga de `www.farpi.app`** el manifiesto web y los iconos, también los de los
+   atajos: lo que cambie en la web tiene que estar desplegado antes del `update`.
+3. `manifest-checksum.txt` es el SHA-1 de `twa-manifest.json`. Si no cuadra, `bubblewrap build`
+   cree que se ha editado y se ofrece a regenerar; por eso `.gitattributes` fija ese archivo en
+   LF. Compilar reescribe `app/src/main/res/xml/shortcuts.xml`, y se commitea tal como queda.
+4. `bubblewrap build` pide las dos contraseñas del keystore y deja `app-release-bundle.aab`,
+   que es lo que se sube, y `app-release-signed.apk`. El APK lleva la clave de subida, que no
+   está en `assetlinks.json` (ahí va la de Google): instalado a mano enseña la barra del
+   navegador. Para probar, la prueba interna.
+5. Play Console → **Probar y publicar → Pruebas → Prueba interna** → **Crear nueva versión**,
+   subir el `.aab` y **Guardar y publicar**. Se instala desde el enlace de tester con la misma
+   cuenta de Google del móvil.
+6. En el móvil: sin barra del navegador, los atajos abren su pantalla, las barras del sistema
+   van en los colores de la app (también en modo oscuro) y el icono de una notificación es la
+   casa. Si todo va bien, **Promocionar versión → Producción** con el mismo `.aab`.
